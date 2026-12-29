@@ -34,7 +34,7 @@ editor, not enough for playing live:
 | Save | read back and compared | never sent |
 
 - **It can miss changes made on the pedal** while it's waiting for a reply, because it
-  takes them for the reply. A patch change made on the pedal within 0.6 s of a command
+  takes them for the reply. Any change made on the pedal within 0.6 s of a command
   is also ignored. It never re-reads the patch on a schedule to catch up.
 
 **What our app needs** (proposed): after each press, check that the pedal did it, and
