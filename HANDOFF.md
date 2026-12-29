@@ -37,7 +37,8 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   pedal, switched from either side (developer, 2026-12-29).
 - **The half hour (step 7): passed all three criteria** (developer, 2026-12-29, version
   893d4ce, Samsung tablet). See "What the half hour showed".
-- **Next:** build the first live-control screen, agreed below ("The live-control screen").
+- **Next:** choose how a module is selected, from the mockup, then build the live-control
+  screen ("The live-control screen", below).
   Changing patch or volume from the page needs messages we have never sent to
   our pedal: published ones only, each tried by itself first.
 
@@ -242,6 +243,22 @@ laptop, wirelessly where possible.
 2. Patch down and patch up.
 3. A patch volume slider.
 4. The counts and Save log out of the way, but kept.
+
+**On/off and selected are two things (developer, 2026-12-29).** On/off is used most while
+playing, so it must be easy, fast and foolproof. Changing settings is rarer. Phones and
+tablets can't show the settings of 10 modules at once, so one section of the screen shows
+those of the selected module. Mockups come before building.
+
+**The mockup:** `mockups/select-module.html` (made 2026-12-29; open it in a browser; it talks to
+no pedal). Green means on, a blue outline means selected, in the same blue as the settings
+section. The section has room for 8 settings, the most any effect has, so the buttons don't
+move from one module to the next. Three ways to select, waiting for the developer's choice:
+
+| | On/off button, settings open: tablet wide / phone | For and against |
+|---|---|---|
+| A. A strip on each button (Claude's pick) | 178 x 61 / 112 x 53 | A slip only opens settings; selecting is where the module is |
+| B. A row of small tabs | 178 x 79 / 164 x 33 | On/off fully apart; names shown twice, too low on a phone |
+| C. A Play / Tweak switch | 178 x 105 / 164 x 53 | Largest buttons; in the wrong mode a touch does the wrong thing |
 
 **Later versions, proposed by Claude, not decided.** The developer asked (2026-12-29) whether
 effects and their settings can be reached too. They can; see "Effects and their settings".

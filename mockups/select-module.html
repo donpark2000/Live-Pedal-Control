@@ -1,0 +1,250 @@
+<!doctype html>
+<!-- A mockup to compare ways of selecting a module. Not the app: nothing here talks to a pedal. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mockup: on/off and selected</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: dark; --bg: #14161a; --panel: #1f232a; --btn: #2c323c; --line: #6b7482; --text: #f1f3f6; --soft: #b4bcc8; --on: #35c46a; --sel: #5aa9ff; --selbg: #17304f; --stop: #ff4b4b; }
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: #0a0b0d; color: var(--text); font: 16px/1.35 system-ui, sans-serif; display: flex; flex-direction: column; }
+button { font: inherit; font-weight: 600; color: var(--text); background: var(--btn); border: 2px solid var(--line); border-radius: 10px; padding: 0; cursor: pointer; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+button:focus-visible, .bar:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+
+/* the mockup's own controls, not part of the design */
+#about { padding: 8px 12px; background: #fff3d6; color: #2a2110; font-size: 14px; }
+#about div { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+#about button { padding: 6px 12px; min-height: 36px; background: #fff; color: #2a2110; border-color: #b59a55; border-width: 1px; }
+#about button[aria-pressed="true"] { background: #2a2110; color: #fff; }
+#about p { margin: 6px 0 0; }
+#stage { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 10px; }
+#stage.fill { padding: 0; place-items: stretch; }
+
+/* the design */
+#screen { container-type: size; background: var(--bg); border: 1px solid #39404c; }
+#stage.fill #screen { border: 0; width: 100% !important; height: 100% !important; }
+#app { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+header { display: flex; gap: 8px; align-items: stretch; height: 52px; flex: none; }
+.step { width: 64px; font-size: 22px; }
+#patch { flex: 1 1 120px; min-width: 0; font-size: 24px; font-weight: 700; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; }
+header .bar { flex: 1 1 160px; }
+#mode, #more { padding: 0 14px; }
+#mode[aria-pressed="true"] { background: var(--selbg); border-color: var(--sel); }
+#modules { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+.mod { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--btn); }
+.toggle { flex: 1; min-width: 0; min-height: 0; border: 0; border-radius: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; isolation: isolate; }
+.toggle b { font-size: 24px; line-height: 1.15; }
+.toggle span { font-size: 15px; max-width: 100%; padding: 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.on { background: var(--on); border-color: #c9ffdc; }
+.on .toggle { color: #06210f; }
+.blocked .toggle { color: #fff; text-shadow: 0 0 3px #000, 0 0 5px #000, 0 0 8px #000; }
+.blocked.on { background: #1d4a30; border-color: var(--on); }
+.sign { display: none; position: absolute; z-index: -1; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); fill: none; stroke: var(--stop); stroke-width: 4; }
+.blocked .sign { display: block; }
+.tune { flex: none; height: 44px; border: 0; border-top: 2px solid #0006; border-radius: 0; background: #22272f; display: grid; place-items: center; }
+.tune svg, #more svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 2.4; fill: none; }
+.mod.sel { border-color: var(--sel); box-shadow: 0 0 0 3px var(--sel); }
+.sel .tune { background: var(--sel); color: #04182e; }
+body:not([data-way="strip"]) .tune { display: none; }
+body[data-way="mode"].tweak .mod { border-style: dashed; border-color: var(--sel); }
+body[data-way="mode"].tweak .mod.sel { border-style: solid; }
+#tabs { display: none; flex: none; gap: 4px; }
+body[data-way="tabs"] #tabs { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+#tabs button { height: 44px; border-color: transparent; background: #22272f; color: var(--soft); }
+#tabs button.sel { background: var(--sel); color: #04182e; }
+#panel { flex: none; padding: 8px; border: 2px solid var(--sel); border-radius: 10px; background: var(--selbg); display: grid; grid-template-columns: 120px 1fr; gap: 8px; }
+#panel[hidden] { display: none; }
+#who { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+#who b { font-size: 22px; line-height: 1.15; }
+#who small { color: var(--soft); font-size: 14px; }
+#knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, 48px); gap: 6px; } /* always room for 8, so the buttons never move from one module to the next */
+.bar { position: relative; height: 48px; border: 1px solid var(--line); border-radius: 8px; background: #10141a; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 10px; touch-action: none; user-select: none; cursor: ew-resize; font-weight: 600; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: #3c5f8a; border-right: 3px solid #cfe4ff; }
+.bar span { position: relative; white-space: nowrap; }
+.bar span:last-child { font-variant-numeric: tabular-nums; }
+header .bar { height: auto; }
+.switch { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-width: 1px; border-radius: 8px; background: #10141a; }
+.switch[aria-pressed="true"] { background: #3c5f8a; }
+
+@container (max-width: 700px) {
+  header { flex-wrap: wrap; height: 108px; }
+  header > * { height: 50px !important; }
+  #patch { flex: 1 1 calc(100% - 160px); order: 1; }
+  #down { order: 0; } #up { order: 2; }
+  #volume { order: 3; } #mode { order: 4; } #more { order: 5; }
+  #panel { grid-template-columns: 1fr; }
+  #who { flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 10px; }
+  #knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, 48px); }
+  body[data-way="tabs"] #tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@container (max-width: 480px) {
+  #modules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .mod { flex-direction: row; }
+  .tune { width: 52px; height: auto; border-top: 0; border-left: 2px solid #0006; }
+  #knobs { grid-template-rows: repeat(4, 42px); }
+  .toggle b { font-size: 19px; } .toggle span { font-size: 13px; }
+  .bar, .switch { height: 42px; padding: 0 8px; font-size: 14px; }
+}
+</style>
+</head>
+<body data-way="strip">
+<div id="about">
+  <div><b>Mockup. Select by:</b>
+    <button data-w="strip">A. Settings strip</button><button data-w="tabs">B. Row of tabs</button><button data-w="mode">C. Play / Tweak</button>
+    <b>Screen:</b>
+    <button data-s="961x433">Tablet, wide</button><button data-s="601x820">Tablet, tall</button><button data-s="360x690">Phone</button><button data-s="fill">This screen</button>
+  </div>
+  <p id="how"></p>
+</div>
+<div id="stage"><div id="screen"><div id="app">
+  <header>
+    <button id="down" class="step" aria-label="Patch down">◀</button>
+    <div id="patch"></div>
+    <button id="up" class="step" aria-label="Patch up">▶</button>
+    <div id="volume"></div>
+    <button id="mode" hidden>Tweak</button>
+    <button id="more" aria-label="Connection, counts and log"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </header>
+  <main id="modules"></main>
+  <div id="tabs"></div>
+  <section id="panel" aria-label="Settings of the selected module"><div id="who"></div><div id="knobs"></div></section>
+</div></div></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const k = (name, value, min = 0, max = 100, step = 1) => ({ name, value, min, max, step });
+const sw = (name, value) => ({ name, value, switch: true });
+const tone = (...v) => ["Bass", "Middle", "Treble"].map((n, i) => k(n, v[i]));
+
+// Patch 12: the effects and settings of the real GP-50 patch in tests/fixtures/real.json. 13 has the pedal's
+// fullest effects: 7 settings in AMP, 8 in DLY.
+const PATCHES = [
+  { number: 12, name: "Clean", volume: 50, mods: {
+    NR: ["Gate", 1, k("THRE", 25)], PRE: ["COMP4", 1, k("Sustain", 20), k("Attack", 30), k("VOL", 50), k("Clip", 10)],
+    DST: ["Darktale", 0, k("Gain", 70), k("Filter", 40), k("VOL", 60)], "N->S": ["SnapTone 1", 0, k("Gain", 50), k("VOL", 50), ...tone(50, 50, 50)],
+    AMP: ["Dark Twin", 1, k("Gain", 50), k("VOL", 50), ...tone(50, 40, 60), sw("Bright", 1)], CAB: ["Dark Twin 2x12", 1, k("VOL", 50)],
+    EQ: ["Guitar EQ 1", 0, ...[["125Hz", 22], ["400Hz", 15], ["800Hz", 0], ["1.6kHz", 16], ["4kHz", 4]].map(([n, v]) => k(n, v, -50, 50)), k("VOL", 50)],
+    MOD: ["A-Chorus", 0, k("Depth", 20), k("Rate", 0.5, 0.1, 10, 0.1), k("Tone", 50), sw("Sync", 0)],
+    DLY: ["Pure", 1, k("Mix", 13), k("Time", 500, 20, 1000), k("F.Back", 26), sw("Sync", 0), sw("Trail", 0)],
+    RVB: ["Hall", 1, k("Mix", 20), k("Decay", 50), sw("Trail", 0)] } },
+  { number: 13, name: "Lead", volume: 62, mods: {
+    NR: ["Gate", 1, k("THRE", 40)], PRE: ["COMP", 0, k("Sustain", 20), k("VOL", 50)],
+    DST: ["Darktale", 1, k("Gain", 60), k("Filter", 50), k("VOL", 55)], "N->S": ["SnapTone 53", 1, k("Gain", 50), k("VOL", 50), ...tone(50, 50, 50)],
+    AMP: ["UK 50JP", 1, k("Gain 1", 55), k("PRES", 50), k("VOL", 50), ...tone(45, 60, 55), k("Gain 2", 40)], CAB: ["Dark CS 2x12", 0, k("VOL", 50)],
+    EQ: ["Guitar EQ 1", 0, ...["125Hz", "400Hz", "800Hz", "1.6kHz", "4kHz"].map((n) => k(n, 0, -50, 50)), k("VOL", 50)],
+    MOD: ["A-Chorus", 0, k("Depth", 50), k("Rate", 0.5, 0.1, 10, 0.1), k("Tone", 50), sw("Sync", 0)],
+    DLY: ["Ring Echo", 1, k("Mix", 20), k("Time", 400, 20, 1000), k("F.Back", 30), k("R-Mix", 30), k("Freq", 50), k("Tone", 50), sw("Sync", 0), sw("Trail", 1)],
+    RVB: ["Hall", 1, k("Mix", 30), k("Decay", 60), sw("Trail", 1)] } },
+];
+const NAMES = Object.keys(PATCHES[0].mods);
+const HOW = {
+  strip: "The big part of a button only turns the module on or off. The strip with sliders on it only selects. Touch it again to close the settings and get larger buttons.",
+  tabs: "The big buttons only turn modules on or off. A separate row of small tabs selects. Touch a tab again to close the settings.",
+  mode: "One set of buttons. In Play, a touch turns the module on or off. Press Tweak and a touch selects instead, until you press Play again.",
+};
+const fresh = (i) => structuredClone(PATCHES[i]);
+let at = 0, patch = fresh(0), way = "strip", tweak = false, selected = null; // changes are gone after a patch change, as on the pedal
+
+// The whole bar is the slider. It moves by how far the finger moves, so just touching it changes nothing.
+function bar(s) {
+  const fill = el("i"), shown = el("span");
+  const e = el("div", { className: "bar", tabIndex: 0 }, fill, el("span", { textContent: s.name }), shown);
+  e.setAttribute("role", "slider"); e.setAttribute("aria-label", s.name);
+  e.setAttribute("aria-valuemin", s.min); e.setAttribute("aria-valuemax", s.max);
+  const set = (v) => {
+    s.value = Math.min(s.max, Math.max(s.min, +(Math.round(v / s.step) * s.step).toFixed(1)));
+    fill.style.width = `${100 * (s.value - s.min) / (s.max - s.min)}%`;
+    shown.textContent = s.value; e.setAttribute("aria-valuenow", s.value);
+  };
+  let from = null;
+  e.onpointerdown = (ev) => { from = { x: ev.clientX, v: s.value }; try { e.setPointerCapture(ev.pointerId); } catch {} };
+  e.onpointermove = (ev) => { if (from) set(from.v + (ev.clientX - from.x) / e.clientWidth * (s.max - s.min)); };
+  e.onpointerup = e.onpointercancel = () => { from = null; };
+  e.onkeydown = (ev) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key]; if (d) { set(s.value + d * s.step); ev.preventDefault(); } };
+  set(s.value);
+  return e;
+}
+const press = (button, act) => {
+  button.addEventListener("pointerdown", (e) => { if (e.button === 0) act(); });
+  button.addEventListener("click", (e) => { if (e.detail === 0) act(); }); // keyboard
+  return button;
+};
+const toggle = (name) => { patch.mods[name][1] ^= 1; draw(); };
+const select = (name) => { selected = selected === name ? null : name; draw(); };
+
+const mods = Object.fromEntries(NAMES.map((name) => {
+  const effect = el("span"), b = press(el("button", { className: "toggle" }, el("b", { textContent: name }), effect), () => (way === "mode" && tweak ? select(name) : toggle(name)));
+  b.insertAdjacentHTML("beforeend", '<svg class="sign" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><path d="M8 8 32 32M32 8 8 32"/></svg>');
+  const tune = press(el("button", { className: "tune" }), () => select(name));
+  tune.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg>';
+  tune.setAttribute("aria-label", `Settings of ${name}`);
+  const box = el("div", { className: "mod" }, b, tune);
+  $("modules").append(box);
+  const tab = press(el("button", { textContent: name }), () => select(name));
+  $("tabs").append(tab);
+  return [name, { box, b, effect, tune, tab }];
+}));
+
+let panelFor = "";
+function draw() {
+  document.body.dataset.way = way;
+  document.body.classList.toggle("tweak", tweak);
+  $("patch").textContent = `${patch.number} ${patch.name}`;
+  $("mode").hidden = way !== "mode";
+  $("mode").textContent = tweak ? "Play" : "Tweak";
+  $("mode").setAttribute("aria-pressed", tweak);
+  const snap = patch.mods["N->S"][1];
+  for (const [name, m] of Object.entries(mods)) {
+    const [effect, on] = patch.mods[name];
+    m.effect.textContent = effect;
+    m.box.classList.toggle("on", !!on);
+    m.box.classList.toggle("blocked", !!snap && (name === "AMP" || name === "CAB"));
+    m.b.setAttribute("aria-pressed", !!on);
+    for (const e of [m.box, m.tab]) e.classList.toggle("sel", name === selected);
+    m.tune.setAttribute("aria-pressed", name === selected);
+    m.tab.setAttribute("aria-pressed", name === selected);
+  }
+  $("panel").hidden = !selected;
+  if (selected && panelFor !== `${at} ${selected}`) {
+    const [effect, , ...settings] = patch.mods[selected];
+    $("who").replaceChildren(el("b", { textContent: selected }), el("small", { textContent: effect }));
+    $("knobs").replaceChildren(...settings.map((s) => {
+      if (!s.switch) return bar(s);
+      const shown = el("span"), b = el("button", { className: "switch" }, el("span", { textContent: s.name }), shown);
+      const show = () => { shown.textContent = s.value ? "On" : "Off"; b.setAttribute("aria-pressed", !!s.value); };
+      show();
+      return press(b, () => { s.value ^= 1; show(); });
+    }));
+  }
+  panelFor = selected ? `${at} ${selected}` : "";
+  $("how").textContent = HOW[way];
+  for (const b of document.querySelectorAll("[data-w]")) b.setAttribute("aria-pressed", b.dataset.w === way);
+}
+function load(i) {
+  at = (i + PATCHES.length) % PATCHES.length;
+  patch = fresh(at);
+  panelFor = "";
+  const volume = { name: "Volume", get value() { return patch.volume; }, set value(v) { patch.volume = v; }, min: 0, max: 100, step: 1 };
+  const b = bar(volume); b.id = "volume";
+  $("volume").replaceWith(b);
+  draw();
+}
+press($("down"), () => load(at - 1));
+press($("up"), () => load(at + 1));
+press($("mode"), () => { tweak = !tweak; selected = tweak ? selected ?? "AMP" : null; draw(); });
+for (const b of document.querySelectorAll("[data-w]")) b.onclick = () => { way = b.dataset.w; tweak = false; selected = way === "mode" ? null : "AMP"; draw(); };
+function size(s) {
+  $("stage").classList.toggle("fill", s === "fill");
+  if (s !== "fill") [$("screen").style.width, $("screen").style.height] = s.split("x").map((n) => `${n}px`);
+  for (const b of document.querySelectorAll("[data-s]")) b.setAttribute("aria-pressed", b.dataset.s === s);
+}
+for (const b of document.querySelectorAll("[data-s]")) b.onclick = () => size(b.dataset.s);
+selected = "AMP";
+size(matchMedia("(pointer: coarse)").matches ? "fill" : "961x433");
+load(0);
+</script>
+</body>
+</html>
