@@ -37,7 +37,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   pedal, switched from either side (developer, 2026-12-29).
 - **The half hour (step 7): passed all three criteria** (developer, 2026-12-29, version
   893d4ce, Samsung tablet). See "What the half hour showed".
-- **Next:** choose how a module is selected, from the mockup, then build the live-control
+- **Next:** agree the settings section, from the mockup, then build the live-control
   screen ("The live-control screen", below).
   Changing patch or volume from the page needs messages we have never sent to
   our pedal: published ones only, each tried by itself first.
@@ -249,16 +249,28 @@ playing, so it must be easy, fast and foolproof. Changing settings is rarer. Pho
 tablets can't show the settings of 10 modules at once, so one section of the screen shows
 those of the selected module. Mockups come before building.
 
-**The mockup:** `mockups/select-module.html` (made 2026-12-29; open it in a browser; it talks to
-no pedal). Green means on, a blue outline means selected, in the same blue as the settings
-section. The section has room for 8 settings, the most any effect has, so the buttons don't
-move from one module to the next. Three ways to select, waiting for the developer's choice:
+**Selecting: a strip on each button** (the developer likes it, 2026-12-29). The large part only
+turns the module on or off; a small strip with a sliders sign only selects. A slip opens
+settings and never changes the sound. Passed over: a separate row of tabs (too low on a phone) and a
+Play / Tweak switch (in the wrong mode a touch does the wrong thing). Both are in commit 1a7d2b5.
 
-| | On/off button, settings open: tablet wide / phone | For and against |
-|---|---|---|
-| A. A strip on each button (Claude's pick) | 178 x 61 / 112 x 53 | A slip only opens settings; selecting is where the module is |
-| B. A row of small tabs | 178 x 79 / 164 x 33 | On/off fully apart; names shown twice, too low on a phone |
-| C. A Play / Tweak switch | 178 x 105 / 164 x 53 | Largest buttons; in the wrong mode a touch does the wrong thing |
+**The settings: one big slider (the developer's idea, 2026-12-29).** Every setting shows its
+number all the time. Touching one gives it the slider, which starts at that number, so the
+sound doesn't jump. In the mockup, waiting for the developer's opinion.
+- **It suits nearly all of them:** of the GP-50's 856 settings, 805 are numbers (755 from 0 to 100,
+  26 from -50 to 50, the rest rates, times and pitches), 49 have two positions, 2 are short menus.
+- **Longer, so more exact:** 655 px against 194 for a slider each on the tablet held wide, 423
+  against 279 held tall, 206 against 158 on a phone.
+- **Claude's additions in the mockup:** two-position settings flip at a touch and leave the
+  slider alone; - and + move one step; the slider moves by how far the finger moves, so touching it
+  changes nothing; each module remembers its setting in focus until the patch changes.
+- **The cost:** one more touch to go to another setting, and only one moves at a time.
+- **Not in the mockup:** the 2 short menus (AC Sim Mode, Classic Bass MidFreq).
+
+**The mockup:** `mockups/select-module.html` (made 2026-12-29; open it in a browser; it talks to
+no pedal). It compares one big slider with a slider each. Green means on, a blue outline
+means selected, in the same blue as the settings section. The section has room for 8
+settings, the most any effect has, so the buttons don't move from one module to the next.
 
 **Later versions, proposed by Claude, not decided.** The developer asked (2026-12-29) whether
 effects and their settings can be reached too. They can; see "Effects and their settings".
