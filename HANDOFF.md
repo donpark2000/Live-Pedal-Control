@@ -21,12 +21,16 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   fast,** and follows changes made on the pedal. Not good: recovering from a drop, the
   sides cut off in landscape, and no patch name. All three changed the same day.
 - **Second try (developer, 2026-12-29, version a2e3365): worse.** The sides were cut off in
-  portrait too, and it would not connect. Both changed; the third try is to come. See
+  portrait too, and it would not connect. Both changed. See
   "What the second try showed".
+- **Third try (developer, 2026-12-29, version 5eb6369): steps 1-5 all passed.** The size is
+  right in both orientations, it connects, patch names show, and it reconnected by itself
+  both after going out of range and after the pedal was turned off and on (then put in
+  pairing mode). No log was taken. Step 6 (tablet Bluetooth off and on) not run.
 - **Published by the developer's OK (2026-12-29)** at
   <https://donpark2000.github.io/Live-Pedal-Control/>, because the tablet needs a web
   address. Tablet and phone come first; Bluetooth on the Windows PC isn't pursued.
-- **Next:** the third try, then the half hour of playing.
+- **Next:** the half hour of playing (step 7), then deciding on the live-control screen.
 
 **The test. Checks: whether Bluetooth, with our own code, is dependable enough to play
 with.** Pass criteria (developer, 2026-12-29): in 30 minutes, no dropped connection, at
@@ -60,8 +64,8 @@ most 1 missed press in 50, and no delay that bothers you.
   Disconnect and choosing the pedal again; only sending failed. Our page believed it, 236
   times. In Chromium's source, a device stays "connected" until Android reports the
   loss, and turning Bluetooth off doesn't reset that. A page can't clear it. Changed:
-  "Connected" now needs an answer from the pedal. An ordinary drop (distance, pedal off) should be reported by
-  Android, but hasn't been tried.
+  "Connected" now needs an answer from the pedal. Ordinary drops (distance, pedal
+  off) recovered by themselves in the third try.
 - **Landscape:** see the next part.
 
 **What the second try showed** (no log; the developer's description):
@@ -71,14 +75,14 @@ most 1 missed press in 50, and no delay that bothers you.
   fails on a dead connection, while the first page's was still on. The page only looked for
   dead connections at the first message, so it gave the wrong advice. Changed: a connection
   that opens within 100 ms (a real one took 1157 ms, dead ones about 14) and then fails counts as
-  dead, and the page says to force stop Chrome. *Not proven on the tablet.*
+  dead, and the page says to force stop Chrome. It connected in the third try; the message itself
+  hasn't been seen on the tablet.
 - **Cut-off sides:** most likely the page was zoomed by two fingers, which Chrome's zoom
   setting (100%) doesn't show. Tried on the PC in Edge as a mobile at 961 x 529: zoomed 1.5
   times, 641 of 961 px show, and the zoom stays when the page is loaded again, new version or
   not. Version a2e3365 also blocked sideways scrolling and zooming out. Changed: the page
   can't be zoomed, and opens at normal size even if it was. If a device zooms it anyway, the
-  page says so and leaves the fingers free. *Not proven on the tablet;* the log now has
-  the zoom.
+  page says so and leaves the fingers free. The size was right in the third try.
 
 **How it works.** `npm test` runs everything; `npm run serve`, then
 <http://localhost:8020/?pretend> tries it without a pedal (`?pretend=bad` loses presses
