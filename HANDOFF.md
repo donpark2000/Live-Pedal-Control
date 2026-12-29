@@ -57,14 +57,20 @@ connection, at most 1 missed press in 50, and no delay that bothers you.
 4. Play for 30 minutes, using the modules and changing patches. After a patch change,
    wait for the buttons to come back. Note delays, missed presses and drops.
 5. Switch a module on the pedal itself. Does the screen follow?
-6. Turn the pedal off and on, without pairing mode. Press **Bluetooth**: is the pedal
-   listed, and does it connect?
+6. Right after the 30 minutes, without touching the pedal, turn the tablet's Bluetooth
+   off and on to imitate a dropped connection. Press **Bluetooth** in the app: is the
+   pedal listed, and does it connect? (Replaces turning the pedal off and on: Valeton
+   Suite already needs pairing mode every time.)
 
 **What the result means:**
 - **Works well:** use it as it is, or build a simpler screen of our own.
 - **Unreliable:** the cause could be that app or Bluetooth itself, so run a small
   test of our own before deciding.
-- **Pairing mode needed every time:** a nuisance, but possible while setting up.
+- **Pairing mode needed every time:** already so with Valeton Suite on the tablet
+  (developer, 2026-12-29), so probably the pedal's own limit, which an app of ours
+  couldn't change. Possible while setting up.
+- **Step 6 fails:** a drop while playing means going back to the pedal for pairing mode,
+  so drops matter more.
 
 Either way, keep the footswitches or a cable as a backup on stage.
 
@@ -246,7 +252,8 @@ owner reported it connected but sent no commands.
 2. Are live changes dropped when the patch changes, so nothing is saved?
 3. Does the pedal report a module switched on the pedal itself?
 4. Is Bluetooth quick and steady enough while playing?
-5. Does the tablet need the pedal in pairing mode every time?
+5. Does the tablet need the pedal in pairing mode every time? With Valeton Suite, yes
+   (developer, 2026-12-29). Still open: after a drop, with the pedal left on.
 
 The tablet test in "Start here" covers 4 and 5, and gives a first idea of 1 and 3.
 It can't answer 2, because the app sends its unsaved changes again.
