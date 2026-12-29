@@ -37,8 +37,8 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   pedal, switched from either side (developer, 2026-12-29).
 - **The half hour (step 7): passed all three criteria** (developer, 2026-12-29, version
   893d4ce, Samsung tablet). See "What the half hour showed".
-- **Next:** agree what goes on the live-control screen ("Proposed by Claude", below), then
-  build it. Changing patch or volume from the page needs messages we have never sent to
+- **Next:** build the first live-control screen, agreed below ("The live-control screen").
+  Changing patch or volume from the page needs messages we have never sent to
   our pedal: published ones only, each tried by itself first.
 
 **The test. Checks: whether Bluetooth, with our own code, is dependable enough to play
@@ -234,16 +234,44 @@ laptop, wirelessly where possible.
 - **Traffic is recorded only when needed:** when Valeton's software has a
   control we don't know how to read or set.
 
-## Proposed by Claude, not decided
+## The live-control screen
 
-**First version (GP-50, over Bluetooth):** one screen with
-- 10 large module buttons, lit when on, labelled with the effect in the
-  current patch
-- a patch volume slider, and patch up/down
+**First version, agreed (developer, 2026-12-29), not built yet:**
+1. The 10 module buttons, larger. Each keeps its module name (AMP) and shows the current
+   effect's name in place of the words On/Off, as the colour already shows that.
+2. Patch down and patch up.
+3. A patch volume slider.
+4. The counts and Save log out of the way, but kept.
 
-**Second version:** one slider per module. Each effect has different
-settings, so each needs a chosen main control (gain for a drive, mix for a
-reverb).
+**Later versions, proposed by Claude, not decided.** The developer asked (2026-12-29) whether
+effects and their settings can be reached too. They can; see "Effects and their settings".
+- Second: sliders for the settings of one module at a time.
+- After that: choosing another effect. It's the nearest to patch creation, which was left out
+  on purpose (2026-12-21), and it puts that module's settings back to their defaults.
+
+**Effects and their settings (checked 2026-12-29):**
+- **Reading: we already have it.** The patch the page reads holds all 10 effects and their
+  settings. In its 511 bytes, after a 4-byte tag and length each: effect codes at 133
+  (10 x u32), settings at 177 (10 modules x 8 floats), by the pedal's own module numbers.
+  The real patch in `tests/fixtures/real.json` decoded fully: AMP Dark Twin, Gain 50, ...
+- **Names and ranges: we have them,** in the Patch Manager's `src/core/gp50/effect-map.json`
+  (GPL-3.0, ours; facts from Valeton Suite's files): 212 effects (80 of them SnapTones), at
+  most 8 settings each. A user's own SnapTone or IR has its name on the pedal, which takes two
+  more reads (`12 24`, `12 20`).
+- **Changing: published, not yet sent to our pedal** (Editor_GP-5_GP-50's README; its author
+  tested them on a GP-50 by USB). All change the working memory only:
+
+| Message | Does |
+|---|---|
+| `11 48`, module u32, setting u32, value float32 | change a setting |
+| `11 47`, module u32, module u32, effect u32 | choose an effect; its settings go to their defaults |
+| `11 43`, patch | change patch |
+| `11 42 01 20 00 00`, volume u32 | patch volume |
+
+- **Our pedal announces a turned knob in the same form,** with `12` for `11` (log of
+  2026-12-29: NR's and PRE's first knobs, whole numbers), so sliders could follow the pedal.
+- **To check:** whether changed settings are lost on a patch change, as modules are; how
+  fast a slider may send; whether choosing an effect interrupts the sound.
 
 **Form:** a web page in Chrome on the tablet, which can use Bluetooth
 directly.
