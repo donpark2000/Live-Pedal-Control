@@ -14,6 +14,8 @@ export function median(list) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+const sent = (n, missed, failed) => `${n}${missed ? ` (${missed} sent again${failed ? `, ${failed} failed` : ""})` : ""}`;
+
 /** @returns {[string, string][]} what is counted, and how it stands */
 export function resultRows(s) {
   const back = s.drops.filter((d) => d.backAfterMs !== null).map((d) => d.backAfterMs);
@@ -25,12 +27,14 @@ export function resultRows(s) {
   return [
     ["Time connected", clockText(s.connectedMs)],
     ["Connection drops", drops],
-    ["Presses", String(s.presses)],
+    ["Module presses", String(s.presses)],
     ["Missed, then sent again", String(s.missed)],
     ["Never got through", String(s.failed)],
     ["Couldn't be checked", String(s.notChecked)],
     ["Usual delay", s.delays.length ? `${Math.round(median(s.delays))} ms` : "–"],
     ["Longest delay", s.delays.length ? `${Math.round(Math.max(...s.delays))} ms` : "–"],
+    ["Patch changes", sent(s.patches, s.patchesMissed, s.patchesFailed)],
+    ["Setting and volume messages", sent(s.settings, s.settingsMissed, s.settingsFailed)],
   ];
 }
 

@@ -1,15 +1,15 @@
 # Live Pedal Control: handoff
 
 Written 2026-12-21 from a conversation in the Valeton Pedal Editor
-project, so this idea can be picked up later. **Since 2026-12-29 there is a
-Bluetooth test page, and no live-control app yet.** To begin, open a session in this folder and ask Claude to read this
+project, so this idea can be picked up later. **Since 2026-12-29 the
+live-control screen is built, and waits for its first try on the pedal.** To begin, open a session in this folder and ask Claude to read this
 file.
 
 **Updated 2026-12-29** with a Bluetooth trial on the GP-50 and an existing app
 that may already do most of this: see "Status". The Pedal Editor is now the IR & NAM Manager
 (`..\GP-200-GP-50-IR-NAM-Manager`).
 
-## Status, 2026-12-29: Bluetooth passed; next is the live-control screen
+## Status, 2026-12-29: the live-control screen is built; next is trying it on the pedal
 
 - **The existing app connects** to the GP-50 by Bluetooth and seemed to follow a few
   changes made on the pedal (developer). The timed test below was not run.
@@ -37,13 +37,15 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   pedal, switched from either side (developer, 2026-12-29).
 - **The half hour (step 7): passed all three criteria** (developer, 2026-12-29, version
   893d4ce, Samsung tablet). See "What the half hour showed".
-- **Next:** agree the settings section, from the mockup, then build the live-control
-  screen ("The live-control screen", below).
-  Changing patch or volume from the page needs messages we have never sent to
-  our pedal: published ones only, each tried by itself first.
+- **The live-control screen is built (2026-12-29),** as agreed ("The live-control screen",
+  below), and tried on the pretend pedal only. Settings, volume and patch changes have
+  **never been sent to our pedal**: published messages only, each to be tried by itself first.
+- **Next:** publish it with the developer's OK, then the test in
+  [`REVIEW.md`](REVIEW.md), which also has what Claude decided while building. Move the answers
+  here, then delete that file.
 
-**The test. Checks: whether Bluetooth, with our own code, is dependable enough to play
-with.** Pass criteria (developer, 2026-12-29): in 30 minutes, no dropped connection, at
+**The Bluetooth test (done). Checks: whether Bluetooth, with our own code, is dependable
+enough to play with.** Pass criteria (developer, 2026-12-29): in 30 minutes, no dropped connection, at
 most 1 missed press in 50, and no delay that bothers you.
 1. **Checks: does it connect?** Force stop Valeton Suite, put the GP-50 in pairing mode,
    open the page in Chrome, press **Connect**, choose **GP-50 BLE**.
@@ -73,10 +75,12 @@ most 1 missed press in 50, and no delay that bothers you.
 - **One patch change came without its announcement;** the page noticed it 0.1 s after the
   pedal's `12 45 00`, by its regular look at the patch number.
 - **The pedal also announces** a knob turned on it (`12 48`: module, knob, then the value as a
-  32-bit float) and a changed module order (`12 44`). The page ignores both, and keeps its
-  buttons in the standard order.
+  32-bit float) and a changed module order (`12 44`). The page now follows the knob; it
+  ignores the order, and keeps its buttons in the standard one.
 - **`12 45 00` comes with a patch change, `12 45 01` a few seconds later** or when a
-  module is switched on the pedal. Perhaps which screen the pedal is showing; not proven.
+  module is switched on the pedal. Most likely whether the patch has unsaved changes: our
+  older notes call it the "edited flag", and it fits this log; not proven. The page
+  uses `00` only as a hint to look at the patch number.
 
 **What the first log showed** (8 minutes, 35 presses; Chrome 159 on Android):
 - **Presses:** all 35 answered with `14 08 00`, and all 35 confirmed by reading back. Usual
@@ -86,7 +90,7 @@ most 1 missed press in 50, and no delay that bothers you.
 - **Lost pieces:** 4 of about 290 (6 to a patch), so a read must always be checked.
 - **Reading:** a patch 0.55-0.88 s, the patch number about 0.2 s.
 - **The pedal announces** a module (`12 49`) and a patch (`12 43`) changed on it. It also
-  sent `12 45 01` and `12 45 00` now and then; what they mean isn't known.
+  sent `12 45 01` and `12 45 00` now and then (see "What the half hour showed").
 - **The drop** was made by turning the tablet's Bluetooth off and on (Claude's test step).
   Chrome never reported the loss, and gave back the dead connection in 15 ms, even after
   Disconnect and choosing the pedal again; only sending failed. Our page believed it, 236
@@ -115,15 +119,24 @@ most 1 missed press in 50, and no delay that bothers you.
 **How it works.** `npm test` runs everything; `npm run serve`, then
 <http://localhost:8020/?pretend> tries it without a pedal (`?pretend=bad` loses presses
 and drops the link). Publishing: `gh workflow run Site`, after the developer's OK.
-- `src/core/gp50.js`: the messages. Only three reads and module on/off can be sent; there
-  is no save message in the code.
+- `src/core/gp50.js`: the messages. Only five reads and the four live changes (module,
+  setting, patch volume, patch) can be sent; there is no save message in the code.
+- `src/core/effects.js`: effects' names, settings and ranges, from `effect-list.js`, which
+  `node tools/make-effect-list.js` makes from the Patch Manager's `effect-map.json`. A test
+  fails when it's out of date.
 - `src/core/ble-link.js`: the Bluetooth connection, which mends itself.
-- `src/core/live.js`: presses, checking, repeating, counting.
+- `src/core/live.js`: changes, checking, repeating, counting. Of a slider only the newest value
+  is sent, one message at a time. It's checked by reading the patch 1.2 s after the last
+  change, and not while a finger is on a slider; up to 3 tries, then the page goes back to what
+  the pedal has. A change made on the pedal wins. Nothing unsent outlives a patch change or a drop.
 - **AMP and CAB under N->S:** worked out by the page (`blockerOf` in `gp50.js`) from the
   modules' on/off bits, as the pedal keeps AMP's and CAB's own.
-- `src/dev/pretend-pedal.js`: the pretend pedal. `src/ui/`: the page.
-- **Patch names** are read once per Connect (2-3 s, before the buttons work), so one changed on
-  the pedal shows after Disconnect and Connect.
+- `src/dev/pretend-pedal.js`: the pretend pedal. `src/ui/`: the page; `selection.js` has which
+  module's settings show, `panel.js` the settings section, `slider.js` the slider.
+- **Patch, SnapTone and IR names** are read once per Connect (4-5 s, before the buttons work;
+  estimated, not yet timed on the pedal), so one changed on the pedal shows after Disconnect and Connect.
+- **Tempo sync** can't be changed from the page, nor a time or rate while it's synced: the
+  number is then a note length, and how the pedal converts it isn't known.
 - **A limit:** if the pedal changes patch without saying so, right after a lost press, and
   the module is already as wanted in the new patch, the press is counted as done.
 
@@ -136,9 +149,9 @@ editor, not enough for playing live:
 | Notices a lost connection | yes, then the user reconnects | yes, then the read stops |
 | Tries again if connecting fails | no | yes, 3 tries |
 | Reads | current patch: length checked, one retry; names: no check | a lost piece is noticed and read again |
-| Live change (module, knob) | no check, no retry; any reply counts, and so does none | modules: read back, up to 3 tries (`live.js`) |
+| Live change (module, knob) | no check, no retry; any reply counts, and so does none | read back, up to 3 tries (`live.js`) |
 | Failed send | only in the browser's console | stops, with a message |
-| Patch change | checks the pedal's patch number; no retry | followed, never sent |
+| Patch change | checks the pedal's patch number; no retry | checks the patch number, up to 3 tries |
 | Save | read back and compared | never sent |
 
 - **It can miss changes made on the pedal** while it's waiting for a reply, because it
@@ -237,7 +250,7 @@ laptop, wirelessly where possible.
 
 ## The live-control screen
 
-**First version, agreed (developer, 2026-12-29), not built yet:**
+**First version, agreed and built (developer, 2026-12-29: "Build it"):**
 1. The 10 module buttons, larger. Each keeps its module name (AMP) and shows the current
    effect's name in place of the words On/Off, as the colour already shows that.
 2. Patch down and patch up.
@@ -252,8 +265,8 @@ those of the selected module. Mockups come before building.
 **Selecting: by turning a module on (the developer's idea, 2026-12-29).** Settings are changed
 while listening, so only of a module that is on, and mostly just after turning it on. So
 turning one on shows its settings, and the whole button is for on/off. Arrows in the settings
-section go to the other modules that are on. In the mockup, waiting for the developer's
-opinion, beside the strip on each button that they liked before.
+section go to the other modules that are on. Built this way, after the mockup had it beside
+the strip on each button that they liked before.
 - **Larger on/off buttons than with the strip:** 178 x 101 px against 178 x 57 (tablet wide), 106 x 213
   against 106 x 178 (tall), 164 x 54 against 112 x 57 (phone).
 - **Claude's choices in the mockup:** the arrows are beside the module's name, not at the very
@@ -264,7 +277,8 @@ opinion, beside the strip on each button that they liked before.
   section keeps its place and says so.
 - **The cost:** turning a module on while adjusting another moves the slider to the new
   one; going back takes the arrows. Settings of a module that is off can't be reached.
-- **To decide:** whether a module turned on at the pedal itself also takes over the section.
+- **A module turned on at the pedal** also takes over the section (developer, 2026-12-29), but
+  not while a finger is on the slider.
 - **Passed over:** a separate row of tabs (too low on a phone) and a Play / Tweak switch (in the
   wrong mode a touch does the wrong thing). Both are in commit 1a7d2b5.
 
@@ -279,7 +293,7 @@ sound doesn't jump.
   slider alone; - and + move one step; the slider moves by how far the finger moves, so touching it
   changes nothing; each module remembers its setting in focus until the patch changes.
 - **The cost:** one more touch to go to another setting, and only one moves at a time.
-- **Not in the mockup:** the 2 short menus (AC Sim Mode, Classic Bass MidFreq).
+- **The 2 short menus** (AC Sim Mode, Classic Bass MidFreq): a touch goes to the next choice.
 
 **The mockup:** `mockups/select-module.html` (made 2026-12-29; open it in a browser; it talks to
 no pedal). It compares the two ways of selecting; a slider for each setting is in commit
@@ -289,8 +303,7 @@ settings, the most any effect has, so the buttons don't move from one module to 
 
 **Later versions, proposed by Claude, not decided.** The developer asked (2026-12-29) whether
 effects and their settings can be reached too. They can; see "Effects and their settings".
-- Second: sliders for the settings of one module at a time.
-- After that: choosing another effect. It's the nearest to patch creation, which was left out
+- Choosing another effect. It's the nearest to patch creation, which was left out
   on purpose (2026-12-21), and it puts that module's settings back to their defaults.
 
 **Effects and their settings (checked 2026-12-29):**

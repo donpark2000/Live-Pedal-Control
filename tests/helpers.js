@@ -50,8 +50,10 @@ export async function rig({ connect = true, ...options } = {}) {
   const shows = (name) => drawn[name] ?? null;
   if (connect) {
     const connecting = link.connect(); // done once the pedal has answered, which takes time
-    await clock.run(4000);
+    await clock.run(8000);
     await connecting;
   }
-  return { clock, log, pedal, link, live, press, shows };
+  /** Moves a setting as a slider does. */
+  const change = (name, pos, value) => live.change(bitOf(name), pos, value);
+  return { clock, log, pedal, link, live, press, shows, change };
 }

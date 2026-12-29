@@ -1,15 +1,15 @@
 # Live Pedal Control
 
-An idea for a simple touch-screen controller for the Valeton GP-50, and
-possibly the GP-200: large buttons to turn modules on and off while playing,
-over Bluetooth where possible.
+A simple touch-screen controller for the Valeton GP-50, and possibly later the GP-200, for
+changing the sound while playing, over Bluetooth: large buttons to turn modules on and
+off, patch up and down, patch volume, and one big slider for a module's settings.
 
-**Status: only a Bluetooth test page so far**; it passed a half-hour test on a real GP-50 on
-2026-12-29:
+**Status: early.** Turning modules on and off passed a half-hour test on a real GP-50 on
+2026-12-29. Settings, volume and patch changes are new, and tried only without a pedal.
 <https://donpark2000.github.io/Live-Pedal-Control/> (Chrome or Edge, on Android or a
-computer). It turns a GP-50's modules on and off, checks that each press worked, and
-counts missed presses, delays and dropped connections. It changes the current sound
-only and can't save to a patch. Use it at your own risk.
+computer). It checks that each change arrived, and counts missed messages, delays and
+dropped connections. It changes the current sound only and can't save to a patch. Use it
+at your own risk.
 
 To see it without a pedal:
 <https://donpark2000.github.io/Live-Pedal-Control/?pretend>.
@@ -19,9 +19,10 @@ controlling these pedals. `npm test` runs the tests (Node 20.12 or later).
 
 ## Credits
 
-The module on/off message, and what the pedal announces by itself, are facts published
-by [Editor_GP-5_GP-50](https://github.com/davidfalcaoneto/Editor_GP-5_GP-50) (MIT). The
-patch used in the tests was captured by
+The messages that change modules and settings, and what the pedal announces by itself, are
+facts published by [Editor_GP-5_GP-50](https://github.com/davidfalcaoneto/Editor_GP-5_GP-50)
+(MIT); those for the patch and its volume also at
+[rvalladares.com](https://rvalladares.com/gp5/sysex.php). The patch used in the tests was captured by
 [valeton-gp50](https://github.com/drewmerc302/valeton-gp50) (MIT, © 2026 Andrew Mercurio).
 
 ## Licence

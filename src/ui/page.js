@@ -1,14 +1,18 @@
 import { BleLink } from "../core/ble-link.js";
 import { realClock as clock } from "../core/clock.js";
-import { blockerOf, MODULES, nameOf } from "../core/gp50.js";
+import { blockerOf, MODULES, nameOf, VOLUME_MAX } from "../core/gp50.js";
 import { Live } from "../core/live.js";
 import { Logger } from "../core/log.js";
+import { Panel } from "./panel.js";
 import { moreRows, resultRows } from "./results.js";
+import { Selection } from "./selection.js";
+import { Slider } from "./slider.js";
+import { el, onTouch } from "./touch.js";
 import { VERSION } from "./version.js";
 
 const $ = (id) => document.getElementById(id);
 const log = new Logger();
-log.debugEnabled = true; // it's a test page: keep everything
+log.debugEnabled = true; // still being tried out: keep everything
 
 // ?pretend: no pedal needed. ?pretend=bad: 1 press in 10 is lost, and the link drops every minute.
 const pretend = new URLSearchParams(location.search).get("pretend");
@@ -37,43 +41,89 @@ function blockedSign(by) {
 }
 
 const buttons = MODULES.map(({ name, bit }) => {
-  const button = document.createElement("button");
-  button.className = "module";
-  button.append(name, document.createElement("span"));
-  // On touching, not on letting go: that's a tenth of a second sooner.
-  button.addEventListener("pointerdown", (e) => { if (e.button === 0) live.press(bit); });
-  button.addEventListener("click", (e) => { if (e.detail === 0) live.press(bit); }); // from a keyboard
-  $("modules").append(button);
-  const label = button.lastChild;
+  const effect = el("span");
+  const button = onTouch(el("button", { className: "module" }, el("b", { textContent: name }), effect), () => live.press(bit));
   if (blockerOf(bit) !== null) button.append(blockedSign(nameOf(blockerOf(bit))));
-  return { bit, button, label };
+  $("modules").append(button);
+  return { bit, button, effect };
 });
+
+// A finger on either slider: nothing long is read, and the settings shown don't change.
+const fingers = new Set();
+function hold(what, held) {
+  if (held) fingers.add(what);
+  else fingers.delete(what);
+  selection.held = fingers.has("setting");
+  live.hold(fingers.size > 0);
+  draw();
+}
+
+const selection = new Selection();
+const panel = new Panel({
+  at: { panel: $("panel"), which: $("which"), effect: $("effect"), settings: $("settings"), before: $("before"), after: $("after") },
+  live, selection, hold, redraw: () => draw(),
+});
+const volume = new Slider({ name: "Volume", min: 0, max: VOLUME_MAX, step: 1, text: String, change: (v) => live.changeVolume(v), hold: (held) => hold("volume", held) });
+$("volume").append(volume.element);
+onTouch($("down"), () => live.stepPatch(-1));
+onTouch($("up"), () => live.stepPatch(1));
 
 const STATES = { off: "Not connected", connecting: "Connecting…", reconnecting: "Connection lost. Reconnecting…" };
 
 const STUCK = "Chrome is still holding an old, dead connection. To clear it: open the device's Settings, Apps, Chrome, Force stop. Then open this page again, put the pedal in pairing mode, and Connect. Your counts and log are kept.";
-const ZOOMED = "The page is zoomed in, so its sides are cut off. Zoom out with two fingers.";
+const ZOOMED = "Zoomed in: zoom out with two fingers.";
 const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
 
+function stateText() {
+  if (link.stuck) return "Not connected";
+  if (link.state !== "connected") return STATES[link.state];
+  if (live.ready) return "Connected";
+  return live.wantSlot ? "Changing the patch…" : live.names ? "Reading the patch…" : "Reading names…";
+}
+
+/** Makes the text as large as fits, up to what the style says. */
+let fitted = "";
+function fitPatch(text) {
+  const p = $("patch");
+  const key = `${text} ${p.clientWidth}`;
+  if (key === fitted) return;
+  p.textContent = text;
+  p.style.fontSize = "";
+  for (let size = 23; size >= 12 && p.scrollWidth > p.clientWidth; size--) p.style.fontSize = `${size}px`;
+  fitted = `${text} ${p.clientWidth}`;
+}
+
 function draw() {
-  document.body.dataset.link = link.stuck ? "off" : link.state;
-  const connected = link.state === "connected";
-  const state = link.stuck ? "Not connected" : !connected ? STATES[link.state] : live.ready ? "Connected" : live.names ? "Reading the patch…" : "Reading names…";
-  $("state").textContent = state + (pretend === null ? "" : " (pretend pedal)");
-  $("patch").textContent = connected && live.slot !== null ? `${String(live.slot).padStart(2, "0")} ${live.name}`.trim() : "";
-  $("connect").textContent = link.state === "off" ? "Connect" : connected ? "Disconnect" : "Stop";
-  $("connect").classList.toggle("main", link.state === "off");
-  $("note").textContent = link.stuck ? STUCK : (link.state === "off" ? problem : live.note) || (zoomed() ? ZOOMED : "");
+  const connected = link.state === "connected" && !link.stuck;
+  const warning = (connected && live.note) || (zoomed() ? ZOOMED : "");
+  $("state").textContent = warning || stateText() + (pretend === null ? "" : " (pretend pedal)");
+  $("state").classList.toggle("warn", Boolean(warning));
+  fitPatch(connected && live.shownSlot !== null ? `${String(live.shownSlot).padStart(2, "0")} ${live.name}`.trim() : "Live Pedal Control");
   document.body.classList.toggle("zoomed", zoomed());
-  for (const { bit, button, label } of buttons) {
+  $("down").disabled = $("up").disabled = !connected || live.shownSlot === null || !live.names;
+
+  $("card").hidden = connected && live.patch !== null;
+  $("connect").textContent = link.state === "off" ? "Connect" : "Stop";
+  $("connect").classList.toggle("main", link.state === "off");
+  $("hint").hidden = link.state !== "off" || link.stuck || !bluetooth;
+  $("note").textContent = link.stuck ? STUCK : link.state === "off" ? problem : stateText();
+  $("disconnect").disabled = link.state === "off";
+
+  selection.update(live.shownSlot, live.ready ? MODULES.map(({ bit }) => ({ bit, ...live.module(bit) })) : null);
+  for (const { bit, button, effect } of buttons) {
     const m = live.module(bit);
     button.disabled = !m;
-    button.classList.toggle("waiting", Boolean(m?.waiting));
-    button.classList.toggle("blocked", Boolean(m?.blocked));
-    button.setAttribute("aria-pressed", String(Boolean(m?.on)));
-    label.textContent = m ? (m.on ? "On" : "Off") : "–";
+    button.classList.toggle("shown", selection.bit === bit);
+    if (!m) continue; // greyed as it was, while a patch is read
+    button.classList.toggle("waiting", m.waiting);
+    button.classList.toggle("blocked", m.blocked);
+    button.setAttribute("aria-pressed", String(m.on));
+    effect.textContent = live.effect(bit).name;
   }
-  drawCounts();
+  volume.enable(live.ready);
+  if (live.ready) volume.show(live.volume);
+  panel.draw();
+  if (!$("menu").hidden) drawCounts();
 }
 
 function drawCounts() {
@@ -87,13 +137,17 @@ function drawCounts() {
 live.onChange = draw;
 const screenText = () => `Screen: ${innerWidth} x ${innerHeight}, page ${document.documentElement.clientWidth} wide, zoom ${window.visualViewport?.scale.toFixed(2)}, density ${devicePixelRatio.toFixed(2)}`;
 let wasZoomed = zoomed();
+addEventListener("resize", draw);
 window.visualViewport?.addEventListener("resize", () => {
   if (zoomed() === wasZoomed) return;
   wasZoomed = zoomed();
   log.info(screenText());
   draw();
 });
-setInterval(() => { if (link.state === "connected") drawCounts(); }, 1000);
+setInterval(() => { if (!$("menu").hidden) drawCounts(); }, 1000);
+$("more").onclick = () => { $("menu").hidden = !$("menu").hidden; draw(); };
+$("close").onclick = () => { $("menu").hidden = true; };
+$("disconnect").onclick = () => { link.disconnect(); $("menu").hidden = true; draw(); };
 
 // Counts and log, over stopping Chrome. This site's address, and its storage, are shared with the
 // developer's other apps: hence the long key, and only the end of the log.
@@ -138,7 +192,7 @@ $("over").onclick = () => live.startOver();
 $("save").onclick = () => {
   const now = new Date();
   const text = log.text([
-    "Live Pedal Control, Bluetooth test", `Version: ${VERSION}${pretend === null ? "" : ", pretend pedal"}`, `Saved: ${now.toISOString()}`,
+    "Live Pedal Control", `Version: ${VERSION}${pretend === null ? "" : ", pretend pedal"}`, `Saved: ${now.toISOString()}`,
     `Browser: ${navigator.userAgent}`, screenText(), "",
     ...[...resultRows(live.results()), ...moreRows(live.results())].map(([name, value]) => `${name}: ${value}`),
   ]);

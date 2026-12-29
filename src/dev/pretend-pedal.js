@@ -3,19 +3,30 @@
 // 100 bytes, each message whole in one packet, 80 80 F0 ... F7.
 //
 // Seen in our pedal's log of 2026-12-29: it answers a module message with 14 08 00, and
-// announces a module or patch changed on it with 12 49 and 12 43.
+// announces a module or patch changed on it with 12 49 and 12 43, a knob with 12 48, and
+// whether the patch has unsaved changes with 12 45. That it answers a setting, volume or
+// patch message in the same way is taken from Editor_GP-5_GP-50, not seen yet.
 
-import { buildFrame, decodeModules, FN, MODULES, parseFrame, u32, withModules } from "../core/gp50.js";
+import { buildFrame, decodePatch, FN, MODULES, parseFrame, u32, withEffect, withModules, withSetting, withVolume } from "../core/gp50.js";
 import { realClock, sleep } from "../core/clock.js";
 
 const PIECE = 100;
 const u32Bytes = (v) => [v & 0xff, (v >>> 8) & 0xff, 0, 0];
+const f32Bytes = (v) => [...new Uint8Array(new Float32Array([v]).buffer)];
+const f32 = (b, i) => new DataView(Uint8Array.from(b.slice(i, i + 4)).buffer).getFloat32(0, true);
+const text = (name) => Array.from({ length: 16 }, (_, i) => name.charCodeAt(i) || 0);
+const FULL = [[7, 0x0b000009, [20, 400, 30, 30, 50, 50, 0, 1]], [3, 0x0700002f, [55, 50, 50, 45, 60, 55, 40, 0]]]; // the fullest effects: Ring Echo, UK 50JP
 const error = (name, text) => Object.assign(new Error(text), { name });
 
 export class PretendPedal {
-  constructor({ body, clock = realClock, patchName = "Pretend", name = "GP-50 BLE", answerMs = 20, pieceMs = 100, answers = true, announces = true, interleaves = false }) {
-    Object.assign(this, { clock, name, answerMs, pieceMs, answers, announces, interleaves });
+  constructor({ body, clock = realClock, patchName = "Pretend", name = "GP-50 BLE", answerMs = 20, pieceMs = 100, answers = true, announces = true, interleaves = false, repeats = false }) {
+    Object.assign(this, { clock, name, answerMs, pieceMs, answers, announces, interleaves, repeats }); // repeats: it also announces the app's own changes
     this.stored = Array.from({ length: 100 }, (_, i) => withModules(body, i ? (0x19f ^ (i * 37)) & 0x3ff : 0x19f));
+    for (let i = 1; i < 100; i += 2) for (const [bit, code, values] of FULL) {
+      this.stored[i] = values.reduce((b, v, pos) => withSetting(b, bit, pos, v), withEffect(this.stored[i], bit, code));
+    }
+    this.snapTones = Array.from({ length: 80 }, (_, i) => (i ? `Tone ${i + 1}` : "My Own SnapTone"));
+    this.irs = Array.from({ length: 20 }, (_, i) => `User IR ${i + 1}`);
     this.names = this.stored.map((_, i) => `${patchName} ${i}`);
     this.slot = 0;
     this.current = this.stored[0]; // the working memory
@@ -35,7 +46,9 @@ export class PretendPedal {
     this.heard = { port: [], device: [] };
   }
 
-  get mask() { return decodeModules(this.current); }
+  get mask() { return decodePatch(this.current).mask; }
+  get volume() { return decodePatch(this.current).volume; }
+  setting(moduleName, pos) { return decodePatch(this.current).values[MODULES.find((m) => m.name === moduleName).bit][pos]; }
   isOn(moduleName) { return ((this.mask >>> MODULES.find((m) => m.name === moduleName).bit) & 1) === 1; }
 
   // ---------------------------------------------------------- done on the pedal itself
@@ -44,6 +57,18 @@ export class PretendPedal {
     const { bit } = MODULES.find((m) => m.name === moduleName);
     this._set(bit, !this.isOn(moduleName));
     if (this.announces) this._announce([0x12, FN.module, ...u32Bytes(bit), ...u32Bytes(this.isOn(moduleName) ? 1 : 0)]);
+  }
+
+  turnKnob(moduleName, pos, value) {
+    const { bit } = MODULES.find((m) => m.name === moduleName);
+    this.current = withSetting(this.current, bit, pos, value);
+    if (this.announces) this._announce([0x12, FN.setting, ...u32Bytes(bit), ...u32Bytes(pos), ...f32Bytes(value)]);
+  }
+
+  chooseEffect(moduleName, code) {
+    const { bit } = MODULES.find((m) => m.name === moduleName);
+    this.current = withEffect(this.current, bit, code);
+    if (this.announces) this._announce([0x12, FN.effect, ...u32Bytes(bit), ...u32Bytes(bit), 0, 0, 0, 0]);
   }
 
   choosePatch(slot) {
@@ -101,16 +126,35 @@ export class PretendPedal {
     if (total === 1 && kind === 0x12 && payload.length === 2 && fn === FN.slot) this._answer([0x12, fn, this.slot, 0]);
     else if (total === 1 && kind === 0x12 && payload.length === 2 && fn === FN.patch) this._answer([0x12, fn, ...this.current]);
     else if (total === 1 && kind === 0x12 && payload.length === 2 && fn === FN.names) {
-      this._answer([0x12, fn, ...this.names.flatMap((name, slot) => [slot, 0, 0, 0, ...Array.from({ length: 16 }, (_, i) => name.charCodeAt(i) || 0)])]);
+      this._answer([0x12, fn, ...this.names.flatMap((name, slot) => [slot, 0, 0, 0, ...text(name)])]);
+    } else if (total === 1 && kind === 0x12 && payload.length === 2 && [FN.snapTones, FN.irs].includes(fn)) {
+      const names = fn === FN.irs ? this.irs : this.snapTones;
+      this._answer([0x12, fn, ...names.map((n) => (n.startsWith("My") ? 0 : 1)), ...names.flatMap(text)]);
+    } else if (total === 1 && kind === 0x11 && payload.length === 6 && fn === FN.slot && u32(payload, 2) < 100) {
+      this.slot = u32(payload, 2);
+      this.current = this.stored[this.slot];
+      this._did(payload);
+    } else if (total === 1 && kind === 0x11 && payload.length === 10 && fn === FN.volume && u32(payload, 2) === 0x2001 && u32(payload, 6) <= 100) {
+      this.current = withVolume(this.current, u32(payload, 6));
+      this._did(payload);
+    } else if (total === 1 && kind === 0x11 && payload.length === 14 && fn === FN.setting && u32(payload, 2) < 10 && u32(payload, 6) < 8) {
+      this.current = withSetting(this.current, u32(payload, 2), u32(payload, 6), f32(payload, 10));
+      this._did(payload);
     } else if (total === 1 && kind === 0x11 && payload.length === 10 && fn === FN.module && u32(payload, 2) < 10 && u32(payload, 6) < 2) {
       this._set(u32(payload, 2), u32(payload, 6) === 1);
-      if (this.answers) this._answer([0x14, 0x08, 0x00]);
+      this._did(payload);
     } else return this.refused.push(packet);
     this.received.push(payload);
   }
 
   _set(bit, on) {
     this.current = withModules(this.current, (on ? this.mask | (1 << bit) : this.mask & ~(1 << bit)) >>> 0);
+  }
+
+  /** Its answer to a change. */
+  _did(payload) {
+    if (this.answers) this._answer([0x14, 0x08, 0x00]);
+    if (this.repeats) this._answer([0x12, ...payload.slice(1)]);
   }
 
   _answer(payload) { if (!this.silent) this._say(payload); }

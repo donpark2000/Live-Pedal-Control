@@ -3,29 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
-<title>Live Pedal Control: Bluetooth test</title>
+<title>Live Pedal Control</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="src/ui/style.css">
 </head>
 <body>
-<header>
-  <p id="state" role="status">Loading…</p>
-  <p id="patch"></p>
-  <button id="connect" class="main" disabled>Connect</button>
-</header>
-<p id="note" role="alert"></p>
-<main id="modules" aria-label="Modules"></main>
-<template id="blocked-sign"><svg class="sign" viewBox="0 0 40 40" role="img"><circle cx="20" cy="20" r="17"/><path d="M8 8 32 32M32 8 8 32"/></svg></template>
-<section id="results" aria-label="Test results">
-  <h2>Test results</h2>
-  <dl id="counts"></dl>
-  <div class="row">
-    <button id="save">Save log</button>
-    <button id="over">Start counts over</button>
+<div id="app">
+  <header>
+    <button id="down" class="step" aria-label="Patch down" disabled>◀</button>
+    <div id="where"><p id="patch"></p><p id="state" role="status">Loading…</p></div>
+    <button id="up" class="step" aria-label="Patch up" disabled>▶</button>
+    <div id="volume"></div>
+    <button id="more" aria-label="Counts, log and connection"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </header>
+  <div id="play">
+    <main id="modules" aria-label="Modules"></main>
+    <section id="panel" aria-label="Settings">
+      <div id="who">
+        <button id="before" aria-label="Previous module that is on">‹</button>
+        <div><b id="which"></b><small id="effect"></small></div>
+        <button id="after" aria-label="Next module that is on">›</button>
+      </div>
+      <div id="settings"></div>
+      <p id="none">Turn a module on to change its settings.</p>
+    </section>
+    <section id="card">
+      <p id="note" role="alert"></p>
+      <button id="connect" class="main" disabled>Connect</button>
+      <p id="hint">Put the GP-50 in pairing mode first, and close Valeton Suite.</p>
+    </section>
+    <section id="menu" aria-label="Counts, log and connection" hidden>
+      <div class="row">
+        <button id="save">Save log</button>
+        <button id="over">Start counts over</button>
+        <button id="disconnect">Disconnect</button>
+        <button id="close" class="main">Close</button>
+      </div>
+      <dl id="counts"></dl>
+      <p class="small">Everything here changes the current sound only, like the pedal's own knobs and switches. It can't save to a patch, and changes are gone once the patch changes.
+        <span id="version"></span></p>
+    </section>
   </div>
-  <p class="small">Changes the current sound only, like the pedal's own switches. It can't save to a patch.
-    <span id="version"></span></p>
-</section>
+</div>
+<template id="blocked-sign"><svg class="sign" viewBox="0 0 40 40" role="img"><circle cx="20" cy="20" r="17"/><path d="M8 8 32 32M32 8 8 32"/></svg></template>
 <script>
   // If the app's own code doesn't start, say so rather than sit there.
   setTimeout(() => { if (!window.appStarted) document.getElementById("state").textContent = "The page didn't start. Close it and open it again."; }, 5000);

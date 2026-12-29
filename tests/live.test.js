@@ -11,7 +11,7 @@ function settled({ live, pedal }) {
   assert.deepEqual(pedal.refused, []);
   return s;
 }
-function agrees({ shows, pedal }) {
+function agrees({ shows, pedal, live }) {
   let n = 0;
   for (const { name } of MODULES) {
     const blocked = ["AMP", "CAB"].includes(name) && pedal.isOn("N->S");
@@ -19,6 +19,14 @@ function agrees({ shows, pedal }) {
     n++;
   }
   assert.equal(n, 10);
+  if (!live.ready) return;
+  assert.equal(live.shownSlot, pedal.slot);
+  assert.equal(live.volume, pedal.volume);
+  let settings = 0;
+  for (const { name, bit } of MODULES) {
+    live.values(bit).forEach((v, pos) => { assert.ok(Math.abs(v - pedal.setting(name, pos)) < 1e-6, `${name} ${pos}: ${v}`); settings++; });
+  }
+  assert.equal(settings, 80);
 }
 
 test("connecting only reads, and shows the pedal's own state", async () => {
@@ -277,7 +285,7 @@ test("connecting: each way it can fail says what to do, and it can be tried agai
 
   r.pedal.reachable = true;
   const connecting = r.link.connect();
-  await r.clock.run(4000);
+  await r.clock.run(8000);
   await connecting;
   agrees(r);
 });
@@ -291,7 +299,7 @@ test("Disconnect stays disconnected, isn't a drop, and the counts can start over
   assert.equal(r.link.state, "off");
   assert.equal(r.pedal.connected, false);
   const s = settled(r);
-  assert.deepEqual([s.drops.length, s.confirmed, s.connectedMs], [0, 1, 5680]);
+  assert.deepEqual([s.drops.length, s.confirmed, s.connectedMs], [0, 1, 9680]);
   r.live.startOver();
   assert.equal(r.live.results().presses, 0);
 });
@@ -305,7 +313,7 @@ test("half an hour: the connection is looked at all along, and stays quiet other
   agrees(r);
   const s = settled(r);
   assert.deepEqual([s.presses, s.confirmed, s.missed, s.drops.length, s.unannounced, s.rereads], [180, 180, 0, 0, 0, 0]);
-  assert.equal(s.connectedMs, 1803680);
+  assert.equal(s.connectedMs, 1807680);
 });
 
 test("the patch's name: read once, there at once on every patch, and never in a press's way", async () => {
@@ -322,8 +330,8 @@ test("the patch's name: read once, there at once on every patch, and never in a 
 
 test("pieces of the long name list lost on every try: put together from the tries", async () => {
   const r = await rig({ connect: false });
-  let names = 0;
-  r.pedal.losePacket = (p, i) => { if (i === 0 && p[1] === 0x40) names++; return p.length === 100 && i === names + 8 && names < 3; };
+  let names = 0, list = 0;
+  r.pedal.losePacket = (p, i) => { if (i === 0) names += (list = p[1]) === 0x40; return list === 0x40 && i === names + 8 && names < 3; };
   const connecting = r.link.connect();
   await r.clock.run(10000);
   await connecting;

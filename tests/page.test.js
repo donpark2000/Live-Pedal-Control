@@ -5,10 +5,11 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { slideTo } from "../src/ui/slider.js";
 import { clockText, median, moreRows, resultRows } from "../src/ui/results.js";
 
 const root = new URL("../", import.meta.url);
-const base = { presses: 0, confirmed: 0, missed: 0, failed: 0, notChecked: 0, noAnswer: 0, delays: [], drops: [], rereads: 0, unannounced: 0, connectedMs: 0 };
+const base = { presses: 0, confirmed: 0, missed: 0, failed: 0, notChecked: 0, noAnswer: 0, delays: [], drops: [], rereads: 0, unannounced: 0, connectedMs: 0, patches: 0, patchesMissed: 0, patchesFailed: 0, settings: 0, settingsMissed: 0, settingsFailed: 0 };
 
 test("the counts in words", () => {
   const rows = (s) => Object.fromEntries([...resultRows({ ...base, ...s }), ...moreRows({ ...base, ...s })]);
@@ -20,8 +21,17 @@ test("the counts in words", () => {
   assert.equal(r["Longest delay"], "300 ms");
   assert.equal(r["Connection drops"], "2 (back after 1.2 s, 1 not back)");
   assert.equal(r["Read again after a failed read"], "1 time");
+  assert.deepEqual([rows({ patches: 3 })["Patch changes"], rows({ patches: 9, patchesMissed: 2 })["Patch changes"], rows({ settings: 9, settingsMissed: 2, settingsFailed: 1 })["Setting and volume messages"]],
+    ["3", "9 (2 sent again)", "9 (2 sent again, 1 failed)"]);
   assert.equal(median([1, 3]), 2);
   assert.equal(clockText(59999), "0:59");
+});
+
+test("the slider moves by how far the finger does, over its whole width from end to end", () => {
+  assert.equal(slideTo(40, 0, 600, 0, 100), 40);
+  assert.equal(slideTo(40, 60, 600, 0, 100), 50);
+  assert.equal(slideTo(0, -300, 600, -50, 50), -50);
+  assert.equal(slideTo(5, 10, 0, 0, 100), 1005); // no width yet: kept in range by the setting
 });
 
 test("every source file parses, and every id the page's code uses is in the page", () => {
