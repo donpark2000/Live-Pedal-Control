@@ -4,7 +4,7 @@ An idea for a simple touch-screen controller for the Valeton GP-50, and
 possibly the GP-200: large buttons to turn modules on and off while playing,
 over Bluetooth where possible.
 
-**Status: only a Bluetooth test page so far**, first tried on a real GP-50 on
+**Status: only a Bluetooth test page so far**; it passed a half-hour test on a real GP-50 on
 2026-12-29:
 <https://donpark2000.github.io/Live-Pedal-Control/> (Chrome or Edge, on Android or a
 computer). It turns a GP-50's modules on and off, checks that each press worked, and

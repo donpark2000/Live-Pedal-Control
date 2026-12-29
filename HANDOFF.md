@@ -9,7 +9,7 @@ file.
 that may already do most of this: see "Status". The Pedal Editor is now the IR & NAM Manager
 (`..\GP-200-GP-50-IR-NAM-Manager`).
 
-## Status, 2026-12-29: next is an app of our own
+## Status, 2026-12-29: Bluetooth passed; next is the live-control screen
 
 - **The existing app connects** to the GP-50 by Bluetooth and seemed to follow a few
   changes made on the pedal (developer). The timed test below was not run.
@@ -33,8 +33,13 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **N->S blocks AMP and CAB (developer, 2026-12-29).** While N->S is on, the pedal puts a red
   circle with a cross over AMP and CAB. They still show on or off and can be switched, but
   it only affects the sound once N->S is off. The page now does the same, and says "N->S"
-  as the pedal does (it said "NS"). Published 2026-12-29 (893d4ce); not yet checked on the pedal.
-- **Next:** the half hour of playing (step 7), then deciding on the live-control screen.
+  as the pedal does (it said "NS"). Published 2026-12-29 (893d4ce), and the signs match the
+  pedal, switched from either side (developer, 2026-12-29).
+- **The half hour (step 7): passed all three criteria** (developer, 2026-12-29, version
+  893d4ce, Samsung tablet). See "What the half hour showed".
+- **Next:** agree what goes on the live-control screen ("Proposed by Claude", below), then
+  build it. Changing patch or volume from the page needs messages we have never sent to
+  our pedal: published ones only, each tried by itself first.
 
 **The test. Checks: whether Bluetooth, with our own code, is dependable enough to play
 with.** Pass criteria (developer, 2026-12-29): in 30 minutes, no dropped connection, at
@@ -53,6 +58,24 @@ most 1 missed press in 50, and no delay that bothers you.
    connection. Force stop Chrome, open the page again, use pairing mode, Connect.
 7. Press **Save log** and send the log. If 1-5 are fine: **Start counts over**, and play
    for 30 minutes.
+
+**What the half hour showed** (log of 2026-12-29 20:45 UTC, 31:56 connected; the developer's
+`OneDrive\Test` folder):
+- **Drops: 0. Missed presses: 0 of 115**, all confirmed by reading back. Usual delay 186 ms,
+  longest 557 ms (9 in 10 under 0.4 s); none bothered the developer.
+- **What it covers:** the presses were in the first 17 minutes, many of them fast (63 less than
+  0.5 s apart), with changes on the pedal in between. After that only the connection was
+  watched, and it held. One tablet, one room; not a stage.
+- **Live changes are gone after a patch change.** Patch 3 was left with N->S and DLY switched
+  on, and came back 2 s later without them. So the pedal saved nothing.
+- **Lost pieces:** 3 in 159 patch reads, each put right by reading again.
+- **One patch change came without its announcement;** the page noticed it 0.1 s after the
+  pedal's `12 45 00`, by its regular look at the patch number.
+- **The pedal also announces** a knob turned on it (`12 48`: module, knob, then the value as a
+  32-bit float) and a changed module order (`12 44`). The page ignores both, and keeps its
+  buttons in the standard order.
+- **`12 45 00` comes with a patch change, `12 45 01` a few seconds later** or when a
+  module is switched on the pedal. Perhaps which screen the pedal is showing; not proven.
 
 **What the first log showed** (8 minutes, 35 presses; Chrome 159 on Android):
 - **Presses:** all 35 answered with `14 08 00`, and all 35 confirmed by reading back. Usual
@@ -361,9 +384,10 @@ owner reported it connected but sent no commands.
 
 1. Do the published SysEx codes work over Bluetooth on firmware 1.1.0? Module on/off: yes
    (2026-12-29).
-2. Are live changes dropped when the patch changes, so nothing is saved?
+2. Are live changes dropped when the patch changes, so nothing is saved? Yes, for modules
+   (2026-12-29).
 3. Does the pedal report a module switched on the pedal itself? Yes (2026-12-29).
-4. Is Bluetooth quick and steady enough while playing?
+4. Is Bluetooth quick and steady enough while playing? Yes, at home (2026-12-29).
 5. Does the tablet need the pedal in pairing mode every time? With Valeton Suite, yes, phone too
    (developer, 2026-12-29). Still open: after a drop, with the pedal left on.
 
