@@ -69,6 +69,9 @@ most 1 missed press in 50, and no delay that bothers you.
 - **What it covers:** the presses were in the first 17 minutes, many of them fast (63 less than
   0.5 s apart), with changes on the pedal in between. After that only the connection was
   watched, and it held. One tablet, one room; not a stage.
+- **Left connected afterwards:** 85 minutes after the start, over an hour of it untouched, the
+  pedal and tablet still updated each other (developer, 2026-12-29). No log of that part yet, so
+  whether it dropped and reconnected by itself in between isn't known.
 - **Live changes are gone after a patch change.** Patch 3 was left with N->S and DLY switched
   on, and came back 2 s later without them. So the pedal saved nothing.
 - **Lost pieces:** 3 in 159 patch reads, each put right by reading again.
