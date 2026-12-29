@@ -1,0 +1,12 @@
+{
+  "name": "live-pedal-control",
+  "private": true,
+  "description": "Touch-screen live control of a Valeton GP-50 over Bluetooth",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "test": "node --test",
+    "serve": "node serve.js"
+  }
+}

@@ -1,0 +1,274 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { MODULES } from "../src/core/gp50.js";
+import { rig } from "./helpers.js";
+
+/** Every press is accounted for exactly once, and nothing was sent that shouldn't be. */
+function settled({ live, pedal }) {
+  const s = live.results();
+  assert.equal(live.toSend.size + live.unchecked.size, 0, "presses still under way");
+  assert.equal(s.presses, s.confirmed + s.failed + s.notChecked);
+  assert.deepEqual(pedal.refused, []);
+  return s;
+}
+function agrees({ shows, pedal }) {
+  let n = 0;
+  for (const { name } of MODULES) {
+    assert.deepEqual(shows(name), { on: pedal.isOn(name), waiting: false }, name);
+    n++;
+  }
+  assert.equal(n, 10);
+}
+
+test("connecting only reads, and shows the pedal's own state", async () => {
+  const r = await rig();
+  agrees(r);
+  assert.ok(r.pedal.received.length >= 2);
+  assert.ok(r.pedal.received.every(([kind]) => kind === 0x12));
+});
+
+test("a press goes out at once, shows at once, and is checked by reading back", async () => {
+  const r = await rig();
+  assert.equal(r.shows("MOD").on, false);
+  r.press("MOD");
+  assert.deepEqual(r.shows("MOD"), { on: true, waiting: true });
+  await r.clock.run(30);
+  assert.equal(r.pedal.isOn("MOD"), true);
+  assert.equal(r.shows("MOD").waiting, true); // answered, but not proven yet
+  await r.clock.run(1500);
+  agrees(r);
+  const s = settled(r);
+  assert.deepEqual([s.presses, s.confirmed, s.missed, s.noAnswer], [1, 1, 0, 0]);
+  assert.deepEqual(s.delays, [20]);
+});
+
+test("a lost press is noticed, counted and sent again, whether or not the pedal ever answers", async () => {
+  for (const answers of [true, false]) {
+    const r = await rig({ answers });
+    let lose = 1;
+    r.pedal.loseCommand = (p) => p[0] === 0x11 && lose-- > 0;
+    r.press("DLY");
+    await r.clock.run(3000);
+    assert.equal(r.pedal.isOn("DLY"), false);
+    agrees(r);
+    const s = settled(r);
+    assert.deepEqual([s.presses, s.confirmed, s.missed, s.failed], [1, 1, 1, 0], `answers: ${answers}`);
+  }
+});
+
+test("a press that never gets through: 3 tries, then the button goes back and says so", async () => {
+  const r = await rig();
+  let sent = 0;
+  r.pedal.loseCommand = (p) => p[0] === 0x11 && ++sent > 0;
+  r.press("DLY");
+  await r.clock.run(8000);
+  assert.equal(sent, 3);
+  agrees(r);
+  const s = settled(r);
+  assert.deepEqual([s.confirmed, s.missed, s.failed], [0, 1, 1]);
+  assert.match(r.live.note, /DLY didn't turn off/);
+});
+
+test("fast playing: 200 presses, 1 in 7 lost, end with the pedal and the screen agreeing", async () => {
+  const r = await rig();
+  let n = 0, lost = 0;
+  r.pedal.loseCommand = (p) => p[0] === 0x11 && n++ % 7 === 3 && ++lost > 0;
+  const want = Object.fromEntries(MODULES.map(({ name }) => [name, r.pedal.isOn(name)]));
+  for (let i = 0; i < 200; i++) {
+    const { name } = MODULES[(i * 7 + (i >> 3)) % 10];
+    r.press(name);
+    want[name] = !want[name];
+    await r.clock.run([10, 90, 250, 700, 1300][i % 5]);
+  }
+  await r.clock.run(10000);
+  agrees(r);
+  for (const { name } of MODULES) assert.equal(r.pedal.isOn(name), want[name], name);
+  const s = settled(r);
+  assert.equal(s.presses, 200);
+  assert.equal(s.failed, 0);
+  assert.ok(lost > 15 && s.missed > 0, `${lost} lost, ${s.missed} noticed`);
+});
+
+test("changes on the pedal are followed, and win over an unchecked press", async () => {
+  const r = await rig();
+  r.pedal.switchModule("RVB");
+  await r.clock.run(50);
+  assert.equal(r.shows("RVB").on, false);
+  r.press("EQ"); // on
+  await r.clock.run(100);
+  r.pedal.switchModule("EQ"); // off again, by foot
+  await r.clock.run(3000);
+  assert.equal(r.pedal.isOn("EQ"), false);
+  agrees(r);
+  assert.equal(settled(r).notChecked, 1);
+});
+
+test("a change on the pedal while the patch is being read back isn't overlooked", async () => {
+  for (let i = 0; i < 30; i++) {
+    const ms = 400 + 50 * (i >> 1);
+    const r = await rig({ interleaves: i % 2 === 1 });
+    r.press("EQ");
+    await r.clock.run(ms);
+    r.pedal.switchModule("RVB");
+    await r.clock.run(2500);
+    agrees(r);
+    assert.equal(settled(r).unannounced, 0, `at ${ms} ms`);
+  }
+});
+
+test("a new patch on the pedal: its modules are shown, and a press for the old one isn't sent to it", async () => {
+  for (const announces of [true, false]) {
+    const r = await rig({ announces });
+    r.pedal.loseCommand = (p) => p[0] === 0x11;
+    r.press("DLY");
+    await r.clock.run(100);
+    r.pedal.choosePatch(1);
+    assert.equal(r.pedal.isOn("DLY"), true); // so the lost press can't look done
+    r.pedal.loseCommand = () => false;
+    const before = r.pedal.received.length;
+    await r.clock.run(5000);
+    assert.equal(r.live.slot, 1);
+    agrees(r);
+    assert.ok(r.pedal.received.slice(before).every(([kind]) => kind === 0x12), `announces: ${announces}`);
+    const s = settled(r);
+    assert.equal(s.notChecked, 1);
+    assert.equal(s.unannounced, announces ? 0 : 1);
+  }
+});
+
+test("buttons wait while a new patch is read", async () => {
+  const r = await rig();
+  r.pedal.choosePatch(9);
+  await r.clock.run(50);
+  assert.equal(r.shows("DLY"), null);
+  r.press("DLY");
+  assert.equal(r.live.results().presses, 0);
+  await r.clock.run(2000);
+  agrees(r);
+});
+
+test("a pedal that never announces its changes: found by looking, and counted", async () => {
+  const r = await rig({ announces: false });
+  r.pedal.switchModule("RVB");
+  await r.clock.run(25000);
+  agrees(r);
+  assert.equal(r.live.results().unannounced, 1);
+});
+
+test("a lost piece of a reply is asked for again, with nothing wrong shown", async () => {
+  const r = await rig();
+  let lose = 1;
+  r.pedal.losePacket = (_, i) => i === 4 && lose-- > 0;
+  r.press("MOD");
+  await r.clock.run(5000);
+  agrees(r);
+  const s = settled(r);
+  assert.deepEqual([s.confirmed, s.missed, s.rereads], [1, 0, 1]);
+});
+
+test("a dropped connection comes back by itself, and presses under way are given up, not sent late", async () => {
+  const r = await rig();
+  r.press("MOD");
+  r.pedal.loseCommand = (p) => p[0] === 0x11;
+  await r.clock.run(5);
+  r.pedal.reachable = false;
+  r.pedal.drop();
+  assert.equal(r.link.state, "reconnecting");
+  assert.equal(r.shows("MOD"), null);
+  r.press("MOD"); // does nothing
+  await r.clock.run(20000);
+  assert.equal(r.link.state, "reconnecting");
+  r.pedal.loseCommand = () => false;
+  r.pedal.reachable = true;
+  const before = r.pedal.received.length;
+  await r.clock.run(7000);
+  assert.equal(r.link.state, "connected");
+  agrees(r);
+  assert.ok(r.pedal.received.slice(before).every(([kind]) => kind === 0x12));
+  const s = settled(r);
+  assert.deepEqual([s.presses, s.notChecked, s.drops.length], [1, 1, 1]);
+  assert.ok(s.drops[0].backAfterMs >= 20000 && s.drops[0].backAfterMs <= 27000, `${s.drops[0].backAfterMs}`);
+  assert.ok(s.connectedMs < 9000);
+  r.press("MOD");
+  await r.clock.run(2000);
+  assert.equal(settled(r).confirmed, 1);
+});
+
+test("a drop at any moment leaves nothing hanging", async () => {
+  let tried = 0;
+  for (let ms = 0; ms <= 1500; ms += 50) {
+    const r = await rig();
+    r.press("MOD");
+    await r.clock.run(ms);
+    r.pedal.drop();
+    await r.clock.run(5000);
+    assert.equal(r.link.state, "connected", `drop at ${ms} ms`);
+    agrees(r);
+    assert.equal(settled(r).drops.length, 1);
+    tried++;
+  }
+  assert.equal(tried, 31);
+});
+
+test("connected but silent: the connection is made again", async () => {
+  const r = await rig();
+  r.pedal.silent = true;
+  await r.clock.run(12000);
+  assert.ok(r.live.results().drops.length >= 1);
+  assert.ok(r.pedal.closed >= 1); // the dead connection was let go of first
+  r.pedal.silent = false;
+  await r.clock.run(10000);
+  assert.equal(r.link.state, "connected");
+  agrees(r);
+});
+
+test("connecting: each way it can fail says what to do, and it can be tried again", async () => {
+  const r = await rig({ connect: false });
+  r.pedal.choosing = Object.assign(new Error("User cancelled"), { name: "NotFoundError" });
+  await assert.rejects(r.link.connect(), /pairing mode/);
+  assert.equal(r.link.state, "off");
+  r.pedal.choosing = null;
+
+  r.pedal.name = "GP-500 BLE";
+  await assert.rejects(r.link.connect(), /isn't a GP-50/);
+  assert.equal(r.pedal.connects, 0);
+  r.pedal.name = "GP-50 BLE";
+
+  r.pedal.reachable = false;
+  const failing = assert.rejects(r.link.connect(), /Put it in pairing mode/);
+  await r.clock.run(5000);
+  await failing;
+  assert.equal(r.pedal.connects, 3);
+  assert.equal(r.link.state, "off");
+
+  r.pedal.reachable = true;
+  await r.link.connect();
+  await r.clock.run(1000);
+  agrees(r);
+});
+
+test("Disconnect stays disconnected, isn't a drop, and the counts can start over", async () => {
+  const r = await rig();
+  r.press("MOD");
+  await r.clock.run(2000);
+  r.link.disconnect();
+  await r.clock.run(30000);
+  assert.equal(r.link.state, "off");
+  assert.equal(r.pedal.connected, false);
+  const s = settled(r);
+  assert.deepEqual([s.drops.length, s.confirmed, s.connectedMs], [0, 1, 3000]);
+  r.live.startOver();
+  assert.equal(r.live.results().presses, 0);
+});
+
+test("half an hour: the connection is looked at all along, and stays quiet otherwise", async () => {
+  const r = await rig();
+  for (let i = 0; i < 180; i++) {
+    r.press(MODULES[i % 10].name);
+    await r.clock.run(10000);
+  }
+  agrees(r);
+  const s = settled(r);
+  assert.deepEqual([s.presses, s.confirmed, s.missed, s.drops.length, s.unannounced, s.rereads], [180, 180, 0, 0, 0, 0]);
+  assert.equal(s.connectedMs, 1801000);
+});

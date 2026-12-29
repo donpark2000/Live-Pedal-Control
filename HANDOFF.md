@@ -1,8 +1,8 @@
 # Live Pedal Control: handoff
 
 Written 2026-12-21 from a conversation in the Valeton Pedal Editor
-project, so this idea can be picked up later. **There is no
-code yet.** To begin, open a session in this folder and ask Claude to read this
+project, so this idea can be picked up later. **Since 2026-12-29 there is a
+Bluetooth test page, and no live-control app yet.** To begin, open a session in this folder and ask Claude to read this
 file.
 
 **Updated 2026-12-29** with a Bluetooth trial on the GP-50 and an existing app
@@ -16,8 +16,41 @@ has been tried on our pedals yet. The Pedal Editor is now the IR & NAM Manager
   changes made on the pedal (developer). The timed test below was not run.
 - **Decided (developer, 2026-12-29):** that kind of stress testing is done with our own
   app. The agreed pass criteria below are kept for it.
-- **Waiting for the developer:** the go-ahead to build it, and the rule about live
-  changes (see "A rule to agree first").
+- **Built (2026-12-29): a bare Bluetooth test page.** It connects, shows the current
+  patch's modules, turns them on and off, checks each press, and counts how it goes.
+  Not yet tried on a real pedal.
+- **Published by the developer's OK (2026-12-29)** at
+  <https://donpark2000.github.io/Live-Pedal-Control/>, because the tablet needs a web
+  address. Tablet and phone come first; Bluetooth on the Windows PC isn't pursued.
+- **Next:** the test below, on the tablet or phone, with the pedal in pairing mode.
+
+**The test. Checks: whether Bluetooth, with our own code, is dependable enough to play
+with.** Pass criteria (developer, 2026-12-29): in 30 minutes, no dropped connection, at
+most 1 missed press in 50, and no delay that bothers you.
+1. **Checks: does it connect?** Force stop Valeton Suite, put the GP-50 in pairing mode,
+   open the page in Chrome, press **Connect**, choose **GP-50 BLE**.
+2. **Checks: does a press work?** Press a module: does the sound change, and does the
+   button's dashed edge turn solid within about 2 seconds?
+3. **Checks: does it follow the pedal?** Switch a module, then a patch, on the pedal.
+4. **Checks: recovering from a drop.** Turn the device's Bluetooth off and on, without
+   touching the pedal. Does it come back by itself?
+5. Press **Save log** and send the log. If 1-4 are fine: **Start counts over**, and play
+   for 30 minutes.
+
+**To learn from the first log** (the pretend pedal follows published code or a guess):
+what the pedal answers to a press, whether it announces its own changes (`12 49`,
+`12 43`) by Bluetooth, how long reading a patch takes, whether pieces get lost.
+
+**How it works.** `npm test` runs everything; `npm run serve`, then
+<http://localhost:8020/?pretend> tries it without a pedal (`?pretend=bad` loses presses
+and drops the link). Publishing: `gh workflow run Site`, after the developer's OK.
+- `src/core/gp50.js`: the messages. Only two reads and module on/off can be sent; there
+  is no save message in the code.
+- `src/core/ble-link.js`: the Bluetooth connection, which mends itself.
+- `src/core/live.js`: presses, checking, repeating, counting.
+- `src/dev/pretend-pedal.js`: the pretend pedal. `src/ui/`: the page.
+- **A limit:** if the pedal changes patch without saying so, right after a lost press, and
+  the module is already as wanted in the new patch, the press is counted as done.
 
 **How robust is the existing app's Bluetooth code?** (read, not tested) Reasonable for an
 editor, not enough for playing live:
@@ -28,7 +61,7 @@ editor, not enough for playing live:
 | Notices a lost connection | yes, then the user reconnects | yes, then the read stops |
 | Tries again if connecting fails | no | yes, 3 tries |
 | Reads | current patch: length checked, one retry; names: no check | a lost piece is noticed and read again |
-| Live change (module, knob) | no check, no retry; any reply counts, and so does none | not written yet |
+| Live change (module, knob) | no check, no retry; any reply counts, and so does none | modules: read back, up to 3 tries (`live.js`) |
 | Failed send | only in the browser's console | stops, with a message |
 | Patch change | checks the pedal's patch number; no retry | not written yet |
 | Save | read back and compared | never sent |
@@ -36,14 +69,6 @@ editor, not enough for playing live:
 - **It can miss changes made on the pedal** while it's waiting for a reply, because it
   takes them for the reply. Any change made on the pedal within 0.6 s of a command
   is also ignored. It never re-reads the patch on a schedule to catch up.
-
-**What our app needs** (proposed): after each press, check that the pedal did it, and
-repeat it if not (safe, as the message says "on" or "off", not "switch"); re-read the
-patch now and then; reconnect by itself; show plainly when it's not connected; and count
-presses, retries, delays and drops, so the stress test counts itself.
-- `ble-midi.js` sends at most 20 bytes a packet, and a module on/off message needs 32,
-  so sending has to be extended.
-- Not known: what the pedal's reply to a live change says.
 
 ## Earlier plan: try an existing app on the tablet
 
@@ -149,10 +174,10 @@ reverb).
 **Form:** a web page in Chrome on the tablet, which can use Bluetooth
 directly.
 
-**A rule to agree first:** the Pedal Editor's rule is that the app writes
-to a pedal only after the user confirms. Single-touch control can't work
-that way. Proposed: live changes to the current sound need no
-confirmation, as long as the app never saves them to a patch.
+**The rule for live changes (developer, 2026-12-29):** they need no confirmation, so that
+one touch works; they are like turning knobs on the pedal, and are lost when the patch
+changes. The app never saves to a patch. This relaxes the Pedal Editor's rule that the
+app writes to a pedal only after the user confirms.
 
 ## What we know
 

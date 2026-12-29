@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live Pedal Control: Bluetooth test</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/ui/style.css">
+</head>
+<body>
+<header>
+  <p id="state" role="status">Loading…</p>
+  <button id="connect" class="main" disabled>Connect</button>
+</header>
+<p id="note" role="alert"></p>
+<main id="modules" aria-label="Modules"></main>
+<section id="results" aria-label="Test results">
+  <h2>Test results</h2>
+  <dl id="counts"></dl>
+  <div class="row">
+    <button id="save">Save log</button>
+    <button id="over">Start counts over</button>
+  </div>
+  <p class="small">Changes the current sound only, like the pedal's own switches. It can't save to a patch.
+    <span id="version"></span></p>
+</section>
+<script>
+  // If the app's own code doesn't start, say so rather than sit there.
+  setTimeout(() => { if (!window.appStarted) document.getElementById("state").textContent = "The page didn't start. Close it and open it again."; }, 5000);
+</script>
+<script type="module" src="src/ui/page.js"></script>
+</body>
+</html>
