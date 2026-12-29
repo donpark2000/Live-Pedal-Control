@@ -33,7 +33,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **N->S blocks AMP and CAB (developer, 2026-12-29).** While N->S is on, the pedal puts a red
   circle with a cross over AMP and CAB. They still show on or off and can be switched, but
   it only affects the sound once N->S is off. The page now does the same, and says "N->S"
-  as the pedal does (it said "NS"). Tried on the pretend pedal only; not published yet.
+  as the pedal does (it said "NS"). Published 2026-12-29 (893d4ce); not yet checked on the pedal.
 - **Next:** the half hour of playing (step 7), then deciding on the live-control screen.
 
 **The test. Checks: whether Bluetooth, with our own code, is dependable enough to play
