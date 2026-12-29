@@ -40,7 +40,10 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **The live-control screen is built (2026-12-29),** as agreed ("The live-control screen",
   below), and tried on the pretend pedal only. Settings, volume and patch changes have
   **never been sent to our pedal**: published messages only, each to be tried by itself first.
-- **Next:** publish it with the developer's OK, then the test in
+- **Published by the developer's OK (2026-12-29),** version ac8fd05.
+- **Installable (asked for by the developer, 2026-12-29):** built, not published yet. See
+  "The installed app".
+- **Next:** the test in
   [`REVIEW.md`](REVIEW.md), which also has what Claude decided while building. Move the answers
   here, then delete that file.
 
@@ -142,6 +145,23 @@ and drops the link). Publishing: `gh workflow run Site`, after the developer's O
   number is then a note length, and how the pedal converts it isn't known.
 - **A limit:** if the pedal changes patch without saying so, right after a lost press, and
   the module is already as wanted in the new patch, the press is counted as done.
+
+**The installed app** (2026-12-29; after the IR & NAM Manager's):
+- **In Chrome:** the ⋮ menu, "Add to Home screen" or "Install app". It then opens full screen,
+  without the address bar or the tablet's status bar (`display: fullscreen`, Claude's choice).
+- **It opens without internet** (`sw.js`): the published site keeps a copy of itself in the browser.
+- **Updates:** opening it asks the site for the newest page, and uses the stored one if there's no
+  answer in 1.5 s. A page that is open never changes.
+- **Icons:** `node tools/make-icons.js` draws them; a test fails when they're out of date.
+- **Checked in Edge on the PC** (no window, a new profile, two trial versions): Edge finds nothing
+  that prevents installing; it opened with the server gone, and showed the new version after an
+  update. Not yet installed on the tablet.
+- **Found by that check:** the browser kept its own copy of the page for 10 minutes, as GitHub Pages
+  allows, so the old page would show after an update, with its files perhaps gone. The
+  worker now asks for the page with `no-cache`. The IR & NAM Manager and the Patch Manager have the
+  code this came from, so probably the same fault; not checked there.
+- **Claude's Browser pane can't register a service worker** ("unknown error"), so this needs a
+  real browser to check.
 
 **How robust is the existing app's Bluetooth code?** (read, not tested) Reasonable for an
 editor, not enough for playing live:

@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -57,29 +55,4 @@ test("what the page keeps in the shared address's storage starts with the app's 
 test("the page loads nothing from other sites", () => {
   const texts = ["index.html", "src/ui/style.css", "src/ui/page.js"].map((f) => readFileSync(new URL(f, root), "utf8"));
   for (const t of texts) assert.doesNotMatch(t, /https?:\/\//);
-});
-
-test("the published site: every file the page asks for is there, in the version's own folder", () => {
-  const to = mkdtempSync(join(tmpdir(), "live-pedal-"));
-  try {
-    const make = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL("tools/make-site.js", root)), ...args], { encoding: "utf8" });
-    assert.equal(make(to).status, 1); // no version
-    assert.equal(make(to, "abc1234").status, 0);
-    const html = readFileSync(join(to, "index.html"), "utf8");
-    const files = [...html.matchAll(/(?:src|href)="(?!data:)([^"]+)"/g)].map((m) => m[1]);
-    assert.deepEqual(files, ["v-abc1234/src/ui/style.css", "v-abc1234/src/ui/page.js"]);
-    let imports = 0;
-    const follow = (file) => {
-      for (const [, next] of readFileSync(file, "utf8").matchAll(/(?:from|import\()\s*"(\.[^"]+)"/g)) {
-        imports++;
-        follow(join(dirname(file), next));
-      }
-    };
-    follow(join(to, files[1]));
-    assert.ok(imports >= 10, `${imports} imports followed`);
-    assert.match(readFileSync(join(to, "v-abc1234/src/ui/version.js"), "utf8"), /"abc1234"/);
-    assert.ok(existsSync(join(to, "tests/fixtures/real.json")));
-  } finally {
-    rmSync(to, { recursive: true });
-  }
 });

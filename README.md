@@ -11,6 +11,8 @@ computer). It checks that each change arrived, and counts missed messages, delay
 dropped connections. It changes the current sound only and can't save to a patch. Use it
 at your own risk.
 
+It can be installed from Chrome's or Edge's menu, and then opens full screen, also without internet.
+
 To see it without a pedal:
 <https://donpark2000.github.io/Live-Pedal-Control/?pretend>.
 

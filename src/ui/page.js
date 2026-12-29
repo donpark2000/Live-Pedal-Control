@@ -3,6 +3,7 @@ import { realClock as clock } from "../core/clock.js";
 import { blockerOf, MODULES, nameOf, VOLUME_MAX } from "../core/gp50.js";
 import { Live } from "../core/live.js";
 import { Logger } from "../core/log.js";
+import { startOffline } from "./offline.js";
 import { Panel } from "./panel.js";
 import { moreRows, resultRows } from "./results.js";
 import { Selection } from "./selection.js";
@@ -193,7 +194,7 @@ $("save").onclick = () => {
   const now = new Date();
   const text = log.text([
     "Live Pedal Control", `Version: ${VERSION}${pretend === null ? "" : ", pretend pedal"}`, `Saved: ${now.toISOString()}`,
-    `Browser: ${navigator.userAgent}`, screenText(), "",
+    `Browser: ${navigator.userAgent}`, screenText(), `Opened as: ${offline()}`, "",
     ...[...resultRows(live.results()), ...moreRows(live.results())].map(([name, value]) => `${name}: ${value}`),
   ]);
   const a = document.createElement("a");
@@ -235,6 +236,7 @@ addEventListener("unhandledrejection", (e) => log.error(`Unhandled: ${e.reason?.
 $("version").textContent = `Version: ${VERSION}.`;
 log.info(`Started: ${VERSION}`);
 log.info(screenText());
+const offline = startOffline(log, VERSION);
 if (!bluetooth) problem = "This browser can't use Bluetooth. Use Chrome or Edge, on Android or a computer.";
 $("connect").disabled = !bluetooth;
 draw();
