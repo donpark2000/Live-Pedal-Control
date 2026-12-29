@@ -38,7 +38,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **The half hour (step 7): passed all three criteria** (developer, 2026-12-29, version
   893d4ce, Samsung tablet). See "What the half hour showed".
 - **The live-control screen is built (2026-12-29),** as agreed ("The live-control screen",
-  below), and tried on the pretend pedal only. Settings, volume and patch changes have
+  below), and tried on the pretend pedal only. Settings, volume and patch changes had
   never been sent to our pedal by then: published messages only, each to be tried by itself first.
 - **Published by the developer's OK (2026-12-29),** version ac8fd05.
 - **Installable (asked for by the developer, 2026-12-29):** published by the developer's OK,
@@ -359,8 +359,8 @@ effects and their settings can be reached too. They can; see "Effects and their 
 
 **The GP-5, an idea (developer, 2026-12-29), not decided:** it has Bluetooth too, and jadebeer, a
 GP-5 owner, may be willing to test it. The page refuses a GP-5 now, by its name and by its
-patch, which is 4 bytes shorter and partly laid out differently (the Patch Manager's
-`GP5_FORMAT`). The developer's condition there: no published support for a pedal that can't be
+patch, which is 45 bytes shorter: no expression pedal and no CTRL states (the Patch Manager's
+`GP5_FORMAT`). It also lacks a few effects and tempo Sync. The developer's condition there: no published support for a pedal that can't be
 tested. Its CTRL message differs too, but we send none.
 
 **Form:** a web page in Chrome on the tablet, which can use Bluetooth
