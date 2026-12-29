@@ -41,8 +41,8 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   below), and tried on the pretend pedal only. Settings, volume and patch changes have
   **never been sent to our pedal**: published messages only, each to be tried by itself first.
 - **Published by the developer's OK (2026-12-29),** version ac8fd05.
-- **Installable (asked for by the developer, 2026-12-29):** built, not published yet. See
-  "The installed app".
+- **Installable (asked for by the developer, 2026-12-29):** published by the developer's OK,
+  version 7881c2f. See "The installed app".
 - **Next:** the test in
   [`REVIEW.md`](REVIEW.md), which also has what Claude decided while building. Move the answers
   here, then delete that file.
