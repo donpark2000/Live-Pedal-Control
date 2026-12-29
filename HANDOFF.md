@@ -1,0 +1,276 @@
+# Live Pedal Control: handoff
+
+Written 2026-12-21 from a conversation in the Valeton Pedal Editor
+project, so this idea can be picked up later. **Not started: there is no
+code.** To begin, open a session in this folder and ask Claude to read this
+file.
+
+**Updated 2026-12-29** with a Bluetooth trial on the GP-50 and an existing app
+that may already do most of this: see "Start here". No live-control command
+has been tried on our pedals yet. The Pedal Editor is now the IR & NAM Manager
+(`..\GP-200-GP-50-IR-NAM-Manager`).
+
+## Start here: try an existing app on the tablet
+
+**Why first:** the developer much prefers Bluetooth to a cable for this
+(2026-12-28). This shows whether it's dependable enough before anything is
+built, and whether a screen of our own is needed.
+
+**The app:** [Editor_GP-5_GP-50](https://github.com/davidfalcaoneto/Editor_GP-5_GP-50),
+free, MIT licence, updated 2026-12-24. We have read its code (2026-12-29, below), not run it.
+- It runs in Chrome or Edge, on a computer or Android, by USB or Bluetooth.
+- Its stage screen, "Ao vivo" (live), is made for a tablet: a button per
+  module, CTL 1/2, tap tempo, patch changes, and two banks of four patch buttons.
+- It says changes stay in the pedal's working memory until saved, and that
+  changes made on the pedal show up in the app.
+- Its author tested the live commands on a GP-50 by USB. By Bluetooth it
+  reports only one test, of writing a patch.
+
+**What its code does** (read 2026-12-29, commit `74dba0c`; the published page was
+the same code that day). Not yet seen on a pedal:
+- **Connecting only reads:** patch names, SnapTone and IR names, the current patch.
+- **The live screen has no save button.** Saving needs "Salvar na pedaleira" in the
+  Editor or Biblioteca screens, then a confirmation.
+- **It doesn't check that a press arrived.** It waits up to 0.3 s for a reply, then
+  carries on, so after a lost press the screen and the pedal disagree.
+- **Module buttons are ignored while a patch loads,** probably about 2 s after each
+  patch change made in the app. That is the app, not Bluetooth.
+- **It never reconnects by itself.** After a drop, press Bluetooth and choose the pedal
+  again.
+- **It remembers unsaved changes** and sends them again when you return to that patch,
+  so it can't show whether the pedal itself drops them (question 2 below).
+- **Patch names could be wrong** if a piece of the list goes missing: it doesn't check
+  the list's length. The patch buttons go by number, so they aren't affected.
+
+**The test. Checks: whether Bluetooth is dependable enough to play with.**
+Pass criteria (developer, 2026-12-29): in 30 minutes, no dropped
+connection, at most 1 missed press in 50, and no delay that bothers you.
+1. Close Valeton Suite on the phone and PC. Put the GP-50 in pairing mode.
+2. In Chrome on the tablet, open <https://davidfalcaoneto.github.io/Editor_GP-5_GP-50/>,
+   open **Ao vivo** (live), press **Bluetooth** there and choose **GP-50 BLE**.
+   Connecting from this screen keeps you away from the save button.
+3. Stay on one patch. Press module buttons 50 times, about one a second. Count the
+   times the pedal doesn't match the screen.
+4. Play for 30 minutes, using the modules and changing patches. After a patch change,
+   wait for the buttons to come back. Note delays, missed presses and drops.
+5. Switch a module on the pedal itself. Does the screen follow?
+6. Turn the pedal off and on, without pairing mode. Press **Bluetooth**: is the pedal
+   listed, and does it connect?
+
+**What the result means:**
+- **Works well:** use it as it is, or build a simpler screen of our own.
+- **Unreliable:** the cause could be that app or Bluetooth itself, so run a small
+  test of our own before deciding.
+- **Pairing mode needed every time:** a nuisance, but possible while setting up.
+
+Either way, keep the footswitches or a cable as a backup on stage.
+
+## The idea (developer, 2026-12-21)
+
+A simple touch-screen controller for changing the sound while playing,
+like having more footswitches. It would run on a Samsung tablet or a
+laptop, wirelessly where possible.
+
+- **Why:** the GP-50 has only two footswitches, usable as patch up/down
+  or CTRL 1/2. Valeton's own app can change everything over Bluetooth, but
+  it's made for creating patches and needs too much interaction to use
+  while playing.
+- **Start with:** turning modules on and off. "That alone would be a good
+  start."
+- **Then:** a few sliders, such as patch volume and possibly one per
+  module.
+- **Left out on purpose:** naming, saving, anything that belongs to patch
+  creation. Every control is a single touch.
+- **MIDI codes or SysEx:** whichever works better.
+- **GP-200 too,** if an economical wireless adapter exists. Loose USB
+  cables are fine at home but not for live work.
+
+## Decided (developer, 2026-12-21)
+
+- It's a **separate project** from the Pedal Editor, and it starts later.
+- **Traffic is recorded only when needed:** when Valeton's software has a
+  control we don't know how to read or set.
+
+## Proposed by Claude, not decided
+
+**First version (GP-50, over Bluetooth):** one screen with
+- 10 large module buttons, lit when on, labelled with the effect in the
+  current patch
+- a patch volume slider, and patch up/down
+
+**Second version:** one slider per module. Each effect has different
+settings, so each needs a chosen main control (gain for a drive, mix for a
+reverb).
+
+**Form:** a web page in Chrome on the tablet, which can use Bluetooth
+directly.
+
+**A rule to agree first:** the Pedal Editor's rule is that the app writes
+to a pedal only after the user confirms. Single-touch control can't work
+that way. Proposed: live changes to the current sound need no
+confirmation, as long as the app never saves them to a patch.
+
+## What we know
+
+"Published" means someone else's documentation or code; none of it is
+tested on our pedals unless it says so.
+
+### GP-50 (the developer's is on firmware 1.1.0)
+
+**MIDI control codes** (official manual, firmware 1.0.5, pp. 52-53). On/off
+codes: 0-63 is off, 64-127 is on.
+
+| Code | Does |
+|---|---|
+| CC0 | select patch 0-99 |
+| CC1, CC7 | master volume, patch volume (0-100) |
+| CC11, CC13 | expression value, expression on/off |
+| CC24, CC25 | patch down, patch up |
+| CC28 | patch mode / stomp mode |
+| CC48-57 | modules on/off, in order: NR, PRE, DST, NS, AMP, CAB, EQ, MOD, DLY, RVB |
+| CC58 | tuner |
+| CC59, 60, 62, 65-67 | looper |
+| CC69, CC70 | CTRL 1, CTRL 2 |
+| CC73-75 | tempo and tap |
+| CC92-96 | drum machine |
+
+- There are no codes for effect knobs.
+- The manual names only the MIDI jack and USB as MIDI sources.
+
+**Bluetooth takes SysEx, not these codes** (published, rvalladares.com
+GP-50 guide). SysEx is therefore the way to go for wireless:
+- **Modules on/off, patch select, patch volume:** codes listed at
+  <https://rvalladares.com/gp5/sysex.php>. None for the looper or tuner.
+- **Effect settings:** `gp5-wc` has a change-parameter message. It's for
+  the GP-5. Editor_GP-5_GP-50 says the live commands work the same on a GP-50
+  (its author's test, by USB); its README lists them.
+- **CTRL 1/2 settings differ between the GP-5 and GP-50:** per the same README,
+  sending the GP-5 form to a GP-50 spoils the patch's CTRL settings.
+- **Keeping the screen in step:** in `gp5-wc` the pedal announces a patch
+  change, and the app then reads which modules are on. Editor_GP-5_GP-50 says
+  the pedal also reports modules and knobs changed on the pedal itself.
+
+**Already written:** the Patch Manager reads the GP-50's current patch over
+USB (`..\GP-200-GP-50-Patch-Manager`, `gp50/` and `src/core/gp50/`).
+Notes there from 2026-11-22 say the messages are the same over Bluetooth, but
+in packets of up to 100 bytes instead of 19; our trial confirmed it.
+
+**Our Bluetooth trial, 2026-12-28** (Windows PC, Edge, only reading names; the
+IR & NAM Manager's `DEV_JOURNAL.md`, entries of that date):
+- **It works from a web page** (Web Bluetooth). The browser's MIDI feature,
+  Web MIDI, didn't reach the pedal over Bluetooth on the PC or the tablet.
+- **The pedal was heard only with pairing mode on.** Connecting doesn't end that
+  mode. How long it lasts isn't known.
+- **An old pairing in Windows seemed to block it.** Reading worked after the
+  pairing was removed.
+- **Connecting again right after disconnecting often failed.** Trying again
+  fixed it, so keep one connection open and reconnect automatically.
+- **One piece went missing in 3 of 5 tries** at the longest list in the last run
+  (14 pieces), and none in the short ones. A button press is one short message,
+  so this doesn't predict live control.
+- **Not measured:** messages lost on the way to the pedal, the delay of a button
+  press, steadiness over an hour, anything on the tablet.
+- **Code to reuse** (GPL-3.0, ours): `src/core/ble-midi.js`, with a pretend
+  Bluetooth pedal in `src/dev/` and tests in `tests/ble-midi.test.js`.
+
+### GP-200
+
+- No Bluetooth is mentioned on Valeton's product page or FAQ.
+- **MIDI control codes** (manual for firmware 1.5.0, pp. 51-52): module
+  on/off, patch volume, the three quick-access knobs, patch and bank
+  up/down, tuner, looper, drums, tempo, CTRL 1-8. Patches use CC0 plus
+  Program Change. Read the numbers from the manual page: the table's rows
+  didn't extract reliably enough to copy here.
+- **SysEx for live changes** is described in
+  `..\GP-200-Patch-Manager\PROTOCOL.md`, "Live parameter edits": module
+  on/off, effect change, parameter change. **Take care:** that note says
+  this path can persist to the pedal's memory (it ends with a save
+  message), and that some settings encode wrongly.
+
+## Wireless for the GP-200
+
+No report was found of either adapter used with a GP-200. Ask the maker or
+buy from somewhere with easy returns.
+
+| | CME WIDI Uhost | CME WIDI Master |
+|---|---|---|
+| Plugs into | the USB port | the 5-pin MIDI jacks |
+| Price | US$69.99 at CME; up to $113 seen elsewhere | not found |
+| Power | its own 5 V USB supply or power bank | from the pedal's MIDI OUT jack |
+| Carries | control codes and SysEx | control codes and SysEx |
+| Allows | probably everything, including reading the patch so buttons show their real state | on/off and volume codes; whether the GP-200 takes SysEx on these jacks isn't known |
+| Main doubt | the GP-200 is also a USB audio device, and CME doesn't say if that works | whether the GP-200's MIDI OUT supplies the power it needs |
+
+- **Best fit for the full idea:** the Uhost. It leaves two short cables at
+  the pedal and none to the tablet. Its cable packs are for USB-B and
+  micro-B, and the GP-200 has USB-C, so ask CME which cable to use.
+- **Neatest if on/off is enough:** the Master, with no extra power supply.
+- **Check the jacks on the pedal:** Valeton's product page and manual say
+  5-pin MIDI, but its FAQ says 3.5 mm. If they're 3.5 mm, look at CME's
+  WIDI Jack instead (not researched).
+- Setup needs CME's app on a phone or tablet to update the adapter.
+
+## Existing apps
+
+A general MIDI control surface isn't worth building, because these exist.
+When this was written, none was found that shows a GP-50 patch's own effects
+and whether they're on. The first one below now says it does.
+
+| App | Notes |
+|---|---|
+| [Editor_GP-5_GP-50](https://github.com/davidfalcaoneto/Editor_GP-5_GP-50) | Added 2026-12-29. The closest to this idea; see "Start here". |
+| [TouchOSC](https://hexler.net/touchosc) | Own button layouts; Windows, Android and others; free desktop trial. A cheap way to try playing with a touch screen, over USB. |
+| [BLE MIDI Engineer Lite](https://play.google.com/store/apps/details?id=com.gyokovsolutions.blemidiengineerlite) | Android on/off buttons that can send SysEx over Bluetooth. |
+| [MIDI Patch](https://apps.apple.com/app/id6499078241) | Supports the GP-5 and GP-50; iPhone and iPad only; $9.99. |
+| [gp5-wc](https://github.com/helvecioneto/gp5-wc) | A web page with Bluetooth. Names only the GP-5. Its licence is unclear (README says MIT, the repository Apache-2.0), so settle that before copying code. |
+| [TonexOneController](https://github.com/Builty/TonexOneController) | A small hardware controller that lists the GP-5. Seen in search results only, not read. |
+
+An M-Vave Chocolate Plus is a Bluetooth footswitch with a
+[GP-50 guide](https://rvalladares.com/gp5/gp50-bt-chocolateplus). One GP-50
+owner reported it connected but sent no commands.
+
+## Good and bad points
+
+- **For:** buttons that match the current patch; gets past the two-switch
+  limit; small enough to be useful by itself.
+- **Against:** hands are busy while playing, and a touch screen is hard to
+  use by foot. A Bluetooth dropout or a screen going to sleep matters on
+  stage.
+
+## To check first, on the GP-50
+
+1. Do the published SysEx codes work over Bluetooth on firmware 1.1.0?
+2. Are live changes dropped when the patch changes, so nothing is saved?
+3. Does the pedal report a module switched on the pedal itself?
+4. Is Bluetooth quick and steady enough while playing?
+5. Does the tablet need the pedal in pairing mode every time?
+
+The tablet test in "Start here" covers 4 and 5, and gives a first idea of 1 and 3.
+It can't answer 2, because the app sends its unsaved changes again.
+
+## Safety
+
+- **Don't try undocumented codes on a pedal.** On the GP-50 a read and a
+  write differ by one byte, so a guess can become a write. This is an
+  agreed rule in the Pedal Editor; this project's rules are still to be
+  set.
+- **Recording Valeton's app is safe**, since the recorder sends nothing.
+  Do one action at a time, three times, then change only the value.
+  - USB: Wireshark with USBPcap (free, Windows).
+  - Bluetooth: Android's "Bluetooth HCI snoop log", opened in Wireshark.
+    It logs every Bluetooth device, so disconnect the others and turn it
+    off afterwards.
+- Never record a firmware update to replay it.
+
+## Sources
+
+- GP-50 manual, firmware 1.0.5:
+  <https://res.valeton.net/Uploads/wp/download/1765332901545.GP-50_Online%C2%A0Manual_EN_Firmware%20V1.0.5_251128.pdf>
+- GP-200 manual, firmware 1.5.0:
+  <https://images.equipboard.com/uploads/item/manual/108443/valeton-gp-200-multi-effects-processor-manual.pdf>
+- GP-200 [product page](https://www.valeton.net/product/gp-200/) and
+  [FAQ](https://www.valeton.net/gp-200-faq/)
+- [WIDI Uhost](https://www.cme-pro.com/widi-uhost/), its
+  [start guide](https://www.cme-pro.com/widi-uhost-start-guide-bluetooth-midi-usb-host/),
+  and [WIDI Master](https://www.cme-pro.com/widi-master/)
+- [Forum report on the Chocolate Plus](https://thegearforum.com/threads/valeton-gp-50-gp-150-and-gp-180.10093/post-444785)
