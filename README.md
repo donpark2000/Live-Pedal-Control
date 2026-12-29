@@ -7,7 +7,7 @@ off, patch up and down, patch volume, and one big slider for a module's settings
 **Status: early.** Turning modules on and off passed a half-hour test on a real GP-50 on
 2026-12-29. Settings, volume and patch changes worked on it in a first short try.
 <https://donpark2000.github.io/Live-Pedal-Control/> (Chrome or Edge, on Android or a
-computer). It checks that each change arrived, and counts missed messages, delays and
+computer; not on an iPhone or iPad, whose browsers have no Bluetooth for web pages). It checks that each change arrived, and counts missed messages, delays and
 dropped connections. It changes the current sound only and can't save to a patch. Use it
 at your own risk.
 
