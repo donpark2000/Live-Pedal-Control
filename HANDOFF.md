@@ -45,7 +45,10 @@ the same code that day). Not yet seen on a pedal:
 **The test. Checks: whether Bluetooth is dependable enough to play with.**
 Pass criteria (developer, 2026-12-29): in 30 minutes, no dropped
 connection, at most 1 missed press in 50, and no delay that bothers you.
-1. Close Valeton Suite on the phone and PC. Put the GP-50 in pairing mode.
+1. Close Valeton Suite on the tablet (Force stop, in Android's app settings), phone
+   and PC. Put the GP-50 in pairing mode. Valeton Suite on the tablet does connect to
+   the pedal (developer, 2026-12-29), and the pedal isn't in the tablet's Bluetooth
+   settings, so there is no old pairing to remove there.
 2. In Chrome on the tablet, open <https://davidfalcaoneto.github.io/Editor_GP-5_GP-50/>,
    open **Ao vivo** (live), press **Bluetooth** there and choose **GP-50 BLE**.
    Connecting from this screen keeps you away from the save button.
