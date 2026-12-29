@@ -66,7 +66,7 @@ connection, at most 1 missed press in 50, and no delay that bothers you.
 - **Works well:** use it as it is, or build a simpler screen of our own.
 - **Unreliable:** the cause could be that app or Bluetooth itself, so run a small
   test of our own before deciding.
-- **Pairing mode needed every time:** already so with Valeton Suite on the tablet
+- **Pairing mode needed every time:** already so with Valeton Suite on the tablet and phone
   (developer, 2026-12-29), so probably the pedal's own limit, which an app of ours
   couldn't change. Possible while setting up.
 - **Step 6 fails:** a drop while playing means going back to the pedal for pairing mode,
@@ -252,7 +252,7 @@ owner reported it connected but sent no commands.
 2. Are live changes dropped when the patch changes, so nothing is saved?
 3. Does the pedal report a module switched on the pedal itself?
 4. Is Bluetooth quick and steady enough while playing?
-5. Does the tablet need the pedal in pairing mode every time? With Valeton Suite, yes
+5. Does the tablet need the pedal in pairing mode every time? With Valeton Suite, yes, phone too
    (developer, 2026-12-29). Still open: after a drop, with the pedal left on.
 
 The tablet test in "Start here" covers 4 and 5, and gives a first idea of 1 and 3.
