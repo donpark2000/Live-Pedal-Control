@@ -1,16 +1,51 @@
 # Live Pedal Control: handoff
 
 Written 2026-12-21 from a conversation in the Valeton Pedal Editor
-project, so this idea can be picked up later. **Not started: there is no
-code.** To begin, open a session in this folder and ask Claude to read this
+project, so this idea can be picked up later. **There is no
+code yet.** To begin, open a session in this folder and ask Claude to read this
 file.
 
 **Updated 2026-12-29** with a Bluetooth trial on the GP-50 and an existing app
-that may already do most of this: see "Start here". No live-control command
+that may already do most of this: see "Status". No live-control command
 has been tried on our pedals yet. The Pedal Editor is now the IR & NAM Manager
 (`..\GP-200-GP-50-IR-NAM-Manager`).
 
-## Start here: try an existing app on the tablet
+## Status, 2026-12-29: next is an app of our own
+
+- **The existing app connects** to the GP-50 by Bluetooth and seemed to follow a few
+  changes made on the pedal (developer). The timed test below was not run.
+- **Decided (developer, 2026-12-29):** that kind of stress testing is done with our own
+  app. The agreed pass criteria below are kept for it.
+- **Waiting for the developer:** the go-ahead to build it, and the rule about live
+  changes (see "A rule to agree first").
+
+**How robust is the existing app's Bluetooth code?** (read, not tested) Reasonable for an
+editor, not enough for playing live:
+
+| | Existing app | Our `ble-midi.js` and reader |
+|---|---|---|
+| One message at a time | yes | yes |
+| Notices a lost connection | yes, then the user reconnects | yes, then the read stops |
+| Tries again if connecting fails | no | yes, 3 tries |
+| Reads | current patch: length checked, one retry; names: no check | a lost piece is noticed and read again |
+| Live change (module, knob) | no check, no retry; any reply counts, and so does none | not written yet |
+| Failed send | only in the browser's console | stops, with a message |
+| Patch change | checks the pedal's patch number; no retry | not written yet |
+| Save | read back and compared | never sent |
+
+- **It can miss changes made on the pedal** while it's waiting for a reply, because it
+  takes them for the reply. A patch change made on the pedal within 0.6 s of a command
+  is also ignored. It never re-reads the patch on a schedule to catch up.
+
+**What our app needs** (proposed): after each press, check that the pedal did it, and
+repeat it if not (safe, as the message says "on" or "off", not "switch"); re-read the
+patch now and then; reconnect by itself; show plainly when it's not connected; and count
+presses, retries, delays and drops, so the stress test counts itself.
+- `ble-midi.js` sends at most 20 bytes a packet, and a module on/off message needs 32,
+  so sending has to be extended.
+- Not known: what the pedal's reply to a live change says.
+
+## Earlier plan: try an existing app on the tablet
 
 **Why first:** the developer much prefers Bluetooth to a cable for this
 (2026-12-28). This shows whether it's dependable enough before anything is
@@ -227,7 +262,7 @@ and whether they're on. The first one below now says it does.
 
 | App | Notes |
 |---|---|
-| [Editor_GP-5_GP-50](https://github.com/davidfalcaoneto/Editor_GP-5_GP-50) | Added 2026-12-29. The closest to this idea; see "Start here". |
+| [Editor_GP-5_GP-50](https://github.com/davidfalcaoneto/Editor_GP-5_GP-50) | Added 2026-12-29. The closest to this idea; see "Earlier plan". |
 | [TouchOSC](https://hexler.net/touchosc) | Own button layouts; Windows, Android and others; free desktop trial. A cheap way to try playing with a touch screen, over USB. |
 | [BLE MIDI Engineer Lite](https://play.google.com/store/apps/details?id=com.gyokovsolutions.blemidiengineerlite) | Android on/off buttons that can send SysEx over Bluetooth. |
 | [MIDI Patch](https://apps.apple.com/app/id6499078241) | Supports the GP-5 and GP-50; iPhone and iPad only; $9.99. |
@@ -255,7 +290,7 @@ owner reported it connected but sent no commands.
 5. Does the tablet need the pedal in pairing mode every time? With Valeton Suite, yes, phone too
    (developer, 2026-12-29). Still open: after a drop, with the pedal left on.
 
-The tablet test in "Start here" covers 4 and 5, and gives a first idea of 1 and 3.
+The tablet test in "Earlier plan" covers 4 and 5, and gives a first idea of 1 and 3.
 It can't answer 2, because the app sends its unsaved changes again.
 
 ## Safety

@@ -4,10 +4,10 @@ An idea for a simple touch-screen controller for the Valeton GP-50, and
 possibly the GP-200: large buttons to turn modules on and off while playing,
 over Bluetooth where possible.
 
-**Status: not started. There is no app here yet.** The first step is testing
-whether Bluetooth is dependable enough to play with, using an app that already
-exists. [`HANDOFF.md`](HANDOFF.md) has the idea, that test, and what is known
-so far about controlling these pedals.
+**Status: not started. There is no app here yet.** The next step is a
+first version, used to test whether Bluetooth is dependable enough to play
+with. [`HANDOFF.md`](HANDOFF.md) has the idea, that test, and what is known so
+far about controlling these pedals.
 
 ## Licence
 
