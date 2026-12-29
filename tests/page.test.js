@@ -37,6 +37,13 @@ test("every source file parses, and every id the page's code uses is in the page
   for (const id of ids) assert.ok(html.includes(`id="${id}"`), id);
 });
 
+test("what the page keeps in the shared address's storage starts with the app's own name", () => {
+  const code = readFileSync(new URL("src/ui/page.js", root), "utf8");
+  assert.match(code, /CARRY = "live-pedal-control:/);
+  const uses = [...code.matchAll(/(?:session|local)Storage\.\w+\((\w+)/g)].map((m) => m[1]);
+  assert.deepEqual(uses, ["CARRY", "CARRY", "CARRY", "CARRY"]);
+});
+
 test("the page loads nothing from other sites", () => {
   const texts = ["index.html", "src/ui/style.css", "src/ui/page.js"].map((f) => readFileSync(new URL(f, root), "utf8"));
   for (const t of texts) assert.doesNotMatch(t, /https?:\/\//);

@@ -9,13 +9,14 @@
 // One message at a time: other projects report that the pedal locks up if they outrun it.
 
 import { sleep } from "./clock.js";
-import { decodeModules, decodeSlot, mayBeSent, meaningOf, moduleMessage, MODULES, nameOf, parseFrame, readMessage, Reply, toHex } from "./gp50.js";
+import { decodeModules, decodeNames, decodeSlot, mayBeSent, meaningOf, moduleMessage, MODULES, nameOf, parseFrame, readMessage, Reply, toHex } from "./gp50.js";
 
 export const TIMING = Object.freeze({
   answerMs: 300, //      for the pedal's short answer to a press
   checkAfterMs: 400, //  after the last press, before reading back
   firstPieceMs: 1500, // for a reply to begin
-  nextPieceMs: 1000, //  and for each further piece: ours come about 100 ms apart
+  nextPieceMs: 600, //   and for each further piece: 100 ms apart as a rule, 336 at most (log of 2026-12-29)
+  lateMs: 100, //        for a piece still missing when the last has come
   quietMs: 300, //       before asking again
   settleMs: 150, //      after the pedal says its patch changed; it may still be stepping
   slotEveryMs: 3000, //  is it there, and on the same patch?
@@ -34,6 +35,7 @@ export class Live {
     this.onChange = () => {};
     this.note = ""; // the last thing the player should know
     this.stats = newStats();
+    this.names = null; // of all patches, once read
     this._forget();
     this.since = null; // connected since
     this.dropped = false; // whether the last drop in the counts is still going on
@@ -41,7 +43,12 @@ export class Live {
     this.run = 0;
     link.onMessage = (msg) => this._message(msg);
     link.onState = (state) => this._linkState(state);
+    link.probe = () => this._ask("slot");
+    this.was = link.state;
   }
+
+  /** The current patch's name, once it has been read. */
+  get name() { return this.names?.[this.slot] ?? ""; }
 
   /** @returns {{on: boolean, waiting: boolean} | null} null while it isn't known */
   module(bit) {
@@ -65,6 +72,19 @@ export class Live {
   /** The counts so far; connected time up to now. */
   results() {
     return { ...this.stats, connectedMs: this.stats.connectedMs + (this.since === null ? 0 : this.clock.now() - this.since) };
+  }
+
+  /** The counts, for after the page is loaded again; its clock starts from zero then. */
+  carry() {
+    const now = this.clock.now();
+    const stats = this.results();
+    return { stats: { ...stats, drops: stats.drops.map(({ at, backAfterMs }) => ({ ago: now - at, backAfterMs })) }, dropped: this.dropped };
+  }
+
+  takeUp({ stats, dropped }) {
+    const now = this.clock.now();
+    this.stats = { ...newStats(), ...stats, drops: stats.drops.map(({ ago, backAfterMs }) => ({ at: now - ago, backAfterMs })) };
+    this.dropped = dropped;
   }
 
   startOver() {
@@ -96,6 +116,8 @@ export class Live {
   }
 
   _linkState(state) {
+    if (state === this.was) return this.onChange(); // only `stuck` changed
+    this.was = state;
     const now = this.clock.now();
     if (state === "connected") {
       this.since = now;
@@ -116,6 +138,7 @@ export class Live {
       this.run++;
       this._giveUpPresses();
       this._forget();
+      if (state === "off") this.names = null; // they may be edited before the next time
       this.waiter?.fail(new Error("the connection was lost"));
       this._wake();
     }
@@ -196,7 +219,8 @@ export class Live {
       const timer = this.clock.setTimeout(() => done(false), this.timing.answerMs);
       this.waiter = {
         done, fail: () => done(false),
-        frame: ({ payload }) => {
+        frame: ({ total, payload }) => {
+          if (total !== 1) return false;
           const m = meaningOf(payload);
           if (m.kind !== "ack" && !(m.kind === "module" && m.bit === bit && m.on === on)) return false;
           this.log.info(`The pedal's answer: ${toHex(payload)}`);
@@ -209,8 +233,8 @@ export class Live {
 
   /** Reads back the patch, and settles every press sent before it. */
   async _check() {
-    const mask = await this._read("patch");
-    if (this.staleAt !== null) return; // the patch changed meanwhile: everything is read again
+    const mask = await this._read("patch", { giveWay: true });
+    if (mask === null || this.staleAt !== null) return; // later, or with everything else
     const isOn = (bit) => ((mask >>> bit) & 1) === 1;
     if ([...this.unchecked].some(([bit, p]) => isOn(bit) !== p.on && !this.toSend.has(bit))) {
       // Before sending anything again: is it still the same patch?
@@ -260,8 +284,10 @@ export class Live {
       this.slot = slot;
       this.onChange();
     }
-    const mask = await this._read("patch");
-    if (this.staleAt !== null) return;
+    if (!this.names) await this._readNames();
+    const mask = await this._read("patch", { giveWay: this.ready });
+    if (mask === null && told) this.staleAt ??= this.clock.now();
+    if (mask === null || this.staleAt !== null) return;
     const mine = [...this.toSend.keys(), ...this.unchecked.keys()];
     const silent = told || !this.ready ? [] : MODULES.filter(({ bit }) => ((this.mask ^ mask) >>> bit) & 1 && !mine.includes(bit));
     if (silent.length) {
@@ -270,6 +296,18 @@ export class Live {
     }
     this._takeOver(mask);
     this.ready = true;
+  }
+
+  /** Once per Connect, before the buttons work, as it takes 2-3 s: after that a name is there at once. */
+  async _readNames() {
+    const { run } = this;
+    try {
+      this.names = await this._read("names", { keep: new Reply("names") });
+    } catch (e) {
+      if (run !== this.run) throw e;
+      this.names = []; // the modules matter more: carry on without
+      this.log.warn(`No patch names: ${e.message}`);
+    }
   }
 
   _takeOver(mask) {
@@ -286,12 +324,16 @@ export class Live {
 
   // ------------------------------------------------------------ messages
 
-  async _read(what) {
+  /**
+   * @param giveWay return null if a read fails while a press is waiting to go out
+   * @param {Reply} keep collects the pieces of every try together: for what doesn't change meanwhile
+   */
+  async _read(what, { giveWay = false, keep = null } = {}) {
     for (let attempt = 1; ; attempt++) {
       const { run } = this;
       try {
-        const data = await this._ask(what);
-        const value = what === "slot" ? decodeSlot(data) : decodeModules(data);
+        const data = await this._ask(what, keep);
+        const value = { slot: decodeSlot, patch: decodeModules, names: decodeNames }[what](data);
         this.lastSlot = this.clock.now(); // any answer shows it's there
         return value;
       } catch (e) {
@@ -299,15 +341,17 @@ export class Live {
         this.log.warn(`Reading the ${what}, try ${attempt} of ${TRIES}: ${e.message}`);
         if (attempt === TRIES) throw new Error(`the pedal didn't answer ${TRIES} times`);
         this.stats.rereads++;
-        await sleep(this.clock, this.timing.quietMs); // so what's late isn't taken for the next answer
+        if (giveWay && !this.toSend.size) await this._rest(this.timing.quietMs); // a press ends this rest
+        else if (!giveWay) await sleep(this.clock, this.timing.quietMs); // so what's late isn't taken for the next answer
         if (run !== this.run) throw e;
+        if (giveWay && this.toSend.size) return null;
       }
     }
   }
 
-  _ask(what) {
+  _ask(what, keep = null) {
     return new Promise((resolve, reject) => {
-      const reply = new Reply(what);
+      const reply = keep ?? new Reply(what);
       const t0 = this.clock.now();
       let timer;
       const end = (settle, value) => {
@@ -318,7 +362,7 @@ export class Live {
       const fail = (e) => end(reject, e);
       const wait = (ms) => {
         this.clock.clearTimeout(timer);
-        timer = this.clock.setTimeout(() => fail(new Error(reply.progress())), ms);
+        timer = this.clock.setTimeout(() => (reply.whole() ? end(resolve, reply.whole()) : fail(new Error(reply.progress()))), ms);
       };
       this.waiter = {
         what, fail, done: () => {},
@@ -326,7 +370,9 @@ export class Live {
           if (!reply.takes(f)) return false;
           try {
             const data = reply.push(f);
-            if (!data) wait(this.timing.nextPieceMs);
+            const last = f.index === f.total - 1;
+            // With pieces kept from before, it may be whole while the pedal is still sending: hear it out.
+            if (!data || (keep && !last)) wait(last ? this.timing.lateMs : this.timing.nextPieceMs);
             else {
               this.log.debug(`Read the ${what} in ${Math.round(this.clock.now() - t0)} ms`);
               end(resolve, data);

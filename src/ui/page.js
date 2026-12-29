@@ -42,13 +42,17 @@ const buttons = MODULES.map(({ name, bit }) => {
 
 const STATES = { off: "Not connected", connecting: "Connecting…", reconnecting: "Connection lost. Reconnecting…" };
 
+const STUCK = "Chrome is holding on to the old connection, which is dead. Press Reload page, put the pedal in pairing mode, then Connect. Your counts and log are kept.";
+
 function draw() {
-  document.body.dataset.link = link.state;
+  document.body.dataset.link = link.stuck ? "off" : link.state;
   const connected = link.state === "connected";
-  $("state").textContent = (connected ? (live.ready ? `Connected · patch ${String(live.slot).padStart(2, "0")}` : "Reading the patch…") : STATES[link.state]) + (pretend === null ? "" : " (pretend pedal)");
-  $("connect").textContent = link.state === "off" ? "Connect" : connected ? "Disconnect" : "Stop";
-  $("connect").classList.toggle("main", link.state === "off");
-  $("note").textContent = link.state === "off" ? problem : live.note;
+  const state = link.stuck ? "Not connected" : !connected ? STATES[link.state] : live.ready ? "Connected" : live.names ? "Reading the patch…" : "Reading names…";
+  $("state").textContent = state + (pretend === null ? "" : " (pretend pedal)");
+  $("patch").textContent = connected && live.slot !== null ? `${String(live.slot).padStart(2, "0")} ${live.name}`.trim() : "";
+  $("connect").textContent = link.stuck ? "Reload page" : link.state === "off" ? "Connect" : connected ? "Disconnect" : "Stop";
+  $("connect").classList.toggle("main", link.stuck || link.state === "off");
+  $("note").textContent = link.stuck ? STUCK : link.state === "off" ? problem : live.note;
   for (const { bit, button, label } of buttons) {
     const m = live.module(bit);
     button.disabled = !m;
@@ -70,7 +74,31 @@ function drawCounts() {
 live.onChange = draw;
 setInterval(() => { if (link.state === "connected") drawCounts(); }, 1000);
 
+// Counts and log, over a reload. This site's address is shared with the developer's other apps, hence the long key.
+const CARRY = "live-pedal-control:carry";
+function reload() {
+  const text = JSON.stringify({ live: live.carry(), lines: log.lines });
+  try {
+    sessionStorage.setItem(CARRY, text);
+  } catch { // too long: the counts matter most
+    sessionStorage.setItem(CARRY, JSON.stringify({ live: live.carry(), lines: ["(the log before the reload was too long to keep)"] }));
+  }
+  location.reload();
+}
+const carried = JSON.parse(sessionStorage.getItem(CARRY) ?? "null");
+if (carried) {
+  sessionStorage.removeItem(CARRY);
+  live.takeUp(carried.live);
+  log.lines.push(...carried.lines);
+  log.info("---- The page was loaded again; its clock starts from zero ----");
+}
+
 $("connect").onclick = async () => {
+  if (link.stuck) {
+    link.disconnect();
+    reload();
+    return;
+  }
   if (link.state !== "off") {
     link.disconnect();
     return;

@@ -5,6 +5,12 @@
 //   A long SysEx goes on in the next packet: header, more data. Header and time stamps are
 //   0x80-0xFF; data is below 0x80. Our pedal sends each message whole, up to 212 bytes.
 //
+// "connected" means that the pedal has answered, not that the browser says so. On Android,
+// when Bluetooth is turned off and on, Chrome isn't told that the connection is gone: it
+// reports no loss, opens the dead connection again in 15 ms, even after disconnecting, and
+// only sending fails (our log of 2026-12-29; Chromium's BluetoothDeviceAndroid keeps its
+// gatt_connected_). The page can't mend that, only notice it: see `stuck`.
+//
 // Grown from the IR & NAM Manager's src/core/ble-midi.js, which read names from our pedal
 // on 2026-12-28. New here: reconnecting, and longer messages out (32 bytes for on/off).
 
@@ -16,7 +22,9 @@ export const MIDI_CHARACTERISTIC = "7772e5db-3868-4112-a1a9-f2669d106bf3";
 /** The most that published code sends the pedal in one packet. */
 const PACKET_MAX = 100;
 const FIRST_TRIES = 3; // connecting fails now and then on our pedal, and works on the next try
-export const LINK_TIMING = Object.freeze({ stepMs: 15000, againMs: 500, againMaxMs: 5000 });
+const SEND_TRIES = 2; // the browser refusing twice in a row means the connection is gone
+const STUCK_AFTER = 3; // connections in a row that open but can't be sent on
+export const LINK_TIMING = Object.freeze({ stepMs: 15000, againMs: 500, againMaxMs: 5000, sendAgainMs: 100 });
 
 export function toPacket(msg) {
   const packet = Uint8Array.from([0x80, 0x80, ...msg]);
@@ -65,9 +73,15 @@ export class BleLink {
     this.state = "off";
     this.onState = () => {};
     this.onMessage = () => {};
+    this.probe = async () => {}; // must reject unless the pedal answers
+    this.stuck = false; // the browser keeps handing out a dead connection
     this.device = null;
     this.port = null;
     this.run = 0; // goes up whenever what was under way no longer counts
+    bluetooth?.addEventListener?.("availabilitychanged", ({ value }) => {
+      log.info(`Bluetooth on this device is ${value ? "on" : "off"}`);
+      if (!value && this.state === "connected") this._lost("Bluetooth was turned off on this device", true);
+    });
     this._gone = () => { if (this.state === "connected") this._lost("the connection was lost"); };
   }
 
@@ -76,6 +90,7 @@ export class BleLink {
     if (this.state !== "off") return;
     if (!this.bluetooth) throw new Error("This browser can't use Bluetooth. Use Chrome or Edge, on Android or a computer.");
     const run = ++this.run;
+    this.stuck = false;
     this._set("connecting");
     try {
       const device = await this.bluetooth.requestDevice({ filters: [{ services: [MIDI_SERVICE] }, { namePrefix: "GP-50" }], optionalServices: [MIDI_SERVICE] });
@@ -110,14 +125,28 @@ export class BleLink {
     this._lost(why, true);
   }
 
-  /** Resolves once the browser has taken it, which doesn't prove the pedal got it. */
+  /** Resolves once the browser has taken it, which doesn't prove the pedal got it. If it can't be sent, the connection is taken for lost. */
   async send(msg) {
     const { port, run } = this;
     if (!port) throw new Error("not connected");
     const packet = toPacket(msg);
     this.log.debug(`-> ${toHex(packet)}`);
-    await (port.properties.writeWithoutResponse ? port.writeValueWithoutResponse(packet) : port.writeValueWithResponse(packet));
-    if (run !== this.run) throw new Error("the connection was lost");
+    const stillOurs = () => { if (run !== this.run) throw new Error("the connection was lost"); };
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await (port.properties.writeWithoutResponse ? port.writeValueWithoutResponse(packet) : port.writeValueWithResponse(packet));
+        return stillOurs();
+      } catch (e) {
+        stillOurs();
+        this.log.warn(`Sending, try ${attempt} of ${SEND_TRIES}: ${e.message}`);
+        if (attempt === SEND_TRIES) {
+          if (this.state === "connected") this._lost("the browser can't send any more", true);
+          throw Object.assign(new Error(`couldn't send: ${e.message}`), { unsent: true });
+        }
+        await sleep(this.clock, this.timing.sendAgainMs);
+        stillOurs();
+      }
+    }
   }
 
   _set(state) {
@@ -138,6 +167,7 @@ export class BleLink {
   }
 
   async _openUntil(run, tries) {
+    let dead = 0; // connections in a row that opened, but couldn't be sent on
     for (let attempt = 1; run === this.run; attempt++) {
       const t0 = this.clock.now();
       const { device } = this;
@@ -146,13 +176,23 @@ export class BleLink {
         if (run !== this.run) return;
         this.log.info(`Bluetooth: open on try ${attempt}, in ${Math.round(this.clock.now() - t0)} ms`);
         this.port = port;
+        await this.probe();
+        if (run !== this.run) return;
+        this.stuck = false;
         this._set("connected");
         return;
       } catch (e) {
         if (run !== this.run) return;
+        this.port = null;
         this.log.warn(`Bluetooth, try ${attempt}: ${e.name}: ${e.message}`);
+        dead = e.unsent ? dead + 1 : 0;
+        if (this.stuck !== dead >= STUCK_AFTER) {
+          this.stuck = !this.stuck;
+          if (this.stuck) this.log.warn("The browser keeps handing out a dead connection: the page has to be loaded again");
+          this.onState(this.state);
+        }
         device.gatt.disconnect(); // also gives up a try that's still under way
-        if (attempt >= tries) throw new Error(`Couldn't connect to the pedal (${e.message}). Put it in pairing mode and try again.`);
+        if (attempt >= tries) throw new Error(this.stuck ? "The browser is holding on to an old, dead connection." : `Couldn't connect to the pedal (${e.message}). Put it in pairing mode and try again.`);
         await sleep(this.clock, Math.min(this.timing.againMs * attempt, this.timing.againMaxMs));
       }
     }
@@ -164,8 +204,9 @@ export class BleLink {
     const service = await step(server.getPrimaryService(MIDI_SERVICE));
     const port = await step(service.getCharacteristic(MIDI_CHARACTERISTIC));
     const messages = unpacker((msg) => this.onMessage(msg), (text) => this.log.info(`Bluetooth: ${text}`));
+    const listener = this.listener = {}; // the browser may give the same port again, with the listeners of earlier tries still on it
     port.addEventListener("characteristicvaluechanged", ({ target: { value } }) => {
-      if (run !== this.run) return; // from a connection that's gone
+      if (run !== this.run || listener !== this.listener) return; // from a connection, or a try, that's gone
       const packet = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
       this.log.debug(`<- ${toHex(packet)}`);
       messages.push(packet);

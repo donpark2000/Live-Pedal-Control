@@ -188,7 +188,7 @@ test("a dropped connection comes back by itself, and presses under way are given
   const s = settled(r);
   assert.deepEqual([s.presses, s.notChecked, s.drops.length], [1, 1, 1]);
   assert.ok(s.drops[0].backAfterMs >= 20000 && s.drops[0].backAfterMs <= 27000, `${s.drops[0].backAfterMs}`);
-  assert.ok(s.connectedMs < 9000);
+  assert.ok(s.connectedMs < 12000);
   r.press("MOD");
   await r.clock.run(2000);
   assert.equal(settled(r).confirmed, 1);
@@ -242,8 +242,9 @@ test("connecting: each way it can fail says what to do, and it can be tried agai
   assert.equal(r.link.state, "off");
 
   r.pedal.reachable = true;
-  await r.link.connect();
-  await r.clock.run(1000);
+  const connecting = r.link.connect();
+  await r.clock.run(4000);
+  await connecting;
   agrees(r);
 });
 
@@ -256,7 +257,7 @@ test("Disconnect stays disconnected, isn't a drop, and the counts can start over
   assert.equal(r.link.state, "off");
   assert.equal(r.pedal.connected, false);
   const s = settled(r);
-  assert.deepEqual([s.drops.length, s.confirmed, s.connectedMs], [0, 1, 3000]);
+  assert.deepEqual([s.drops.length, s.confirmed, s.connectedMs], [0, 1, 5980]);
   r.live.startOver();
   assert.equal(r.live.results().presses, 0);
 });
@@ -270,5 +271,141 @@ test("half an hour: the connection is looked at all along, and stays quiet other
   agrees(r);
   const s = settled(r);
   assert.deepEqual([s.presses, s.confirmed, s.missed, s.drops.length, s.unannounced, s.rereads], [180, 180, 0, 0, 0, 0]);
-  assert.equal(s.connectedMs, 1801000);
+  assert.equal(s.connectedMs, 1803980);
+});
+
+test("the patch's name: read once, there at once on every patch, and never in a press's way", async () => {
+  const r = await rig();
+  assert.equal(r.live.name, "Pretend 0");
+  for (const slot of [5, 6, 99]) {
+    r.pedal.choosePatch(slot);
+    await r.clock.run(300);
+    assert.equal(r.live.name, `Pretend ${slot}`);
+    await r.clock.run(1000);
+  }
+  assert.equal(r.pedal.received.filter(([, fn]) => fn === 0x40).length, 1);
+});
+
+test("pieces of the long name list lost on every try: put together from the tries", async () => {
+  const r = await rig({ connect: false });
+  let names = 0;
+  r.pedal.losePacket = (p, i) => { if (i === 0 && p[1] === 0x40) names++; return p.length === 100 && i === names + 8 && names < 3; };
+  const connecting = r.link.connect();
+  await r.clock.run(10000);
+  await connecting;
+  assert.equal(names, 2);
+  assert.equal(r.live.name, "Pretend 0");
+  assert.equal(r.live.results().rereads, 1);
+  agrees(r);
+});
+
+test("no names at all: the buttons work without", async () => {
+  const r = await rig({ connect: false });
+  r.pedal.loseCommand = (p) => p[1] === 0x40;
+  const connecting = r.link.connect();
+  await r.clock.run(10000);
+  await connecting;
+  assert.equal(r.live.name, "");
+  agrees(r);
+  r.press("MOD");
+  await r.clock.run(2000);
+  assert.equal(settled(r).confirmed, 1);
+});
+
+test("a dead connection that Chrome keeps handing out: one drop, never shown as connected, and it says so", async () => {
+  const r = await rig();
+  r.pedal.zombie = true; // as in the log of 2026-12-29
+  await r.clock.run(3500);
+  assert.equal(r.link.state, "reconnecting");
+  const states = new Set();
+  const before = r.pedal.connects;
+  const heard = r.link.onState;
+  r.link.onState = (s) => { states.add(s); heard(s); };
+  await r.clock.run(60000);
+  assert.equal(r.link.stuck, true);
+  assert.equal(states.has("connected"), false);
+  assert.equal(settled(r).drops.length, 1);
+  assert.ok(r.pedal.connects - before <= 16, `${r.pedal.connects - before} tries in a minute`);
+  r.pedal.zombie = false; // if it ever comes right by itself
+  r.pedal.connected = false;
+  await r.clock.run(10000);
+  assert.equal(r.link.state, "connected");
+  assert.equal(r.link.stuck, false);
+  agrees(r);
+});
+
+test("Connect with Chrome still holding the dead connection: refused, and says why", async () => {
+  const r = await rig();
+  r.pedal.zombie = true;
+  await r.clock.run(5000);
+  r.link.disconnect();
+  const failing = assert.rejects(r.link.connect(), /old, dead connection/);
+  await r.clock.run(10000);
+  await failing;
+  assert.deepEqual([r.link.state, r.link.stuck], ["off", true]);
+});
+
+test("a drop is noticed within 3.4 s of the last answer, even when the browser says nothing", async () => {
+  const r = await rig();
+  const t0 = r.clock.now();
+  r.pedal.zombie = true;
+  while (r.link.state === "connected") await r.clock.run(50);
+  assert.ok(r.clock.now() - t0 <= 3400, `${r.clock.now() - t0} ms`);
+});
+
+test("one refused send is tried again, and isn't a drop", async () => {
+  const r = await rig();
+  r.pedal.zombie = true;
+  r.press("MOD");
+  await r.clock.run(50);
+  r.pedal.zombie = false;
+  await r.clock.run(3000);
+  agrees(r);
+  const s = settled(r);
+  assert.deepEqual([s.confirmed, s.missed, s.drops.length], [1, 0, 0]);
+});
+
+test("a press doesn't wait long behind a read that lost a piece", async () => {
+  for (let lost = 0; lost < 6; lost++) {
+    const r = await rig();
+    let once = 1;
+    r.pedal.losePacket = (p, i) => i === lost && (p[1] === 0x41 || i > 0) && once-- > 0;
+    r.press("MOD");
+    await r.clock.run(500); // the check is under way
+    r.press("DLY");
+    await r.clock.run(5000);
+    agrees(r);
+    const s = settled(r);
+    assert.equal(s.confirmed, 2);
+    assert.ok(Math.max(...s.delays) <= (lost < 5 ? 650 : 1000), `piece ${lost}: ${Math.max(...s.delays)} ms`);
+  }
+});
+
+test("loading the page again keeps the counts, and the drop goes on until the pedal is back", async () => {
+  const a = await rig();
+  a.press("MOD");
+  await a.clock.run(3000);
+  a.pedal.zombie = true;
+  await a.clock.run(20000);
+  const carried = JSON.parse(JSON.stringify(a.live.carry()));
+
+  const b = await rig({ connect: false });
+  b.live.takeUp(carried);
+  const connecting = b.link.connect();
+  await b.clock.run(4000);
+  await connecting;
+  const s = settled(b);
+  assert.deepEqual([s.presses, s.confirmed, s.drops.length], [1, 1, 1]);
+  assert.ok(s.drops[0].backAfterMs > 15000 && s.drops[0].backAfterMs < 21000, `${s.drops[0].backAfterMs}`);
+  assert.ok(s.connectedMs > a.live.results().connectedMs);
+});
+
+test("a press on a dead connection shows it at once", async () => {
+  const r = await rig();
+  r.pedal.zombie = true;
+  r.press("MOD");
+  await r.clock.run(150);
+  assert.equal(r.link.state, "reconnecting");
+  assert.equal(r.shows("MOD"), null);
+  assert.equal(settled(r).notChecked, 1);
 });

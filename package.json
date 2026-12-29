@@ -6,7 +6,7 @@
   "type": "module",
   "engines": { "node": ">=20.12" },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test --test-timeout=20000",
     "serve": "node serve.js"
   }
 }

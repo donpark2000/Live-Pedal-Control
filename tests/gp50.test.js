@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { unpacker } from "../src/core/ble-link.js";
-import { buildFrame, decodeModules, mayBeSent, meaningOf, moduleMessage, MODULES, parseFrame, readMessage, Reply, toHex, withModules } from "../src/core/gp50.js";
+import { buildFrame, decodeModules, decodeNames, mayBeSent, meaningOf, moduleMessage, MODULES, parseFrame, readMessage, Reply, toHex, withModules } from "../src/core/gp50.js";
 import { realBody, realSettings } from "./helpers.js";
 
 test("messages are byte for byte what the pedal is known to take", () => {
@@ -12,18 +12,18 @@ test("messages are byte for byte what the pedal is known to take", () => {
   assert.equal(moduleMessage(8, true).length, 30);
 });
 
-test("only the two reads and module on/off can be sent; a save, a patch write or a guess can't", () => {
-  const allowed = [readMessage("slot"), readMessage("patch"), ...MODULES.flatMap((m) => [moduleMessage(m.bit, true), moduleMessage(m.bit, false)])];
-  assert.equal(allowed.filter(mayBeSent).length, 22);
+test("only the three reads and module on/off can be sent; a save, a patch write or a guess can't", () => {
+  const allowed = [readMessage("slot"), readMessage("patch"), readMessage("names"), ...MODULES.flatMap((m) => [moduleMessage(m.bit, true), moduleMessage(m.bit, false)])];
+  assert.equal(allowed.filter(mayBeSent).length, 23);
   let refused = 0;
   for (let kind = 0; kind < 256; kind++) {
     for (let fn = 0; fn < 256; fn++) {
-      const plain = kind === 0x12 && (fn === 0x41 || fn === 0x43);
+      const plain = kind === 0x12 && [0x40, 0x41, 0x43].includes(fn);
       assert.equal(mayBeSent(buildFrame(1, 0, [kind, fn])), plain, `${kind} ${fn}`);
       if (!plain) refused++;
     }
   }
-  assert.equal(refused, 65534);
+  assert.equal(refused, 65533);
   const save = [0x11, 0x4a, 5, 0, 0, 0, ...Array(10).fill(0x20)];
   for (const payload of [save, [0x11, 0x43, 5, 0, 0, 0], [0x11, 0x49, 10, 0, 0, 0, 1, 0, 0, 0], [0x11, 0x49, 1, 0, 0, 0, 2, 0, 0, 0]]) {
     assert.equal(mayBeSent(buildFrame(1, 0, payload)), false, toHex(payload));
@@ -38,6 +38,13 @@ test("a real patch: which modules are on, and one bit changes only that", () => 
   assert.equal(other.filter((b, i) => b !== realBody[i]).length, 1);
   assert.throws(() => decodeModules(realBody.slice(1)), /510 bytes/);
   assert.throws(() => decodeModules([0, ...realBody.slice(0, -1)]), /aren't where/);
+});
+
+test("the names: by place in the list, cut at the first zero; a short list is refused", () => {
+  const list = Array.from({ length: 100 }, (_, i) => [i === 14 ? 15 : i, 0, 0, 0, ...Array.from({ length: 16 }, (_, k) => `Patch ${i}\0rest`.charCodeAt(k) || 0)]).flat();
+  const names = decodeNames(list);
+  assert.deepEqual([names.length, names[0], names[14], names[99]], [100, "Patch 0", "Patch 14", "Patch 99"]);
+  assert.throws(() => decodeNames(list.slice(100)), /1900 bytes/);
 });
 
 test("our pedal's real packets are put together, and any one flipped bit is noticed", () => {

@@ -3,19 +3,22 @@
 //   frame   = [crc, total, index, length, ...payload]
 //   on wire = F0, each byte as two nibbles (high first), F7
 //   payload = 12 43            read: which patch is selected
-//             12 41            read: the current patch, with unsaved changes
+//             12 41            read: the current patch, with unsaved changes; no name
+//             12 40            read: the names of all 100 patches
 //             11 49 u32 u32    turn a module on or off, in the pedal's working memory
 //
 // Frames, reads and the patch layout: confirmed on our pedal by the Patch Manager. The
-// on/off message is published by davidfalcaoneto/Editor_GP-5_GP-50 (MIT), whose author
-// tested it on a GP-50 by USB. There is deliberately no save message here (4A or 1D).
+// on/off message is published by davidfalcaoneto/Editor_GP-5_GP-50 (MIT); it worked on our
+// pedal by Bluetooth 35 times out of 35 on 2026-12-29. There is deliberately no save
+// message here (4A or 1D).
 
 const READ = 0x12;
 const LIVE = 0x11;
-export const FN = Object.freeze({ patch: 0x41, slot: 0x43, module: 0x49, knob: 0x48, model: 0x47, order: 0x44, listOrPatch: 0x1b });
+export const FN = Object.freeze({ patch: 0x41, slot: 0x43, names: 0x40, module: 0x49, knob: 0x48, model: 0x47, order: 0x44, listOrPatch: 0x1b });
 
 export const SLOTS = 100;
 export const BODY_LEN = 511;
+export const NAME_LEN = 16;
 const MASK_AT = 107; // in the body: tag 3001, length 4, then a bit per module
 
 /** In the order the pedal shows them; `bit` is the pedal's own number for each. */
@@ -54,11 +57,15 @@ export function parseFrame(msg) {
   return { total, index, payload };
 }
 
+/** @param {"slot" | "patch" | "names"} what */
 export const readMessage = (what) => buildFrame(1, 0, [READ, FN[what]]);
 export const moduleMessage = (bit, on) => buildFrame(1, 0, [LIVE, FN.module, ...u32Bytes(bit), ...u32Bytes(on ? 1 : 0)]);
 
 /** Everything the app may ever send, byte for byte. A read and a change differ by one byte, so nothing else gets out. */
-const ALLOWED = new Set([readMessage("slot"), readMessage("patch"), ...MODULES.flatMap(({ bit }) => [moduleMessage(bit, true), moduleMessage(bit, false)])].map(toHex));
+const ALLOWED = new Set([
+  readMessage("slot"), readMessage("patch"), readMessage("names"),
+  ...MODULES.flatMap(({ bit }) => [moduleMessage(bit, true), moduleMessage(bit, false)]),
+].map(toHex));
 export const mayBeSent = (msg) => ALLOWED.has(toHex(msg));
 
 /** Collects one reply, which may come in several pieces and in any order. */
@@ -80,8 +87,10 @@ export class Reply {
     this.total ??= total;
     if (total !== this.total) throw new Error(`a piece says ${total} in all, earlier ones ${this.total}`);
     this.parts[index] = payload;
-    return this.missing().length ? null : this.parts.flat().slice(2);
+    return this.whole();
   }
+
+  whole() { return this.total === null || this.missing().length ? null : this.parts.flat().slice(2); }
 
   missing() { return Array.from({ length: this.total ?? 0 }, (_, i) => i).filter((i) => !this.parts[i]); }
 
@@ -92,6 +101,17 @@ export function decodeSlot(data) {
   const slot = data[0] | ((data[1] ?? 0) << 8);
   if (data.length < 2 || slot >= SLOTS) throw new Error(`not a patch number: ${toHex(data)}`);
   return slot;
+}
+
+/** 100 x [u32, 16 bytes of name]. By place in the list: other projects saw the number be wrong. */
+export function decodeNames(data) {
+  const size = 4 + NAME_LEN;
+  if (data.length !== SLOTS * size) throw new Error(`the names are ${data.length} bytes, expected ${SLOTS * size}`);
+  return Array.from({ length: SLOTS }, (_, i) => {
+    const name = data.slice(i * size + 4, (i + 1) * size);
+    const end = name.indexOf(0);
+    return String.fromCharCode(...(end < 0 ? name : name.slice(0, end))).trim();
+  });
 }
 
 /** @returns {number} a bit per module, 1 = on */
@@ -108,7 +128,10 @@ export function withModules(body, mask) {
   return out;
 }
 
-/** What a message that answers no read means. `other` is left for the log. */
+/**
+ * What a message that answers no read means. `other` is left for the log, such as 12 45 00
+ * and 12 45 01, which our pedal sends now and then; what they mean isn't known.
+ */
 export function meaningOf(payload) {
   if (payload[0] === 0x14) return { kind: "ack" };
   if (payload[1] === FN.module && payload.length >= 10 && u32(payload, 2) < 10) return { kind: "module", bit: u32(payload, 2), on: u32(payload, 6) !== 0 };

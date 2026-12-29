@@ -2,8 +2,8 @@
 // navigator.bluetooth. Its packets have the form our pedal's had on 2026-12-28: pieces of
 // 100 bytes, each message whole in one packet, 80 80 F0 ... F7.
 //
-// From published code, not seen by us: that the pedal announces its own changes (12 49,
-// 12 43), and that it answers a module message with 14 08. Correct them from the first real log.
+// Seen in our pedal's log of 2026-12-29: it answers a module message with 14 08 00, and
+// announces a module or patch changed on it with 12 49 and 12 43.
 
 import { buildFrame, decodeModules, FN, MODULES, parseFrame, u32, withModules } from "../core/gp50.js";
 import { realClock } from "../core/clock.js";
@@ -13,14 +13,16 @@ const u32Bytes = (v) => [v & 0xff, (v >>> 8) & 0xff, 0, 0];
 const error = (name, text) => Object.assign(new Error(text), { name });
 
 export class PretendPedal {
-  constructor({ body, clock = realClock, name = "GP-50 BLE", answerMs = 20, pieceMs = 100, answers = true, announces = true, interleaves = false }) {
+  constructor({ body, clock = realClock, patchName = "Pretend", name = "GP-50 BLE", answerMs = 20, pieceMs = 100, answers = true, announces = true, interleaves = false }) {
     Object.assign(this, { clock, name, answerMs, pieceMs, answers, announces, interleaves });
     this.stored = Array.from({ length: 100 }, (_, i) => withModules(body, i ? (0x19f ^ (i * 37)) & 0x3ff : 0x19f));
+    this.names = this.stored.map((_, i) => `${patchName} ${i}`);
     this.slot = 0;
     this.current = this.stored[0]; // the working memory
     this.received = []; // payloads of every message that got through
     this.refused = []; //  and those a real pedal shouldn't be sent
     this.connected = false;
+    this.zombie = false; // as Chrome on Android after its Bluetooth went off and on: "connected", but nothing gets out
     this.connects = 0;
     this.closed = 0; // times the app closed the connection
     this.reachable = true; // in pairing mode and in range
@@ -50,7 +52,7 @@ export class PretendPedal {
   }
 
   drop() {
-    if (!this.connected) return;
+    if (!this.connected || this.zombie) return;
     this.connected = false;
     this.heard.port = [];
     [...this.heard.device].forEach((fn) => fn());
@@ -72,7 +74,7 @@ export class PretendPedal {
 
   async _connect() {
     this.connects++;
-    if (!this.reachable) throw error("NetworkError", "Bluetooth Device is no longer in range.");
+    if (!this.reachable && !this.zombie) throw error("NetworkError", "Bluetooth Device is no longer in range.");
     this.connected = true;
     return { getPrimaryService: async () => ({ getCharacteristic: async () => ({
       properties: { read: true, writeWithoutResponse: true, notify: true },
@@ -81,6 +83,7 @@ export class PretendPedal {
         if (!this.connected) throw error("NetworkError", "GATT Server is disconnected.");
       },
       writeValueWithoutResponse: async (packet) => {
+        if (this.zombie) throw error("NotSupportedError", "GATT operation failed for unknown reason.");
         if (!this.connected) throw error("NetworkError", "GATT Server is disconnected.");
         this._receive(Array.from(packet));
       },
@@ -94,9 +97,11 @@ export class PretendPedal {
     const [kind, fn] = payload;
     if (total === 1 && kind === 0x12 && payload.length === 2 && fn === FN.slot) this._answer([0x12, fn, this.slot, 0]);
     else if (total === 1 && kind === 0x12 && payload.length === 2 && fn === FN.patch) this._answer([0x12, fn, ...this.current]);
-    else if (total === 1 && kind === 0x11 && payload.length === 10 && fn === FN.module && u32(payload, 2) < 10 && u32(payload, 6) < 2) {
+    else if (total === 1 && kind === 0x12 && payload.length === 2 && fn === FN.names) {
+      this._answer([0x12, fn, ...this.names.flatMap((name, slot) => [slot, 0, 0, 0, ...Array.from({ length: 16 }, (_, i) => name.charCodeAt(i) || 0)])]);
+    } else if (total === 1 && kind === 0x11 && payload.length === 10 && fn === FN.module && u32(payload, 2) < 10 && u32(payload, 6) < 2) {
       this._set(u32(payload, 2), u32(payload, 6) === 1);
-      if (this.answers) this._answer([0x14, 0x08]);
+      if (this.answers) this._answer([0x14, 0x08, 0x00]);
     } else return this.refused.push(packet);
     this.received.push(payload);
   }

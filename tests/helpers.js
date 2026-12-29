@@ -49,8 +49,9 @@ export async function rig({ connect = true, ...options } = {}) {
   live.onChange = () => { drawn = Object.fromEntries(MODULES.map((m) => [m.name, live.module(m.bit)])); };
   const shows = (name) => drawn[name] ?? null;
   if (connect) {
-    await link.connect();
-    await clock.run(1000);
+    const connecting = link.connect(); // done once the pedal has answered, which takes time
+    await clock.run(4000);
+    await connecting;
   }
   return { clock, log, pedal, link, live, press, shows };
 }

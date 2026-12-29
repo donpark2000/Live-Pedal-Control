@@ -6,8 +6,7 @@ Bluetooth test page, and no live-control app yet.** To begin, open a session in 
 file.
 
 **Updated 2026-12-29** with a Bluetooth trial on the GP-50 and an existing app
-that may already do most of this: see "Status". No live-control command
-has been tried on our pedals yet. The Pedal Editor is now the IR & NAM Manager
+that may already do most of this: see "Status". The Pedal Editor is now the IR & NAM Manager
 (`..\GP-200-GP-50-IR-NAM-Manager`).
 
 ## Status, 2026-12-29: next is an app of our own
@@ -18,11 +17,14 @@ has been tried on our pedals yet. The Pedal Editor is now the IR & NAM Manager
   app. The agreed pass criteria below are kept for it.
 - **Built (2026-12-29): a bare Bluetooth test page.** It connects, shows the current
   patch's modules, turns them on and off, checks each press, and counts how it goes.
-  Not yet tried on a real pedal.
+- **First try on the pedal (developer, 2026-12-29, Samsung tablet): it works and is
+  fast,** and follows changes made on the pedal. Not good: recovering from a drop, the
+  sides cut off in landscape, and no patch name. All three changed the same day; the
+  second try is to come. Findings below.
 - **Published by the developer's OK (2026-12-29)** at
   <https://donpark2000.github.io/Live-Pedal-Control/>, because the tablet needs a web
   address. Tablet and phone come first; Bluetooth on the Windows PC isn't pursued.
-- **Next:** the test below, on the tablet or phone, with the pedal in pairing mode.
+- **Next:** the second try, then the half hour of playing.
 
 **The test. Checks: whether Bluetooth, with our own code, is dependable enough to play
 with.** Pass criteria (developer, 2026-12-29): in 30 minutes, no dropped connection, at
@@ -32,23 +34,48 @@ most 1 missed press in 50, and no delay that bothers you.
 2. **Checks: does a press work?** Press a module: does the sound change, and does the
    button's dashed edge turn solid within about 2 seconds?
 3. **Checks: does it follow the pedal?** Switch a module, then a patch, on the pedal.
-4. **Checks: recovering from a drop.** Turn the device's Bluetooth off and on, without
-   touching the pedal. Does it come back by itself?
-5. Press **Save log** and send the log. If 1-4 are fine: **Start counts over**, and play
+4. **Checks: a drop from distance.** Leave the pedal alone and carry the tablet away until
+   "Connection lost" shows, then come back. Does it reconnect by itself?
+5. **Checks: a drop from the pedal.** Turn the pedal off and on, then put it in pairing
+   mode. Does it reconnect by itself?
+6. **Checks: getting out of a dead connection.** Turn the tablet's Bluetooth off and on.
+   "Reload page" should appear within about 15 s. Press it, use pairing mode, Connect. If
+   that fails, close Chrome completely and try again.
+7. Press **Save log** and send the log. If 1-5 are fine: **Start counts over**, and play
    for 30 minutes.
 
-**To learn from the first log** (the pretend pedal follows published code or a guess):
-what the pedal answers to a press, whether it announces its own changes (`12 49`,
-`12 43`) by Bluetooth, how long reading a patch takes, whether pieces get lost.
+**What the first log showed** (8 minutes, 35 presses; Chrome 159 on Android):
+- **Presses:** all 35 answered with `14 08 00`, and all 35 confirmed by reading back. Usual
+  delay 171 ms, waiting included. Five took 0.5-1.5 s: the three longest waited
+  behind a patch read that had lost a piece. Changed: presses now go ahead of a repeated
+  read, and a lost piece is noticed sooner.
+- **Lost pieces:** 4 of about 290 (6 to a patch), so a read must always be checked.
+- **Reading:** a patch 0.55-0.88 s, the patch number about 0.2 s.
+- **The pedal announces** a module (`12 49`) and a patch (`12 43`) changed on it. It also
+  sent `12 45 01` and `12 45 00` now and then; what they mean isn't known.
+- **The drop** was made by turning the tablet's Bluetooth off and on (Claude's test step).
+  Chrome never reported the loss, and gave back the dead connection in 15 ms, even after
+  Disconnect and choosing the pedal again; only sending failed. Our page believed it, 236
+  times. In Chromium's source, a device stays "connected" until Android reports the
+  loss, and turning Bluetooth off doesn't reset that. A page can't clear it. Changed:
+  "Connected" now needs an answer from the pedal; after 3 dead connections the page
+  offers to load itself again, keeping counts and log. *Not known:* whether loading the
+  page again is enough. An ordinary drop (distance, pedal off) should be reported by
+  Android, but hasn't been tried.
+- **Landscape:** the layout fits the tablet's 961 x 529 on the PC, so the cause is likely
+  the tablet: the page asked to draw under the system bars, or was zoomed by two
+  fingers. Both are now off. *Not proven.*
 
 **How it works.** `npm test` runs everything; `npm run serve`, then
 <http://localhost:8020/?pretend> tries it without a pedal (`?pretend=bad` loses presses
 and drops the link). Publishing: `gh workflow run Site`, after the developer's OK.
-- `src/core/gp50.js`: the messages. Only two reads and module on/off can be sent; there
+- `src/core/gp50.js`: the messages. Only three reads and module on/off can be sent; there
   is no save message in the code.
 - `src/core/ble-link.js`: the Bluetooth connection, which mends itself.
 - `src/core/live.js`: presses, checking, repeating, counting.
 - `src/dev/pretend-pedal.js`: the pretend pedal. `src/ui/`: the page.
+- **Patch names** are read once per Connect (2-3 s, before the buttons work), so one changed on
+  the pedal shows after Disconnect and Connect.
 - **A limit:** if the pedal changes patch without saying so, right after a lost press, and
   the module is already as wanted in the new patch, the press is counted as done.
 
@@ -63,7 +90,7 @@ editor, not enough for playing live:
 | Reads | current patch: length checked, one retry; names: no check | a lost piece is noticed and read again |
 | Live change (module, knob) | no check, no retry; any reply counts, and so does none | modules: read back, up to 3 tries (`live.js`) |
 | Failed send | only in the browser's console | stops, with a message |
-| Patch change | checks the pedal's patch number; no retry | not written yet |
+| Patch change | checks the pedal's patch number; no retry | followed, never sent |
 | Save | read back and compared | never sent |
 
 - **It can miss changes made on the pedal** while it's waiting for a reply, because it
@@ -308,9 +335,10 @@ owner reported it connected but sent no commands.
 
 ## To check first, on the GP-50
 
-1. Do the published SysEx codes work over Bluetooth on firmware 1.1.0?
+1. Do the published SysEx codes work over Bluetooth on firmware 1.1.0? Module on/off: yes
+   (2026-12-29).
 2. Are live changes dropped when the patch changes, so nothing is saved?
-3. Does the pedal report a module switched on the pedal itself?
+3. Does the pedal report a module switched on the pedal itself? Yes (2026-12-29).
 4. Is Bluetooth quick and steady enough while playing?
 5. Does the tablet need the pedal in pairing mode every time? With Valeton Suite, yes, phone too
    (developer, 2026-12-29). Still open: after a drop, with the pedal left on.
