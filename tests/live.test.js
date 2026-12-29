@@ -14,7 +14,8 @@ function settled({ live, pedal }) {
 function agrees({ shows, pedal }) {
   let n = 0;
   for (const { name } of MODULES) {
-    assert.deepEqual(shows(name), { on: pedal.isOn(name), waiting: false }, name);
+    const blocked = ["AMP", "CAB"].includes(name) && pedal.isOn("N->S");
+    assert.deepEqual(shows(name), { on: pedal.isOn(name), waiting: false, blocked }, name);
     n++;
   }
   assert.equal(n, 10);
@@ -31,7 +32,7 @@ test("a press goes out at once, shows at once, and is checked by reading back", 
   const r = await rig();
   assert.equal(r.shows("MOD").on, false);
   r.press("MOD");
-  assert.deepEqual(r.shows("MOD"), { on: true, waiting: true });
+  assert.deepEqual(r.shows("MOD"), { on: true, waiting: true, blocked: false });
   await r.clock.run(30);
   assert.equal(r.pedal.isOn("MOD"), true);
   assert.equal(r.shows("MOD").waiting, true); // answered, but not proven yet
@@ -101,6 +102,39 @@ test("changes on the pedal are followed, and win over an unchecked press", async
   assert.equal(r.pedal.isOn("EQ"), false);
   agrees(r);
   assert.equal(settled(r).notChecked, 1);
+});
+
+test("N->S on: AMP and CAB are shown blocked, keep their own settings, and can still be changed", async () => {
+  const r = await rig();
+  const blocked = () => MODULES.map((m) => m.name).filter((name) => r.shows(name).blocked);
+  assert.equal(r.shows("N->S").on, false);
+  assert.deepEqual([blocked(), r.shows("AMP").on, r.shows("CAB").on], [[], true, true]);
+
+  r.press("N->S");
+  assert.deepEqual(blocked(), ["AMP", "CAB"]); // at once, like the press itself
+  await r.clock.run(1500);
+  assert.deepEqual([blocked(), r.shows("AMP").on, r.shows("CAB").on], [["AMP", "CAB"], true, true]);
+  agrees(r);
+
+  r.press("AMP"); // behind the sign
+  await r.clock.run(1500);
+  assert.deepEqual([r.pedal.isOn("AMP"), blocked()], [false, ["AMP", "CAB"]]);
+
+  r.pedal.switchModule("N->S"); // off, on the pedal
+  await r.clock.run(50);
+  assert.deepEqual([blocked(), r.shows("AMP").on, r.shows("CAB").on], [[], false, true]);
+  agrees(r);
+});
+
+test("an N->S press that never gets through takes the blocked signs away again", async () => {
+  const r = await rig();
+  r.pedal.loseCommand = (p) => p[0] === 0x11;
+  r.press("N->S");
+  assert.equal(r.shows("CAB").blocked, true);
+  await r.clock.run(8000);
+  assert.equal(r.pedal.isOn("N->S"), false);
+  assert.equal(r.shows("CAB").blocked, false);
+  assert.match(r.live.note, /N->S didn't turn on/);
 });
 
 test("a change on the pedal while the patch is being read back isn't overlooked", async () => {

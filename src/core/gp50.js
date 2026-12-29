@@ -22,8 +22,16 @@ export const NAME_LEN = 16;
 const MASK_AT = 107; // in the body: tag 3001, length 4, then a bit per module
 
 /** In the order the pedal shows them; `bit` is the pedal's own number for each. */
-export const MODULES = Object.freeze([["NR", 0], ["PRE", 1], ["DST", 2], ["NS", 9], ["AMP", 3], ["CAB", 4], ["EQ", 5], ["MOD", 6], ["DLY", 7], ["RVB", 8]]
+export const MODULES = Object.freeze([["NR", 0], ["PRE", 1], ["DST", 2], ["N->S", 9], ["AMP", 3], ["CAB", 4], ["EQ", 5], ["MOD", 6], ["DLY", 7], ["RVB", 8]]
   .map(([name, bit]) => Object.freeze({ name, bit })));
+/**
+ * While N->S (a SnapTone) is on, these make no sound, whatever their own setting; it is kept,
+ * can still be changed, and counts again once N->S is off (seen on our pedal, 2026-12-29).
+ */
+const N_S = 9;
+const BLOCKED_BY_N_S = [3, 4]; // AMP, CAB
+/** @returns {number | null} the module that silences this one whenever it is on */
+export const blockerOf = (bit) => (BLOCKED_BY_N_S.includes(bit) ? N_S : null);
 export const nameOf = (bit) => MODULES.find((m) => m.bit === bit)?.name ?? `module ${bit}`;
 
 export const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(" ");

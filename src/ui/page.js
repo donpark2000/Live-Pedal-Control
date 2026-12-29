@@ -1,6 +1,6 @@
 import { BleLink } from "../core/ble-link.js";
 import { realClock as clock } from "../core/clock.js";
-import { MODULES } from "../core/gp50.js";
+import { blockerOf, MODULES, nameOf } from "../core/gp50.js";
 import { Live } from "../core/live.js";
 import { Logger } from "../core/log.js";
 import { moreRows, resultRows } from "./results.js";
@@ -29,6 +29,13 @@ const link = new BleLink({ bluetooth, log, clock });
 const live = new Live({ link, log, clock });
 let problem = ""; // from connecting
 
+/** The pedal's own sign for a module that another one silences. */
+function blockedSign(by) {
+  const sign = $("blocked-sign").content.firstElementChild.cloneNode(true);
+  sign.setAttribute("aria-label", `blocked by ${by}`);
+  return sign;
+}
+
 const buttons = MODULES.map(({ name, bit }) => {
   const button = document.createElement("button");
   button.className = "module";
@@ -37,7 +44,9 @@ const buttons = MODULES.map(({ name, bit }) => {
   button.addEventListener("pointerdown", (e) => { if (e.button === 0) live.press(bit); });
   button.addEventListener("click", (e) => { if (e.detail === 0) live.press(bit); }); // from a keyboard
   $("modules").append(button);
-  return { bit, button, label: button.lastChild };
+  const label = button.lastChild;
+  if (blockerOf(bit) !== null) button.append(blockedSign(nameOf(blockerOf(bit))));
+  return { bit, button, label };
 });
 
 const STATES = { off: "Not connected", connecting: "Connecting…", reconnecting: "Connection lost. Reconnecting…" };
@@ -60,6 +69,7 @@ function draw() {
     const m = live.module(bit);
     button.disabled = !m;
     button.classList.toggle("waiting", Boolean(m?.waiting));
+    button.classList.toggle("blocked", Boolean(m?.blocked));
     button.setAttribute("aria-pressed", String(Boolean(m?.on)));
     label.textContent = m ? (m.on ? "On" : "Off") : "–";
   }

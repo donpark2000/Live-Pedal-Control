@@ -30,6 +30,10 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **Published by the developer's OK (2026-12-29)** at
   <https://donpark2000.github.io/Live-Pedal-Control/>, because the tablet needs a web
   address. Tablet and phone come first; Bluetooth on the Windows PC isn't pursued.
+- **N->S blocks AMP and CAB (developer, 2026-12-29).** While N->S is on, the pedal puts a red
+  circle with a cross over AMP and CAB. They still show on or off and can be switched, but
+  it only affects the sound once N->S is off. The page now does the same, and says "N->S"
+  as the pedal does (it said "NS"). Tried on the pretend pedal only; not published yet.
 - **Next:** the half hour of playing (step 7), then deciding on the live-control screen.
 
 **The test. Checks: whether Bluetooth, with our own code, is dependable enough to play
@@ -91,6 +95,8 @@ and drops the link). Publishing: `gh workflow run Site`, after the developer's O
   is no save message in the code.
 - `src/core/ble-link.js`: the Bluetooth connection, which mends itself.
 - `src/core/live.js`: presses, checking, repeating, counting.
+- **AMP and CAB under N->S:** worked out by the page (`blockerOf` in `gp50.js`) from the
+  modules' on/off bits, as the pedal keeps AMP's and CAB's own.
 - `src/dev/pretend-pedal.js`: the pretend pedal. `src/ui/`: the page.
 - **Patch names** are read once per Connect (2-3 s, before the buttons work), so one changed on
   the pedal shows after Disconnect and Connect.
@@ -241,7 +247,7 @@ codes: 0-63 is off, 64-127 is on.
 | CC11, CC13 | expression value, expression on/off |
 | CC24, CC25 | patch down, patch up |
 | CC28 | patch mode / stomp mode |
-| CC48-57 | modules on/off, in order: NR, PRE, DST, NS, AMP, CAB, EQ, MOD, DLY, RVB |
+| CC48-57 | modules on/off, in order: NR, PRE, DST, N->S, AMP, CAB, EQ, MOD, DLY, RVB |
 | CC58 | tuner |
 | CC59, 60, 62, 65-67 | looper |
 | CC69, CC70 | CTRL 1, CTRL 2 |

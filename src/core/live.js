@@ -9,7 +9,7 @@
 // One message at a time: other projects report that the pedal locks up if they outrun it.
 
 import { sleep } from "./clock.js";
-import { decodeModules, decodeNames, decodeSlot, mayBeSent, meaningOf, moduleMessage, MODULES, nameOf, parseFrame, readMessage, Reply, toHex } from "./gp50.js";
+import { blockerOf, decodeModules, decodeNames, decodeSlot, mayBeSent, meaningOf, moduleMessage, MODULES, nameOf, parseFrame, readMessage, Reply, toHex } from "./gp50.js";
 
 export const TIMING = Object.freeze({
   answerMs: 300, //      for the pedal's short answer to a press
@@ -50,11 +50,19 @@ export class Live {
   /** The current patch's name, once it has been read. */
   get name() { return this.names?.[this.slot] ?? ""; }
 
-  /** @returns {{on: boolean, waiting: boolean} | null} null while it isn't known */
+  /**
+   * `on` is the module's own setting; `blocked` means it makes no sound even so.
+   * @returns {{on: boolean, waiting: boolean, blocked: boolean} | null} null while it isn't known
+   */
   module(bit) {
     if (!this.ready) return null;
     const want = this.toSend.get(bit) ?? this.unchecked.get(bit);
-    return { on: want ? want.on : ((this.mask >>> bit) & 1) === 1, waiting: Boolean(want) };
+    const blocker = blockerOf(bit);
+    return {
+      on: want ? want.on : ((this.mask >>> bit) & 1) === 1,
+      waiting: Boolean(want),
+      blocked: blocker !== null && this.module(blocker).on,
+    };
   }
 
   press(bit) {
