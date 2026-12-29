@@ -39,11 +39,15 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   893d4ce, Samsung tablet). See "What the half hour showed".
 - **The live-control screen is built (2026-12-29),** as agreed ("The live-control screen",
   below), and tried on the pretend pedal only. Settings, volume and patch changes have
-  **never been sent to our pedal**: published messages only, each to be tried by itself first.
+  never been sent to our pedal by then: published messages only, each to be tried by itself first.
 - **Published by the developer's OK (2026-12-29),** version ac8fd05.
 - **Installable (asked for by the developer, 2026-12-29):** published by the developer's OK,
   version 7881c2f. See "The installed app".
-- **Next:** the test in
+- **The live-control screen's first test on the pedal (developer, 2026-12-29): everything tried
+  worked well,** and it "seems quite intuitive and usable". So settings, volume and patch
+  changes now work on our GP-50. The 15 minutes of playing (step 8) isn't done, and there's no
+  log yet, so how fast a slider sends, and whether anything was missed, isn't known.
+- **Next:** the developer tries it on their phone, then step 8 of the test in
   [`REVIEW.md`](REVIEW.md), which also has what Claude decided while building. Move the answers
   here, then delete that file.
 
@@ -338,7 +342,7 @@ effects and their settings can be reached too. They can; see "Effects and their 
   (GPL-3.0, ours; facts from Valeton Suite's files): 212 effects (80 of them SnapTones), at
   most 8 settings each. A user's own SnapTone or IR has its name on the pedal, which takes two
   more reads (`12 24`, `12 20`).
-- **Changing: published, not yet sent to our pedal** (Editor_GP-5_GP-50's README; its author
+- **Changing: published; the first, third and fourth worked on our pedal on 2026-12-29** (Editor_GP-5_GP-50's README; its author
   tested them on a GP-50 by USB). All change the working memory only:
 
 | Message | Does |
@@ -352,6 +356,12 @@ effects and their settings can be reached too. They can; see "Effects and their 
   2026-12-29: NR's and PRE's first knobs, whole numbers), so sliders could follow the pedal.
 - **To check:** whether changed settings are lost on a patch change, as modules are; how
   fast a slider may send; whether choosing an effect interrupts the sound.
+
+**The GP-5, an idea (developer, 2026-12-29), not decided:** it has Bluetooth too, and jadebeer, a
+GP-5 owner, may be willing to test it. The page refuses a GP-5 now, by its name and by its
+patch, which is 4 bytes shorter and partly laid out differently (the Patch Manager's
+`GP5_FORMAT`). The developer's condition there: no published support for a pedal that can't be
+tested. Its CTRL message differs too, but we send none.
 
 **Form:** a web page in Chrome on the tablet, which can use Bluetooth
 directly.
