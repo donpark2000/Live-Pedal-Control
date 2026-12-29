@@ -23,7 +23,8 @@ export const MIDI_CHARACTERISTIC = "7772e5db-3868-4112-a1a9-f2669d106bf3";
 const PACKET_MAX = 100;
 const FIRST_TRIES = 3; // connecting fails now and then on our pedal, and works on the next try
 const SEND_TRIES = 2; // the browser refusing twice in a row means the connection is gone
-const STUCK_AFTER = 3; // connections in a row that open but can't be sent on
+const STUCK_AFTER = 3; // connections in a row that turn out to be dead
+const TOO_QUICK_MS = 100; // a real connection took 1157 ms to open, a dead one 14 (log of 2026-12-29)
 export const LINK_TIMING = Object.freeze({ stepMs: 15000, againMs: 500, againMaxMs: 5000, sendAgainMs: 100 });
 
 export function toPacket(msg) {
@@ -167,7 +168,7 @@ export class BleLink {
   }
 
   async _openUntil(run, tries) {
-    let dead = 0; // connections in a row that opened, but couldn't be sent on
+    let dead = 0; // connections in a row that opened, but were dead
     for (let attempt = 1; run === this.run; attempt++) {
       const t0 = this.clock.now();
       const { device } = this;
@@ -184,25 +185,38 @@ export class BleLink {
       } catch (e) {
         if (run !== this.run) return;
         this.port = null;
-        this.log.warn(`Bluetooth, try ${attempt}: ${e.name}: ${e.message}`);
-        dead = e.unsent ? dead + 1 : 0;
+        this.log.warn(`Bluetooth, try ${attempt}: ${e.step ?? "asking"}: ${e.name}: ${e.message}`);
+        dead = e.unsent || e.dead ? dead + 1 : 0;
         if (this.stuck !== dead >= STUCK_AFTER) {
           this.stuck = !this.stuck;
-          if (this.stuck) this.log.warn("The browser keeps handing out a dead connection: the page has to be loaded again");
+          if (this.stuck) this.log.warn("The browser keeps handing out a dead connection: the browser has to be stopped");
           this.onState(this.state);
         }
         device.gatt.disconnect(); // also gives up a try that's still under way
-        if (attempt >= tries) throw new Error(this.stuck ? "The browser is holding on to an old, dead connection." : `Couldn't connect to the pedal (${e.message}). Put it in pairing mode and try again.`);
+        if (attempt >= tries) throw new Error(this.stuck ? "The browser is holding on to an old, dead connection." : `Couldn't connect to the pedal (${e.step ? `${e.step}: ` : ""}${e.message}). Put it in pairing mode and try again.`);
         await sleep(this.clock, Math.min(this.timing.againMs * attempt, this.timing.againMaxMs));
       }
     }
   }
 
   async _open(run) {
-    const step = (job) => within(this.clock, this.timing.stepMs, job);
-    const server = await step(this.device.gatt.connect());
-    const service = await step(server.getPrimaryService(MIDI_SERVICE));
-    const port = await step(service.getCharacteristic(MIDI_CHARACTERISTIC));
+    // A dead connection "opens" at once, then fails: at the first message if the page has listened
+    // on it before, but already at listening if the page is new.
+    let quick = false;
+    const step = async (name, job) => {
+      try {
+        return await within(this.clock, this.timing.stepMs, job);
+      } catch (e) {
+        throw Object.assign(new Error(e.message), { name: e.name, step: name, dead: quick });
+      }
+    };
+    const t0 = this.clock.now();
+    const server = await step("connecting", this.device.gatt.connect());
+    const ms = Math.round(this.clock.now() - t0);
+    quick = ms < TOO_QUICK_MS;
+    this.log.info(`Bluetooth: the browser says connected, after ${ms} ms`);
+    const service = await step("finding MIDI", server.getPrimaryService(MIDI_SERVICE));
+    const port = await step("finding MIDI", service.getCharacteristic(MIDI_CHARACTERISTIC));
     const messages = unpacker((msg) => this.onMessage(msg), (text) => this.log.info(`Bluetooth: ${text}`));
     const listener = this.listener = {}; // the browser may give the same port again, with the listeners of earlier tries still on it
     port.addEventListener("characteristicvaluechanged", ({ target: { value } }) => {
@@ -211,7 +225,7 @@ export class BleLink {
       this.log.debug(`<- ${toHex(packet)}`);
       messages.push(packet);
     });
-    await step(port.startNotifications());
+    await step("listening", port.startNotifications());
     return port;
   }
 }

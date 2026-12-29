@@ -42,7 +42,9 @@ const buttons = MODULES.map(({ name, bit }) => {
 
 const STATES = { off: "Not connected", connecting: "Connecting…", reconnecting: "Connection lost. Reconnecting…" };
 
-const STUCK = "Chrome is holding on to the old connection, which is dead. Press Reload page, put the pedal in pairing mode, then Connect. Your counts and log are kept.";
+const STUCK = "Chrome is still holding an old, dead connection. To clear it: open the device's Settings, Apps, Chrome, Force stop. Then open this page again, put the pedal in pairing mode, and Connect. Your counts and log are kept.";
+const ZOOMED = "The page is zoomed in, so its sides are cut off. Zoom out with two fingers.";
+const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
 
 function draw() {
   document.body.dataset.link = link.stuck ? "off" : link.state;
@@ -50,9 +52,10 @@ function draw() {
   const state = link.stuck ? "Not connected" : !connected ? STATES[link.state] : live.ready ? "Connected" : live.names ? "Reading the patch…" : "Reading names…";
   $("state").textContent = state + (pretend === null ? "" : " (pretend pedal)");
   $("patch").textContent = connected && live.slot !== null ? `${String(live.slot).padStart(2, "0")} ${live.name}`.trim() : "";
-  $("connect").textContent = link.stuck ? "Reload page" : link.state === "off" ? "Connect" : connected ? "Disconnect" : "Stop";
-  $("connect").classList.toggle("main", link.stuck || link.state === "off");
-  $("note").textContent = link.stuck ? STUCK : link.state === "off" ? problem : live.note;
+  $("connect").textContent = link.state === "off" ? "Connect" : connected ? "Disconnect" : "Stop";
+  $("connect").classList.toggle("main", link.state === "off");
+  $("note").textContent = link.stuck ? STUCK : (link.state === "off" ? problem : live.note) || (zoomed() ? ZOOMED : "");
+  document.body.classList.toggle("zoomed", zoomed());
   for (const { bit, button, label } of buttons) {
     const m = live.module(bit);
     button.disabled = !m;
@@ -72,33 +75,41 @@ function drawCounts() {
 }
 
 live.onChange = draw;
+const screenText = () => `Screen: ${innerWidth} x ${innerHeight}, page ${document.documentElement.clientWidth} wide, zoom ${window.visualViewport?.scale.toFixed(2)}, density ${devicePixelRatio.toFixed(2)}`;
+let wasZoomed = zoomed();
+window.visualViewport?.addEventListener("resize", () => {
+  if (zoomed() === wasZoomed) return;
+  wasZoomed = zoomed();
+  log.info(screenText());
+  draw();
+});
 setInterval(() => { if (link.state === "connected") drawCounts(); }, 1000);
 
-// Counts and log, over a reload. This site's address is shared with the developer's other apps, hence the long key.
+// Counts and log, over stopping Chrome. This site's address, and its storage, are shared with the
+// developer's other apps: hence the long key, and only the end of the log.
 const CARRY = "live-pedal-control:carry";
-function reload() {
-  const text = JSON.stringify({ live: live.carry(), lines: log.lines });
+const CARRY_LINES = 5000;
+const CARRY_MS = 60 * 60 * 1000; // after that it's another session
+function keepForLater() {
   try {
-    sessionStorage.setItem(CARRY, text);
-  } catch { // too long: the counts matter most
-    sessionStorage.setItem(CARRY, JSON.stringify({ live: live.carry(), lines: ["(the log before the reload was too long to keep)"] }));
+    localStorage.setItem(CARRY, JSON.stringify({ at: Date.now(), live: live.carry(), lines: log.lines.slice(-CARRY_LINES) }));
+  } catch (e) {
+    log.warn(`Counts and log can't be kept: ${e.message}`);
   }
-  location.reload();
 }
-const carried = JSON.parse(sessionStorage.getItem(CARRY) ?? "null");
-if (carried) {
-  sessionStorage.removeItem(CARRY);
-  live.takeUp(carried.live);
-  log.lines.push(...carried.lines);
-  log.info("---- The page was loaded again; its clock starts from zero ----");
+try {
+  const carried = JSON.parse(localStorage.getItem(CARRY) ?? "null");
+  localStorage.removeItem(CARRY);
+  if (carried && Date.now() - carried.at < CARRY_MS) {
+    live.takeUp(carried.live);
+    log.lines.push(...carried.lines);
+    log.info("---- The page was opened again; its clock starts from zero ----");
+  }
+} catch (e) {
+  log.warn(`Nothing kept from before: ${e.message}`);
 }
 
 $("connect").onclick = async () => {
-  if (link.stuck) {
-    link.disconnect();
-    reload();
-    return;
-  }
   if (link.state !== "off") {
     link.disconnect();
     return;
@@ -118,7 +129,7 @@ $("save").onclick = () => {
   const now = new Date();
   const text = log.text([
     "Live Pedal Control, Bluetooth test", `Version: ${VERSION}${pretend === null ? "" : ", pretend pedal"}`, `Saved: ${now.toISOString()}`,
-    `Browser: ${navigator.userAgent}`, `Screen: ${innerWidth} x ${innerHeight}`, "",
+    `Browser: ${navigator.userAgent}`, screenText(), "",
     ...[...resultRows(live.results()), ...moreRows(live.results())].map(([name, value]) => `${name}: ${value}`),
   ]);
   const a = document.createElement("a");
@@ -148,13 +159,18 @@ document.addEventListener("visibilitychange", () => {
   keepAwake();
 });
 const linkState = link.onState;
-link.onState = (state) => { linkState(state); keepAwake(); };
+link.onState = (state) => {
+  linkState(state);
+  keepAwake();
+  if (link.stuck) keepForLater();
+};
 
 addEventListener("error", (e) => log.error(`${e.message} (${e.filename}:${e.lineno})`));
 addEventListener("unhandledrejection", (e) => log.error(`Unhandled: ${e.reason?.message ?? e.reason}`));
 
 $("version").textContent = `Version: ${VERSION}.`;
 log.info(`Started: ${VERSION}`);
+log.info(screenText());
 if (!bluetooth) problem = "This browser can't use Bluetooth. Use Chrome or Edge, on Android or a computer.";
 $("connect").disabled = !bluetooth;
 draw();

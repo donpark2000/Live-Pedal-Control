@@ -6,7 +6,7 @@
 // announces a module or patch changed on it with 12 49 and 12 43.
 
 import { buildFrame, decodeModules, FN, MODULES, parseFrame, u32, withModules } from "../core/gp50.js";
-import { realClock } from "../core/clock.js";
+import { realClock, sleep } from "../core/clock.js";
 
 const PIECE = 100;
 const u32Bytes = (v) => [v & 0xff, (v >>> 8) & 0xff, 0, 0];
@@ -22,7 +22,8 @@ export class PretendPedal {
     this.received = []; // payloads of every message that got through
     this.refused = []; //  and those a real pedal shouldn't be sent
     this.connected = false;
-    this.zombie = false; // as Chrome on Android after its Bluetooth went off and on: "connected", but nothing gets out
+    this.zombie = false; // as Chrome on Android after its Bluetooth went off and on: "connected", but nothing gets out;
+    // "new page": the same after loading the page again, when listening fails too
     this.connects = 0;
     this.closed = 0; // times the app closed the connection
     this.reachable = true; // in pairing mode and in range
@@ -75,11 +76,13 @@ export class PretendPedal {
   async _connect() {
     this.connects++;
     if (!this.reachable && !this.zombie) throw error("NetworkError", "Bluetooth Device is no longer in range.");
+    await sleep(this.clock, this.zombie ? 14 : 300);
     this.connected = true;
     return { getPrimaryService: async () => ({ getCharacteristic: async () => ({
       properties: { read: true, writeWithoutResponse: true, notify: true },
       addEventListener: (_, fn) => this.heard.port.push(fn),
       startNotifications: async () => {
+        if (this.zombie === "new page") throw error("NotSupportedError", "GATT operation failed for unknown reason.");
         if (!this.connected) throw error("NetworkError", "GATT Server is disconnected.");
       },
       writeValueWithoutResponse: async (packet) => {

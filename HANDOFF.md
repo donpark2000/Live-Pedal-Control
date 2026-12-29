@@ -19,12 +19,14 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   patch's modules, turns them on and off, checks each press, and counts how it goes.
 - **First try on the pedal (developer, 2026-12-29, Samsung tablet): it works and is
   fast,** and follows changes made on the pedal. Not good: recovering from a drop, the
-  sides cut off in landscape, and no patch name. All three changed the same day; the
-  second try is to come. Findings below.
+  sides cut off in landscape, and no patch name. All three changed the same day.
+- **Second try (developer, 2026-12-29, version a2e3365): worse.** The sides were cut off in
+  portrait too, and it would not connect. Both changed; the third try is to come. See
+  "What the second try showed".
 - **Published by the developer's OK (2026-12-29)** at
   <https://donpark2000.github.io/Live-Pedal-Control/>, because the tablet needs a web
   address. Tablet and phone come first; Bluetooth on the Windows PC isn't pursued.
-- **Next:** the second try, then the half hour of playing.
+- **Next:** the third try, then the half hour of playing.
 
 **The test. Checks: whether Bluetooth, with our own code, is dependable enough to play
 with.** Pass criteria (developer, 2026-12-29): in 30 minutes, no dropped connection, at
@@ -38,9 +40,9 @@ most 1 missed press in 50, and no delay that bothers you.
    "Connection lost" shows, then come back. Does it reconnect by itself?
 5. **Checks: a drop from the pedal.** Turn the pedal off and on, then put it in pairing
    mode. Does it reconnect by itself?
-6. **Checks: getting out of a dead connection.** Turn the tablet's Bluetooth off and on.
-   "Reload page" should appear within about 15 s. Press it, use pairing mode, Connect. If
-   that fails, close Chrome completely and try again.
+6. **Checks: getting out of a dead connection.** Only if the rest is fine: turn the tablet's
+   Bluetooth off and on. The page should say within about 15 s that Chrome holds a dead
+   connection. Force stop Chrome, open the page again, use pairing mode, Connect.
 7. Press **Save log** and send the log. If 1-5 are fine: **Start counts over**, and play
    for 30 minutes.
 
@@ -58,13 +60,25 @@ most 1 missed press in 50, and no delay that bothers you.
   Disconnect and choosing the pedal again; only sending failed. Our page believed it, 236
   times. In Chromium's source, a device stays "connected" until Android reports the
   loss, and turning Bluetooth off doesn't reset that. A page can't clear it. Changed:
-  "Connected" now needs an answer from the pedal; after 3 dead connections the page
-  offers to load itself again, keeping counts and log. *Not known:* whether loading the
-  page again is enough. An ordinary drop (distance, pedal off) should be reported by
+  "Connected" now needs an answer from the pedal. An ordinary drop (distance, pedal off) should be reported by
   Android, but hasn't been tried.
-- **Landscape:** the layout fits the tablet's 961 x 529 on the PC, so the cause is likely
-  the tablet: the page asked to draw under the system bars, or was zoomed by two
-  fingers. Both are now off. *Not proven.*
+- **Landscape:** see the next part.
+
+**What the second try showed** (no log; the developer's description):
+- **Connecting** failed with "GATT operation failed for unknown reason", though Chrome's list
+  showed the pedal. Most likely the dead connection of the first try had outlived loading the
+  page again: in Chromium's source, a new page has to switch listening on afresh, which
+  fails on a dead connection, while the first page's was still on. The page only looked for
+  dead connections at the first message, so it gave the wrong advice. Changed: a connection
+  that opens within 100 ms (a real one took 1157 ms, dead ones about 14) and then fails counts as
+  dead, and the page says to force stop Chrome. *Not proven on the tablet.*
+- **Cut-off sides:** most likely the page was zoomed by two fingers, which Chrome's zoom
+  setting (100%) doesn't show. Tried on the PC in Edge as a mobile at 961 x 529: zoomed 1.5
+  times, 641 of 961 px show, and the zoom stays when the page is loaded again, new version or
+  not. Version a2e3365 also blocked sideways scrolling and zooming out. Changed: the page
+  can't be zoomed, and opens at normal size even if it was. If a device zooms it anyway, the
+  page says so and leaves the fingers free. *Not proven on the tablet;* the log now has
+  the zoom.
 
 **How it works.** `npm test` runs everything; `npm run serve`, then
 <http://localhost:8020/?pretend> tries it without a pedal (`?pretend=bad` loses presses

@@ -257,7 +257,7 @@ test("Disconnect stays disconnected, isn't a drop, and the counts can start over
   assert.equal(r.link.state, "off");
   assert.equal(r.pedal.connected, false);
   const s = settled(r);
-  assert.deepEqual([s.drops.length, s.confirmed, s.connectedMs], [0, 1, 5980]);
+  assert.deepEqual([s.drops.length, s.confirmed, s.connectedMs], [0, 1, 5680]);
   r.live.startOver();
   assert.equal(r.live.results().presses, 0);
 });
@@ -271,7 +271,7 @@ test("half an hour: the connection is looked at all along, and stays quiet other
   agrees(r);
   const s = settled(r);
   assert.deepEqual([s.presses, s.confirmed, s.missed, s.drops.length, s.unannounced, s.rereads], [180, 180, 0, 0, 0, 0]);
-  assert.equal(s.connectedMs, 1803980);
+  assert.equal(s.connectedMs, 1803680);
 });
 
 test("the patch's name: read once, there at once on every patch, and never in a press's way", async () => {
@@ -408,4 +408,29 @@ test("a press on a dead connection shows it at once", async () => {
   assert.equal(r.link.state, "reconnecting");
   assert.equal(r.shows("MOD"), null);
   assert.equal(settled(r).notChecked, 1);
+});
+
+test("the dead connection after opening the page again, when listening fails already: says what holds it", async () => {
+  const r = await rig({ connect: false });
+  r.pedal.zombie = "new page";
+  const failing = assert.rejects(r.link.connect(), /old, dead connection/);
+  await r.clock.run(10000);
+  await failing;
+  assert.deepEqual([r.link.state, r.link.stuck], ["off", true]);
+  r.pedal.zombie = false; // Chrome was stopped
+  const connecting = r.link.connect();
+  await r.clock.run(5000);
+  await connecting;
+  assert.deepEqual([r.link.state, r.link.stuck], ["connected", false]);
+  agrees(r);
+});
+
+test("a real connection that fails at listening isn't called dead, and names the step", async () => {
+  const r = await rig({ connect: false });
+  const open = r.pedal._connect.bind(r.pedal);
+  r.pedal._connect = async () => { const server = await open(); r.pedal.zombie = "new page"; setImmediate(() => { r.pedal.zombie = false; }); return server; };
+  const failing = assert.rejects(r.link.connect(), /listening: GATT operation failed.*pairing mode/);
+  await r.clock.run(10000);
+  await failing;
+  assert.equal(r.link.stuck, false);
 });
