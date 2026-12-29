@@ -249,17 +249,31 @@ playing, so it must be easy, fast and foolproof. Changing settings is rarer. Pho
 tablets can't show the settings of 10 modules at once, so one section of the screen shows
 those of the selected module. Mockups come before building.
 
-**Selecting: a strip on each button** (the developer likes it, 2026-12-29). The large part only
-turns the module on or off; a small strip with a sliders sign only selects. A slip opens
-settings and never changes the sound. Passed over: a separate row of tabs (too low on a phone) and a
-Play / Tweak switch (in the wrong mode a touch does the wrong thing). Both are in commit 1a7d2b5.
+**Selecting: by turning a module on (the developer's idea, 2026-12-29).** Settings are changed
+while listening, so only of a module that is on, and mostly just after turning it on. So
+turning one on shows its settings, and the whole button is for on/off. Arrows in the settings
+section go to the other modules that are on. In the mockup, waiting for the developer's
+opinion, beside the strip on each button that they liked before.
+- **Larger on/off buttons than with the strip:** 178 x 101 px against 178 x 57 (tablet wide), 106 x 213
+  against 106 x 178 (tall), 164 x 54 against 112 x 57 (phone).
+- **Claude's choices in the mockup:** the arrows are beside the module's name, not at the very
+  bottom, which saves a row, and look unlike the patch arrows; they go round in the
+  buttons' order. Turning off the module shown brings back the one before it; turning off
+  another changes nothing. AMP and CAB are skipped while N->S silences them. After a patch
+  change the same module stays if it's on, otherwise the first that is on. With all off, the
+  section keeps its place and says so.
+- **The cost:** turning a module on while adjusting another moves the slider to the new
+  one; going back takes the arrows. Settings of a module that is off can't be reached.
+- **To decide:** whether a module turned on at the pedal itself also takes over the section.
+- **Passed over:** a separate row of tabs (too low on a phone) and a Play / Tweak switch (in the
+  wrong mode a touch does the wrong thing). Both are in commit 1a7d2b5.
 
-**The settings: one big slider (the developer's idea, 2026-12-29).** Every setting shows its
+**The settings: one big slider (the developer's idea; preferred after trying it, 2026-12-29).** Every setting shows its
 number all the time. Touching one gives it the slider, which starts at that number, so the
-sound doesn't jump. In the mockup, waiting for the developer's opinion.
+sound doesn't jump.
 - **It suits nearly all of them:** of the GP-50's 856 settings, 805 are numbers (755 from 0 to 100,
   26 from -50 to 50, the rest rates, times and pitches), 49 have two positions, 2 are short menus.
-- **Longer, so more exact:** 655 px against 194 for a slider each on the tablet held wide, 423
+- **Longer, so more exact** (measured with the strips): 655 px against 194 for a slider each on the tablet held wide, 423
   against 279 held tall, 206 against 158 on a phone.
 - **Claude's additions in the mockup:** two-position settings flip at a touch and leave the
   slider alone; - and + move one step; the slider moves by how far the finger moves, so touching it
@@ -268,7 +282,8 @@ sound doesn't jump. In the mockup, waiting for the developer's opinion.
 - **Not in the mockup:** the 2 short menus (AC Sim Mode, Classic Bass MidFreq).
 
 **The mockup:** `mockups/select-module.html` (made 2026-12-29; open it in a browser; it talks to
-no pedal). It compares one big slider with a slider each. Green means on, a blue outline
+no pedal). It compares the two ways of selecting; a slider for each setting is in commit
+1d8f8ae. Green means on, a blue outline
 means selected, in the same blue as the settings section. The section has room for 8
 settings, the most any effect has, so the buttons don't move from one module to the next.
 

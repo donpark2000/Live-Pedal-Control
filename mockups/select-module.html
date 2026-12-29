@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- A mockup: selecting a module with the strip on its button, and two ways to show its settings. Not the app: nothing here talks to a pedal. -->
+<!-- A mockup: one big slider for the settings of one module, and two ways to select that module. Not the app: nothing here talks to a pedal. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -52,18 +52,26 @@ header .bar { flex: 1 1 160px; }
 #who { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 #who b { font-size: 22px; line-height: 1.15; }
 #who small { color: var(--soft); font-size: 14px; }
-#knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, 48px); gap: 6px; } /* always room for 8, so the buttons never move from one module to the next */
+/* the arrows to the other modules that are on: blue and thin, unlike the patch arrows */
+#none { display: none; margin: auto; grid-column: 1 / -1; color: var(--soft); }
+#panel.empty > * { visibility: hidden; }
+#panel.empty { position: relative; }
+#panel.empty #none { visibility: visible; position: absolute; inset: 0; display: grid; place-items: center; }
+[data-way="follow"] .tune { display: none; }
+[data-way="follow"] #panel { grid-template-columns: 210px 1fr; }
+[data-way="follow"] #who { display: grid; grid-template-columns: 48px 1fr 48px; align-items: stretch; gap: 4px; text-align: center; }
+#who div { align-self: center; min-width: 0; display: flex; flex-direction: column; }
+#who button { border-color: var(--sel); background: #10141a; color: var(--sel); font-size: 30px; line-height: 1; min-height: 44px; }
+#who button:disabled { opacity: .3; }
+#knobs { display: grid; grid-template: 48px 56px / repeat(8, minmax(0, 1fr)); gap: 6px; } /* always room for 8, so the buttons never move from one module to the next */
 .bar { position: relative; height: 48px; border: 1px solid var(--line); border-radius: 8px; background: #10141a; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 10px; touch-action: none; user-select: none; cursor: ew-resize; font-weight: 600; }
 .bar i { position: absolute; inset: 0 auto 0 0; background: #3c5f8a; border-right: 3px solid #cfe4ff; }
 .bar i.down { border-right: 0; border-left: 3px solid #cfe4ff; }
 .bar span { position: relative; white-space: nowrap; }
 .bar span:last-child { font-variant-numeric: tabular-nums; }
 header .bar { height: auto; }
-.switch { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-width: 1px; border-radius: 8px; background: #10141a; }
-.switch[aria-pressed="true"] { background: #3c5f8a; }
 
 /* one big slider: a tile per setting shows its number; the lit one is what the slider moves */
-[data-way="one"] #knobs { grid-template: 48px 56px / repeat(8, minmax(0, 1fr)); }
 .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; border-width: 2px; border-radius: 8px; background: #10141a; line-height: 1.1; }
 .tile small { font-size: 13px; color: var(--soft); white-space: nowrap; }
 .tile b { font-size: 19px; font-variant-numeric: tabular-nums; }
@@ -81,27 +89,27 @@ header .bar { height: auto; }
   #patch { flex: 1 1 calc(100% - 160px); order: 1; }
   #down { order: 0; } #up { order: 2; }
   #volume { order: 3; } #more { order: 4; }
-  #panel { grid-template-columns: 1fr; }
-  #who { flex-direction: row; justify-content: flex-start; align-items: baseline; gap: 10px; }
-  #knobs { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, 48px); }
-  [data-way="one"] #knobs { grid-template: 48px 48px 56px / repeat(4, minmax(0, 1fr)); }
+  #panel, [data-way="follow"] #panel { grid-template-columns: 1fr; }
+  [data-way="follow"] #who { grid-template-columns: 72px 1fr 72px; }
+  #who div { flex-direction: row; align-items: baseline; gap: 10px; }
+  [data-way="follow"] #who div { justify-content: center; }
+  #knobs { grid-template: 48px 48px 56px / repeat(4, minmax(0, 1fr)); }
   #big { grid-row: 3; }
 }
 @container (max-width: 480px) {
   #modules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .mod { flex-direction: row; }
   .tune { width: 52px; height: auto; border-top: 0; border-left: 2px solid #0006; }
-  [data-way="each"] #knobs { grid-template-rows: repeat(4, 42px); }
   #big button { width: 52px; }
   .toggle b { font-size: 19px; } .toggle span { font-size: 13px; }
-  .bar, .switch { height: 42px; padding: 0 8px; font-size: 14px; }
+  .bar { height: 42px; padding: 0 8px; font-size: 14px; }
 }
 </style>
 </head>
-<body data-way="one">
+<body data-way="follow">
 <div id="about">
-  <div><b>Mockup. Settings:</b>
-    <button data-w="one">One big slider</button><button data-w="each">A slider each</button>
+  <div><b>Mockup. Settings show:</b>
+    <button data-w="follow">What you turned on last</button><button data-w="strip">What you pick with a strip</button>
     <b>Screen:</b>
     <button data-s="961x433">Tablet, wide</button><button data-s="601x820">Tablet, tall</button><button data-s="360x690">Phone</button><button data-s="fill">This screen</button>
   </div>
@@ -116,7 +124,7 @@ header .bar { height: auto; }
     <button id="more" aria-label="Connection, counts and log"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   </header>
   <main id="modules"></main>
-  <section id="panel" aria-label="Settings of the selected module"><div id="who"></div><div id="knobs"></div></section>
+  <section id="panel" aria-label="Settings of the selected module"><div id="who"></div><div id="knobs"></div><p id="none">Turn a module on to change its settings.</p></section>
 </div></div></div>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -147,11 +155,11 @@ const PATCHES = [
 ];
 const NAMES = Object.keys(PATCHES[0].mods);
 const HOW = {
-  one: "Touch a setting to give it the big slider, which starts at its present number. Dashed ones are switches: touching one flips it. − and + move one step.",
-  each: "Every setting has its own small slider, as in the first mockup.",
+  follow: "Turning a module on shows its settings. The blue arrows go to the other modules that are on. Turn off the one shown, and the one before it comes back.",
+  strip: "As before: the large part of a button turns it on or off, the strip with sliders on it shows its settings.",
 };
 const fresh = (i) => structuredClone(PATCHES[i]);
-let at = 0, patch = fresh(0), way = "one", selected = null, focus = {}; // changes are gone after a patch change, as on the pedal
+let at = 0, patch = fresh(0), way = "follow", selected = null, focus = {}, shown = []; // shown: the modules whose settings were shown, latest last // changes are gone after a patch change, as on the pedal
 
 // The whole bar is the slider. It moves by how far the finger moves, so just touching it changes nothing.
 function bar(s, changed = () => {}) {
@@ -182,8 +190,19 @@ const press = (button, act) => {
   button.addEventListener("click", (e) => { if (e.detail === 0) act(); }); // keyboard
   return button;
 };
-const toggle = (name) => { patch.mods[name][1] ^= 1; draw(); };
+const blocked = (name) => patch.mods["N->S"][1] === 1 && (name === "AMP" || name === "CAB");
+const heard = (name) => patch.mods[name][1] === 1 && !blocked(name); // on, and not silenced by N->S
+const show = (name) => { shown = [...shown.filter((n) => n !== name), name]; selected = name; };
+const toggle = (name) => {
+  patch.mods[name][1] ^= 1;
+  if (way === "follow") {
+    if (heard(name)) show(name);
+    else if (!selected || !heard(selected)) selected = shown.findLast(heard) ?? NAMES.find(heard) ?? null;
+  }
+  draw();
+};
 const select = (name) => { selected = selected === name ? null : name; draw(); };
+const move = (by) => { const on = NAMES.filter(heard); show(on[(on.indexOf(selected) + by + on.length) % on.length]); draw(); };
 
 const mods = Object.fromEntries(NAMES.map((name) => {
   const effect = el("span"), b = press(el("button", { className: "toggle" }, el("b", { textContent: name }), effect), () => toggle(name));
@@ -197,10 +216,9 @@ const mods = Object.fromEntries(NAMES.map((name) => {
 }));
 
 /** A setting with two positions: a touch flips it. */
-function flip(s, className) {
-  const small = className === "switch" ? "span" : "small", shown = el(className === "switch" ? "span" : "b");
-  const b = el("button", { className }, el(small, { textContent: s.name }), shown);
-  const show = () => { shown.textContent = s.value ? "On" : "Off"; b.setAttribute("aria-pressed", !!s.value); };
+function flip(s) {
+  const value = el("b"), b = el("button", { className: "tile flip" }, el("small", { textContent: s.name }), value);
+  const show = () => { value.textContent = s.value ? "On" : "Off"; b.setAttribute("aria-pressed", !!s.value); };
   show();
   return press(b, () => { s.value ^= 1; show(); });
 }
@@ -209,7 +227,7 @@ function flip(s, className) {
 function oneSlider(settings) {
   const big = el("div", { id: "big" });
   const tiles = settings.map((s) => {
-    if (s.switch) return flip(s, "tile flip");
+    if (s.switch) return flip(s);
     const number = el("b", { textContent: s.value });
     const tile = el("button", { className: "tile" }, el("small", { textContent: s.name }), number);
     const take = () => {
@@ -231,22 +249,25 @@ let panelFor = "";
 function draw() {
   document.body.dataset.way = way;
   $("patch").textContent = `${patch.number} ${patch.name}`;
-  const snap = patch.mods["N->S"][1];
   for (const [name, m] of Object.entries(mods)) {
     const [effect, on] = patch.mods[name];
     m.effect.textContent = effect;
     m.box.classList.toggle("on", !!on);
-    m.box.classList.toggle("blocked", !!snap && (name === "AMP" || name === "CAB"));
+    m.box.classList.toggle("blocked", blocked(name));
     m.b.setAttribute("aria-pressed", !!on);
     m.box.classList.toggle("sel", name === selected);
     m.tune.setAttribute("aria-pressed", name === selected);
   }
-  $("panel").hidden = !selected;
+  $("panel").hidden = !selected && way === "strip";
+  $("panel").classList.toggle("empty", !selected); // keeps its place, so the buttons don't move
   if (selected && panelFor !== `${at} ${selected}`) {
     const [effect, , ...settings] = patch.mods[selected];
-    $("who").replaceChildren(el("b", { textContent: selected }), el("small", { textContent: effect }));
-    $("knobs").replaceChildren(...(way === "one" ? oneSlider(settings) : settings.map((s) => (s.switch ? flip(s, "switch") : bar(s)))));
+    const title = el("div", {}, el("b", { textContent: selected }), el("small", { textContent: effect }));
+    const arrow = (sign, by, label) => press(el("button", { textContent: sign, ariaLabel: label }), () => move(by));
+    $("who").replaceChildren(...(way === "strip" ? [title] : [arrow("‹", -1, "Previous module that is on"), title, arrow("›", 1, "Next module that is on")]));
+    $("knobs").replaceChildren(...oneSlider(settings));
   }
+  for (const b of $("who").querySelectorAll("button")) b.disabled = NAMES.filter(heard).length < 2;
   panelFor = selected ? `${at} ${selected}` : "";
   $("how").textContent = HOW[way];
   for (const b of document.querySelectorAll("[data-w]")) b.setAttribute("aria-pressed", b.dataset.w === way);
@@ -255,6 +276,8 @@ function load(i) {
   at = (i + PATCHES.length) % PATCHES.length;
   patch = fresh(at);
   focus = {};
+  shown = [];
+  if (way === "follow") selected = selected && heard(selected) ? selected : NAMES.find(heard) ?? null;
   panelFor = "";
   const volume = { name: "Volume", get value() { return patch.volume; }, set value(v) { patch.volume = v; }, min: 0, max: 100, step: 1 };
   const b = bar(volume); b.id = "volume";
@@ -263,7 +286,7 @@ function load(i) {
 }
 press($("down"), () => load(at - 1));
 press($("up"), () => load(at + 1));
-for (const b of document.querySelectorAll("[data-w]")) b.onclick = () => { way = b.dataset.w; panelFor = ""; selected ??= "AMP"; draw(); };
+for (const b of document.querySelectorAll("[data-w]")) b.onclick = () => { way = b.dataset.w; panelFor = ""; if (!selected || !heard(selected)) selected = NAMES.find(heard) ?? (way === "strip" ? "AMP" : null); draw(); };
 function size(s) {
   $("stage").classList.toggle("fill", s === "fill");
   if (s !== "fill") [$("screen").style.width, $("screen").style.height] = s.split("x").map((n) => `${n}px`);
