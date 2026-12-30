@@ -338,8 +338,13 @@ settings, the most any effect has, so the buttons don't move from one module to 
 
 **Later versions, proposed by Claude, not decided.** The developer asked (2026-12-29) whether
 effects and their settings can be reached too. They can; see "Effects and their settings".
-- Choosing another effect. **The developer missed it when using the app (2026-12-30);** how it should
-  look is under discussion. To choose from: AMP 32, PRE 12, MOD 11, DST, DLY and RVB 10 each, EQ 5,
+- Choosing another effect. **The developer missed it when using the app (2026-12-30);** a mockup
+  is waiting for their opinion: `mockups/choose-effect.html`. Scrolling is fine; the buttons must be
+  big enough not to press the wrong one, or two at once (developer). In the mockup (Claude): the
+  effect's name in the settings section opens the list; 66 px high buttons, 10 px apart; it chooses on
+  letting go, so scrolling chooses nothing; it stays open for comparing; the patch's own effect comes back with its
+  settings as they were; empty SnapTone and IR places are hidden. To decide: whether the settings
+  stay in view, and whether to show what each effect is based on. `11 47` is still to be tried on the pedal. To choose from: AMP 32, PRE 12, MOD 11, DST, DLY and RVB 10 each, EQ 5,
   NR 1, CAB 21 and 20 user IRs, N->S up to 80. It's the nearest to patch creation, which was left out
   on purpose (2026-12-21), and it puts that module's settings back to their defaults.
 

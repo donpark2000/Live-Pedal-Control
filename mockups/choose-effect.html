@@ -1,0 +1,820 @@
+<!doctype html>
+<!-- A mockup (2026-12-30): choosing another effect for a module. Not the app: nothing here talks to a pedal.
+     Made from the real screen's style and code of that day; what is new is marked "new". -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mockup: choosing an effect</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: dark; --bg: #14161a; --panel: #1f232a; --btn: #2c323c; --deep: #10141a; --line: #6b7482; --text: #f1f3f6; --soft: #b4bcc8; --on: #35c46a; --warn: #ffb84d; --stop: #ff4b4b; --sel: #5aa9ff; --selbg: #17304f; --fill: #3c5f8a; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font: 16px/1.35 system-ui, sans-serif; touch-action: none; /* a finger presses or slides, and never scrolls or zooms */ }
+.zoomed, .zoomed * { touch-action: auto !important; /* but never stand in the way of zooming out */ }
+p { margin: 0; }
+button { padding: 0; border: 2px solid var(--line); border-radius: 10px; background: var(--btn); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+button:active { transform: translateY(2px); }
+button:disabled { opacity: .4; cursor: default; transform: none; }
+button:focus-visible, .slider:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.main { background: #2563c9; border-color: #7fb0ff; }
+
+#app { container-type: size; height: 100vh; height: 100dvh; }
+#app > * { margin: 0 8px; }
+header { display: flex; gap: 8px; height: 52px; margin-top: 8px !important; }
+.step { width: 64px; font-size: 22px; }
+#where { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+#patch { font-size: 24px; line-height: 1.2; font-weight: 700; white-space: nowrap; overflow: hidden; }
+#state { font-size: 13px; line-height: 1.2; color: var(--soft); }
+#state.warn { color: var(--warn); font-weight: 600; }
+#volume { flex: 1 1 160px; display: flex; }
+#more { width: 58px; display: grid; place-items: center; }
+#more svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 2.4; fill: none; }
+
+#play { position: relative; height: calc(100% - 76px); margin-top: 8px !important; display: flex; flex-direction: column; gap: 8px; }
+#modules { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+.module { position: relative; isolation: isolate; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.module b { font-size: 24px; line-height: 1.15; }
+.module span { max-width: 100%; padding: 0 4px; font-size: 15px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.module[aria-pressed="true"] { background: var(--on); border-color: #c9ffdc; color: #06210f; }
+.module.waiting { border-style: dashed; }
+.module.blocked { background: #23272e; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 5px #000, 0 0 8px #000; } /* on or not, it makes no sound */
+.module.blocked[aria-pressed="true"] { background: #1d4a30; border-color: var(--on); }
+.module.shown { box-shadow: 0 0 0 4px var(--sel); }
+.sign { display: none; position: absolute; z-index: -1; /* behind the words */ inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); fill: none; stroke: var(--stop); stroke-width: 4; pointer-events: none; }
+.blocked .sign { display: block; }
+
+/* the settings of one module; always room for 8, so the buttons above never move */
+#panel { position: relative; flex: none; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 8px; padding: 8px; border: 2px solid var(--sel); border-radius: 10px; background: var(--selbg); }
+#panel.away { opacity: .5; pointer-events: none; }
+#none { display: none; position: absolute; inset: 0; place-items: center; color: var(--soft); }
+#panel.empty > * { visibility: hidden; }
+#panel.empty #none { visibility: visible; display: grid; }
+#who { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 4px; text-align: center; }
+#who div { align-self: center; display: flex; flex-direction: column; min-width: 0; }
+#who b { font-size: 22px; line-height: 1.15; }
+#who small { color: var(--soft); font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+#who button { border-color: var(--sel); background: var(--deep); color: var(--sel); font-size: 30px; line-height: 1; }
+#settings { display: grid; grid-template: 48px 56px / repeat(8, minmax(0, 1fr)); gap: 6px; }
+.tile { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; background: var(--deep); line-height: 1.1; }
+.tile small { font-size: 13px; color: var(--soft); white-space: nowrap; }
+.tile b { font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile.focus { background: var(--sel); border-color: var(--sel); color: #04182e; }
+.tile.focus small { color: inherit; }
+.tile.choice { border-style: dashed; } /* touch it to change it; the slider stays where it is */
+.tile.choice b { font-size: 16px; }
+.tile.choice.set { background: var(--fill); }
+.tile.locked { border-color: transparent; opacity: .65; }
+.tile.locked b { font-size: 16px; }
+#big { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 6px; }
+#big button { width: 64px; font-size: 26px; border-color: var(--sel); background: var(--deep); }
+.slider { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--deep); overflow: hidden; touch-action: none; user-select: none; cursor: ew-resize; font-weight: 600; }
+#big .slider { border-color: var(--sel); font-size: 18px; }
+.slider[aria-disabled="true"] { opacity: .4; }
+.slider i { position: absolute; top: 0; bottom: 0; background: var(--fill); border-right: 3px solid #cfe4ff; }
+.slider i.down { border-right: 0; border-left: 3px solid #cfe4ff; }
+.slider span { position: relative; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+#card, #menu { position: absolute; inset: 0; z-index: 1; border-radius: 10px; background: var(--panel); }
+#card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; text-align: center; }
+#card #connect { min-width: 220px; min-height: 72px; font-size: 24px; }
+#note { max-width: 640px; color: var(--warn); }
+#hint { color: var(--soft); }
+#menu { z-index: 2; padding: 12px 14px; overflow-y: auto; touch-action: pan-y; }
+#menu * { touch-action: pan-y; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row button { min-height: 48px; padding: 0 18px; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2px 28px; margin: 12px 0; }
+dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #39404c; padding: 4px 0; }
+dt { color: var(--soft); }
+dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.small { font-size: 14px; color: var(--soft); }
+
+@container (max-width: 700px) {
+  header { flex-wrap: wrap; height: 108px; }
+  header > * { height: 50px; }
+  #where { flex: 1 1 calc(100% - 160px); order: 1; }
+  #up { order: 2; } #volume { order: 3; } #more { order: 4; }
+  #play { height: calc(100% - 132px); }
+  #panel { grid-template-columns: minmax(0, 1fr); }
+  #who { grid-template-columns: 72px minmax(0, 1fr) 72px; min-height: 44px; }
+  #who div { flex-direction: row; align-items: baseline; justify-content: center; gap: 10px; }
+  #settings { grid-template: 48px 48px 56px / repeat(4, minmax(0, 1fr)); }
+  #big { grid-row: 3; }
+}
+@container (max-width: 480px) {
+  #modules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .module b { font-size: 19px; } .module span { font-size: 13px; -webkit-line-clamp: 1; }
+  #settings { grid-template-rows: 42px 42px 52px; }
+  #big button { width: 52px; }
+}
+
+/* new: the effect's name opens the list */
+#name { min-width: 0; border-color: var(--sel) !important; background: var(--btn) !important; color: var(--text) !important; font-size: 16px !important; line-height: 1.2 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 4px; }
+#name small { color: var(--text) !important; }
+#name small::after { content: " ▾"; color: var(--sel); }
+#name:disabled { opacity: 1; border-color: transparent !important; background: none !important; }
+#name:disabled small::after { content: ""; }
+#chooser { flex: 1; min-height: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; }
+#side { display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+#title { font-weight: 700; text-align: center; }
+#own { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 6px; line-height: 1.2; }
+#own small { font-size: 12px; font-weight: 400; color: var(--soft); }
+#done { font-size: 20px; }
+#list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 66px; gap: 10px; align-content: start; padding: 2px 6px 2px 2px; scrollbar-color: var(--line) transparent; }
+#list * { touch-action: pan-y; }
+#list h2 { grid-column: 1 / -1; margin: 0; align-self: end; font-size: 15px; color: var(--soft); }
+.choose { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 8px; line-height: 1.15; overflow: hidden; }
+.choose:active { transform: none; border-color: var(--sel); }
+.choose b { font-size: 18px; max-width: 100%; overflow-wrap: anywhere; }
+.choose small { font-size: 12px; font-weight: 400; color: var(--soft); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.choose[aria-pressed="true"] { background: var(--sel); border-color: #cfe4ff; color: #04182e; }
+.choose[aria-pressed="true"] small { color: inherit; }
+[data-based="no"] .choose small { display: none; }
+#play.choosing #modules { display: none; }
+#play.choosing.whole #panel { display: none; }
+@container (max-width: 700px) {
+  #who { grid-template-columns: 72px minmax(0, 1fr) 72px; }
+  #name { flex-direction: row; gap: 8px; align-items: baseline; padding-top: 8px; }
+  #chooser { grid-template-columns: minmax(0, 1fr); grid-template-rows: 52px minmax(0, 1fr); }
+  #side { grid-template: 52px / minmax(0, 1fr) 120px; }
+  #title { display: none; }
+  #list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 480px) { #list { grid-template-columns: repeat(2, minmax(0, 1fr)); } #side { grid-template-columns: minmax(0, 1fr) 100px; } .choose b { font-size: 16px; } }
+
+/* the mockup's own controls, not part of the design */
+html, body { background: #0a0b0d; }
+body { display: flex; flex-direction: column; }
+#about { flex: none; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding: 8px 12px; background: #fff3d6; color: #2a2110; font-size: 14px; }
+#about button { padding: 6px 12px; min-height: 36px; background: #fff; color: #2a2110; border: 1px solid #b59a55; }
+#about button[aria-pressed="true"] { background: #2a2110; color: #fff; }
+#stage { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 10px; touch-action: auto; }
+#stage.fill { padding: 0; place-items: stretch; }
+#screen { background: var(--bg); border: 1px solid #39404c; overflow: hidden; }
+#stage.fill #screen { border: 0; width: 100% !important; height: 100% !important; }
+#app { height: 100%; }
+</style>
+</head>
+<body>
+<div id="about">
+  <b>Mockup.</b> Touch the effect's name, bottom left.
+  <span>While choosing:</span><button data-way="stay">settings stay</button><button data-way="whole">list only</button>
+  <span>Based on:</span><button data-based="yes">shown</button><button data-based="no">hidden</button>
+  <span>Size:</span><button data-size="961x433">tablet, wide</button><button data-size="601x820">tablet, tall</button><button data-size="360x690">phone</button><button data-size="fill">this screen</button>
+</div>
+<div id="stage"><div id="screen">
+<div id="app">
+  <header>
+    <button id="down" class="step" aria-label="Patch down" disabled>◀</button>
+    <div id="where"><p id="patch"></p><p id="state" role="status">Loading…</p></div>
+    <button id="up" class="step" aria-label="Patch up" disabled>▶</button>
+    <div id="volume"></div>
+    <button id="more" aria-label="Counts, log and connection"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </header>
+  <div id="play">
+    <main id="modules" aria-label="Modules"></main>
+    <section id="chooser" aria-label="Effects" hidden>
+      <div id="side">
+        <p id="title"></p>
+        <button id="own"><small>Back to the patch's own</small><b></b></button>
+        <button id="done" class="main">Close</button>
+      </div>
+      <div id="list"></div>
+    </section>
+    <section id="panel" aria-label="Settings">
+      <div id="who">
+        <button id="before" aria-label="Previous module that is on">‹</button>
+        <button id="name" aria-haspopup="true"><b id="which"></b><small id="effect"></small></button>
+        <button id="after" aria-label="Next module that is on">›</button>
+      </div>
+      <div id="settings"></div>
+      <p id="none">Turn a module on to change its settings.</p>
+    </section>
+  </div>
+</div>
+<template id="blocked-sign"><svg class="sign" viewBox="0 0 40 40" role="img"><circle cx="20" cy="20" r="17"/><path d="M8 8 32 32M32 8 8 32"/></svg></template>
+</div></div>
+<script>
+// ---- the real screen's code, as it was
+const MODULES = [{"name":"NR","bit":0},{"name":"PRE","bit":1},{"name":"DST","bit":2},{"name":"N->S","bit":9},{"name":"AMP","bit":3},{"name":"CAB","bit":4},{"name":"EQ","bit":5},{"name":"MOD","bit":6},{"name":"DLY","bit":7},{"name":"RVB","bit":8}];
+const nameOf = (bit) => MODULES.find((m) => m.bit === bit)?.name;
+const blockerOf = (bit) => ["AMP", "CAB"].includes(nameOf(bit)) ? MODULES.find((m) => m.name === "N->S").bit : null;
+// Made by tools/make-effect-list.js from the Patch Manager's effect map. Don't edit by hand.
+// code: [name, ...settings], a setting being [place, name, min, max, step, choices, place of the switch that syncs it]
+const EFFECT_LIST = {
+  0x00000000: ["COMP",[0,"Sustain",0,100,1],[1,"VOL",0,100,1]],
+  0x00000001: ["COMP4",[0,"Sustain",0,100,1],[1,"Attack",0,100,1],[2,"VOL",0,100,1],[3,"Clip",0,100,1]],
+  0x0000000B: ["B-Boost",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Treble",0,100,1]],
+  0x00000014: ["Micro Boost",[0,"Gain",0,100,1]],
+  0x0000001A: ["Boost",[0,"Gain",0,100,1],[1,"+3dB",0,1,1,["Off","On"]],[2,"Bright",0,1,1,["Off","On"]]],
+  0x0000001B: ["Gate",[0,"THRE",0,100,1]],
+  0x01000001: ["AC Sim",[0,"Body",0,100,1],[1,"Top",0,100,1],[2,"Volume",0,100,1],[3,"Mode",0,3,1,["Standard","Jumbo","Enhanced","Piezo"]]],
+  0x0100000F: ["Toucher",[0,"Sense",0,100,1],[1,"Range",0,100,1],[2,"Q",0,100,1],[3,"Mix",0,100,1],[4,"Mode",0,1,1,["Guitar","Bass"]]],
+  0x01000015: ["Crier",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,6],[2,"VOL",0,100,1],[3,"Low",0,100,1],[4,"Q",0,100,1],[5,"High",0,100,1],[6,"Sync",0,1,1,["Off","On"]]],
+  0x01000021: ["OCTA",[0,"Low",0,100,1],[1,"High",0,100,1],[2,"Dry",0,100,1]],
+  0x01000023: ["Pitch",[0,"High",0,24,1],[1,"Low",-24,0,1],[2,"Dry",0,100,1],[3,"H-VOL",0,100,1],[4,"L-VOL",0,100,1]],
+  0x01000029: ["Detune",[0,"Detune",-50,50,1],[1,"Wet",0,100,1],[2,"Dry",0,100,1]],
+  0x01000035: ["Guitar EQ 1",[0,"125Hz",-50,50,1],[1,"400Hz",-50,50,1],[2,"800Hz",-50,50,1],[3,"1.6kHz",-50,50,1],[4,"4kHz",-50,50,1],[5,"VOL",0,100,1]],
+  0x01000036: ["Guitar EQ 2",[0,"100Hz",-50,50,1],[1,"500Hz",-50,50,1],[2,"1kHz",-50,50,1],[3,"3kHz",-50,50,1],[4,"6kHz",-50,50,1],[5,"VOL",0,100,1]],
+  0x01000039: ["Bass EQ 1",[0,"33Hz",-50,50,1],[1,"150Hz",-50,50,1],[2,"600Hz",-50,50,1],[3,"2kHz",-50,50,1],[4,"8kHz",-50,50,1],[5,"VOL",0,100,1]],
+  0x0100003A: ["Bass EQ 2",[0,"50Hz",-50,50,1],[1,"120Hz",-50,50,1],[2,"400Hz",-50,50,1],[3,"800Hz",-50,50,1],[4,"4.5kHz",-50,50,1],[5,"VOL",0,100,1]],
+  0x0100003C: ["Mess EQ",[0,"80Hz",-50,50,1],[1,"240Hz",-50,50,1],[2,"750Hz",-50,50,1],[3,"2.2kHz",-50,50,1],[4,"6.6kHz",-50,50,1]],
+  0x03000000: ["Green OD",[0,"Gain",0,100,1],[1,"Tone",0,100,1],[2,"VOL",0,100,1]],
+  0x03000002: ["Yellow OD",[0,"Gain",0,100,1],[1,"VOL",0,100,1]],
+  0x03000006: ["Super OD",[0,"Gain",0,100,1],[1,"Tone",0,100,1],[2,"VOL",0,100,1]],
+  0x03000022: ["Sora Fuzz",[0,"Fuzz",0,100,1],[1,"VOL",0,100,1]],
+  0x03000024: ["Red Haze",[0,"Fuzz",0,100,1],[1,"VOL",0,100,1]],
+  0x03000029: ["Plustortion",[0,"Gain",0,100,1],[1,"VOL",0,100,1]],
+  0x0300002A: ["SM Dist",[0,"Gain",0,100,1],[1,"Tone",0,100,1],[2,"VOL",0,100,1]],
+  0x0300002B: ["Darktale",[0,"Gain",0,100,1],[1,"Filter",0,100,1],[2,"VOL",0,100,1]],
+  0x03000030: ["La Charger",[0,"Gain",0,100,1],[1,"Tone",0,100,1],[2,"VOL",0,100,1]],
+  0x03000040: ["Bass OD",[0,"Gain",0,100,1],[1,"Blend",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Treble",0,100,1]],
+  0x04000000: ["A-Chorus",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,3],[2,"Tone",0,100,1],[3,"Sync",0,1,1,["Off","On"]]],
+  0x04000008: ["B-Chorus",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,3],[2,"VOL",0,100,1],[3,"Sync",0,1,1,["Off","On"]]],
+  0x04000011: ["Jet",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,4],[2,"P.Delay",0,100,1],[3,"F.Back",0,100,1],[4,"Sync",0,1,1,["Off","On"]]],
+  0x04000013: ["N-Jet",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,4],[2,"P.Delay",0,100,1],[3,"F.Back",0,100,1],[4,"Sync",0,1,1,["Off","On"]]],
+  0x04000015: ["V-Roto",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,2],[2,"Sync",0,1,1,["Off","On"]]],
+  0x04000017: ["Vibrato",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,3],[2,"VOL",0,100,1],[3,"Sync",0,1,1,["Off","On"]]],
+  0x04000019: ["O-Phase",[0,"Rate",0.1,10,0.1,null,1],[1,"Sync",0,1,1,["Off","On"]]],
+  0x0400001F: ["M-Vibe",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,2],[2,"Sync",0,1,1,["Off","On"]]],
+  0x04000021: ["O-Trem",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,2],[2,"Sync",0,1,1,["Off","On"]]],
+  0x04000026: ["Sine Trem",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,3],[2,"VOL",0,100,1],[3,"Sync",0,1,1,["Off","On"]]],
+  0x04000028: ["Bias Trem",[0,"Depth",0,100,1],[1,"Rate",0.1,10,0.1,null,3],[2,"VOL",0,100,1],[3,"Sync",0,1,1,["Off","On"]],[4,"Bias",0,100,1]],
+  0x05000008: ["C-Wah",[0,"Range",0,100,1],[1,"Q",0,100,1],[2,"Volume",0,100,1],[3,"Position",0,100,1]],
+  0x07000001: ["Tweedy",[0,"Gain",0,100,1],[1,"Tone",0,100,1],[2,"VOL",0,100,1]],
+  0x07000003: ["Bellman 59N",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000004: ["Dark Twin",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1],[5,"Bright",0,1,1,["Off","On"]]],
+  0x07000011: ["Foxy 30N",[0,"Gain",0,100,1],[1,"Tone Cut",0,100,1],[2,"VOL",0,100,1],[3,"Bright",0,1,1,["Off","On"]]],
+  0x07000014: ["J-120 CL",[0,"VOL",0,100,1],[1,"Bass",0,100,1],[2,"Middle",0,100,1],[3,"Treble",0,100,1],[4,"Bright",0,1,1,["Off","On"]]],
+  0x07000015: ["Match CL",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000019: ["L-Star CL",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000024: ["Bellman 59B",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000027: ["Foxy 30TB",[0,"Gain",0,100,1],[1,"Tone Cut",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Treble",0,100,1],[5,"Char",0,1,1,["Cool","Hot"]]],
+  0x07000028: ["SUPDual OD",[0,"Gain 1",0,100,1],[1,"Tone 1",0,100,1],[2,"Gain 2",0,100,1],[3,"Tone 2",0,100,1],[4,"VOL",0,100,1]],
+  0x0700002A: ["UK 45",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x0700002F: ["UK 50JP",[0,"Gain 1",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1],[6,"Gain 2",0,100,1]],
+  0x07000035: ["UK 800",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000047: ["Solo100 OD",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000049: ["Z38 OD",[0,"Gain",0,100,1],[1,"Tone Cut",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x0700004B: ["Bad-KT OD",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Edge",0,100,1],[5,"Treble",0,100,1]],
+  0x07000053: ["Juice R100",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x07000059: ["Solo100 LD",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x0700005A: ["EV 51",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1],[6,"PRES",0,100,1]],
+  0x0700005D: ["Flagman+",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x0700005F: ["Eagle 120",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000063: ["Power LD",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000065: ["Dizz VH",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000068: ["Mess DualV",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000069: ["Mess DualM",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x0700006A: ["Dizz VH+",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x0700006D: ["Bog RedV",[0,"Gain",0,100,1],[1,"PRES",0,100,1],[2,"VOL",0,100,1],[3,"Bass",0,100,1],[4,"Middle",0,100,1],[5,"Treble",0,100,1]],
+  0x07000073: ["Classic Bass",[0,"Gain",0,100,1],[1,"Bass",0,100,1],[2,"Middle",0,100,1],[3,"MidFreq",0,4,1,["220Hz","450Hz","800Hz","1.6kHz","3kHz"]],[4,"Treble",0,100,1],[5,"VOL",0,100,1]],
+  0x07000075: ["Foxy Bass",[0,"VOL",0,100,1],[1,"Bass",0,100,1],[2,"Treble",0,100,1]],
+  0x07000077: ["Mess Bass",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0800007A: ["AC Pre1",[0,"Volume",0,100,1],[1,"Tone",0,100,1],[2,"Balance",0,100,1],[3,"EQ Freq",0,100,1],[4,"EQ Q",0,100,1],[5,"EQ Gain",0,100,1]],
+  0x0800007B: ["AC Pre2",[0,"Volume",0,100,1],[1,"Tone",0,100,1],[2,"Balance",0,100,1],[3,"EQ Freq",0,100,1],[4,"EQ Q",0,100,1],[5,"EQ Gain",0,100,1]],
+  0x0A000001: ["TWD CP 1x8",[0,"VOL",0,100,1]],
+  0x0A000004: ["Dark VIT 1x12",[0,"VOL",0,100,1]],
+  0x0A000008: ["Foxy 1x12",[0,"VOL",0,100,1]],
+  0x0A000009: ["L-Star 1x12",[0,"VOL",0,100,1]],
+  0x0A00000F: ["Foxy 2x12",[0,"VOL",0,100,1]],
+  0x0A000011: ["J-120 2x12",[0,"VOL",0,100,1]],
+  0x0A000012: ["Dark Twin 2x12",[0,"VOL",0,100,1]],
+  0x0A000013: ["UK GRN 2x12",[0,"VOL",0,100,1]],
+  0x0A000016: ["Bellman 2x12",[0,"VOL",0,100,1]],
+  0x0A000019: ["SUP Star 2x12",[0,"VOL",0,100,1]],
+  0x0A00001B: ["Dark CS 2x12",[0,"VOL",0,100,1]],
+  0x0A000020: ["EV 4x12",[0,"VOL",0,100,1]],
+  0x0A000022: ["UK GRN 4x12",[0,"VOL",0,100,1]],
+  0x0A000024: ["Mess 4x12",[0,"VOL",0,100,1]],
+  0x0A000025: ["Bog 4x12",[0,"VOL",0,100,1]],
+  0x0A000026: ["Eagle 4x12",[0,"VOL",0,100,1]],
+  0x0A000028: ["Solo 4x12",[0,"VOL",0,100,1]],
+  0x0A000029: ["Juice 4x12",[0,"VOL",0,100,1]],
+  0x0A00002E: ["Dizz 4x12",[0,"VOL",0,100,1]],
+  0x0A000038: ["AMPG 4x10",[0,"VOL",0,100,1]],
+  0x0A00003C: ["AC",[1,"Volume",0,100,1]],
+  0x0A100000: ["User IR 1",[0,"VOL",0,100,1]],
+  0x0A100001: ["User IR 2",[0,"VOL",0,100,1]],
+  0x0A100002: ["User IR 3",[0,"VOL",0,100,1]],
+  0x0A100003: ["User IR 4",[0,"VOL",0,100,1]],
+  0x0A100004: ["User IR 5",[0,"VOL",0,100,1]],
+  0x0A100005: ["User IR 6",[0,"VOL",0,100,1]],
+  0x0A100006: ["User IR 7",[0,"VOL",0,100,1]],
+  0x0A100007: ["User IR 8",[0,"VOL",0,100,1]],
+  0x0A100008: ["User IR 9",[0,"VOL",0,100,1]],
+  0x0A100009: ["User IR 10",[0,"VOL",0,100,1]],
+  0x0A10000A: ["User IR 11",[0,"VOL",0,100,1]],
+  0x0A10000B: ["User IR 12",[0,"VOL",0,100,1]],
+  0x0A10000C: ["User IR 13",[0,"VOL",0,100,1]],
+  0x0A10000D: ["User IR 14",[0,"VOL",0,100,1]],
+  0x0A10000E: ["User IR 15",[0,"VOL",0,100,1]],
+  0x0A10000F: ["User IR 16",[0,"VOL",0,100,1]],
+  0x0A100010: ["User IR 17",[0,"VOL",0,100,1]],
+  0x0A100011: ["User IR 18",[0,"VOL",0,100,1]],
+  0x0A100012: ["User IR 19",[0,"VOL",0,100,1]],
+  0x0A100013: ["User IR 20",[0,"VOL",0,100,1]],
+  0x0B000000: ["Pure",[0,"Mix",0,100,1],[1,"Time",20,1000,1,null,3],[2,"F.Back",0,100,1],[3,"Sync",0,1,1,["Off","On"]],[4,"Trail",0,1,1,["Off","On"]]],
+  0x0B000001: ["Analog",[0,"Mix",0,100,1],[1,"Time",20,4000,1,null,3],[2,"Feedback",0,100,1],[3,"Sync",0,1,1,["Off","On"]],[4,"Trail",0,1,1,["Off","On"]]],
+  0x0B000002: ["Tape",[0,"Mix",0,100,1],[1,"Time",20,1000,1,null,3],[2,"F.Back",0,100,1],[3,"Sync",0,1,1,["Off","On"]],[4,"Trail",0,1,1,["Off","On"]]],
+  0x0B000004: ["Ping Pong",[0,"Mix",0,100,1],[1,"Time",20,500,1,null,3],[2,"F.Back",0,100,1],[3,"Sync",0,1,1,["Off","On"]],[4,"Trail",0,1,1,["Off","On"]]],
+  0x0B000005: ["Slapback",[0,"Mix",0,100,1],[1,"Time",20,300,1],[2,"F.Back",0,100,1],[4,"Trail",0,1,1,["Off","On"]]],
+  0x0B000006: ["Sweep Echo",[0,"Mix",0,100,1],[1,"Time",20,1000,1,null,6],[2,"F.Back",0,100,1],[3,"S-Depth",0,100,1],[4,"S-Rate",0,100,1,null,5],[5,"S-Sync",0,1,1,["Off","On"]],[6,"D-Sync",0,1,1,["Off","On"]],[7,"Trail",0,1,1,["Off","On"]]],
+  0x0B000009: ["Ring Echo",[0,"Mix",0,100,1],[1,"Time",20,1000,1,null,6],[2,"F.Back",0,100,1],[3,"R-Mix",0,100,1],[4,"Freq",0,100,1],[5,"Tone",0,100,1],[6,"Sync",0,1,1,["Off","On"]],[7,"Trail",0,1,1,["Off","On"]]],
+  0x0B00000B: ["Tube",[0,"Mix",0,100,1],[1,"Time",20,1000,1,null,3],[2,"F.Back",0,100,1],[3,"Sync",0,1,1,["Off","On"]],[4,"Trail",0,1,1,["Off","On"]]],
+  0x0B00000D: ["Sweet Echo",[0,"Mix",0,100,1],[1,"Time",20,1000,1,null,3],[2,"F.Back",0,100,1],[3,"Sync",0,1,1,["Off","On"]],[4,"Trail",0,1,1,["Off","On"]]],
+  0x0B000013: ["Rev Echo",[0,"Mix",0,100,1],[1,"Time",20,780,1,null,3],[2,"F.Back",0,100,1],[3,"Sync",0,1,1,["Off","On"]],[4,"Trail",0,1,1,["Off","On"]]],
+  0x0C000000: ["Room",[0,"Mix",0,100,1],[2,"Decay",0,100,1],[3,"Trail",0,1,1,["Off","On"]]],
+  0x0C000001: ["Hall",[0,"Mix",0,100,1],[2,"Decay",0,100,1],[3,"Trail",0,1,1,["Off","On"]]],
+  0x0C000002: ["Church",[0,"Mix",0,100,1],[2,"Decay",0,100,1],[3,"Trail",0,1,1,["Off","On"]]],
+  0x0C000004: ["Spring",[0,"Mix",0,100,1],[1,"Decay",0,100,1],[3,"Trail",0,1,1,["Off","On"]]],
+  0x0C000006: ["N-Star",[0,"Mix",0,100,1],[1,"Decay",0,100,1],[2,"Trail",0,1,1,["Off","On"]]],
+  0x0C000007: ["Deepsea",[0,"Mix",0,100,1],[1,"Decay",0,100,1],[2,"Trail",0,1,1,["Off","On"]]],
+  0x0C00000B: ["Air",[0,"Mix",0,100,1],[2,"Decay",0,100,1],[4,"Damp",0,100,1],[6,"Trail",0,1,1,["Off","On"]]],
+  0x0C00000F: ["Plate",[0,"Mix",0,100,1],[2,"Decay",0,100,1],[4,"Damp",0,100,1],[6,"Trail",0,1,1,["Off","On"]]],
+  0x0C000010: ["Plate L",[0,"Mix",0,100,1],[2,"Decay",0,100,1],[6,"Trail",0,1,1,["Off","On"]]],
+  0x0C000015: ["Sweet Space",[0,"Mix",0,100,1],[2,"Decay",0,100,1],[4,"Damp",0,100,1],[5,"Mod",0,100,1],[6,"Trail",0,1,1,["Off","On"]]],
+  0x0F000000: ["SnapTone 1",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000001: ["SnapTone 2",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000002: ["SnapTone 3",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000003: ["SnapTone 4",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000004: ["SnapTone 5",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000005: ["SnapTone 6",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000006: ["SnapTone 7",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000007: ["SnapTone 8",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000008: ["SnapTone 9",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000009: ["SnapTone 10",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00000A: ["SnapTone 11",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00000B: ["SnapTone 12",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00000C: ["SnapTone 13",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00000D: ["SnapTone 14",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00000E: ["SnapTone 15",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00000F: ["SnapTone 16",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000010: ["SnapTone 17",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000011: ["SnapTone 18",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000012: ["SnapTone 19",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000013: ["SnapTone 20",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000014: ["SnapTone 21",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000015: ["SnapTone 22",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000016: ["SnapTone 23",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000017: ["SnapTone 24",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000018: ["SnapTone 25",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000019: ["SnapTone 26",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00001A: ["SnapTone 27",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00001B: ["SnapTone 28",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00001C: ["SnapTone 29",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00001D: ["SnapTone 30",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00001E: ["SnapTone 31",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00001F: ["SnapTone 32",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000020: ["SnapTone 33",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000021: ["SnapTone 34",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000022: ["SnapTone 35",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000023: ["SnapTone 36",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000024: ["SnapTone 37",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000025: ["SnapTone 38",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000026: ["SnapTone 39",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000027: ["SnapTone 40",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000028: ["SnapTone 41",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000029: ["SnapTone 42",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00002A: ["SnapTone 43",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00002B: ["SnapTone 44",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00002C: ["SnapTone 45",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00002D: ["SnapTone 46",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00002E: ["SnapTone 47",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00002F: ["SnapTone 48",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000030: ["SnapTone 49",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000031: ["SnapTone 50",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000032: ["SnapTone 51",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000033: ["SnapTone 52",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000034: ["SnapTone 53",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000035: ["SnapTone 54",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000036: ["SnapTone 55",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000037: ["SnapTone 56",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000038: ["SnapTone 57",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000039: ["SnapTone 58",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00003A: ["SnapTone 59",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00003B: ["SnapTone 60",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00003C: ["SnapTone 61",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00003D: ["SnapTone 62",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00003E: ["SnapTone 63",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00003F: ["SnapTone 64",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000040: ["SnapTone 65",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000041: ["SnapTone 66",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000042: ["SnapTone 67",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000043: ["SnapTone 68",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000044: ["SnapTone 69",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000045: ["SnapTone 70",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000046: ["SnapTone 71",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000047: ["SnapTone 72",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000048: ["SnapTone 73",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F000049: ["SnapTone 74",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00004A: ["SnapTone 75",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00004B: ["SnapTone 76",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00004C: ["SnapTone 77",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00004D: ["SnapTone 78",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00004E: ["SnapTone 79",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+  0x0F00004F: ["SnapTone 80",[0,"Gain",0,100,1],[1,"VOL",0,100,1],[2,"Bass",0,100,1],[3,"Middle",0,100,1],[4,"Treble",0,100,1]],
+};
+
+// What each effect is called and which settings it has.
+
+
+const SNAPTONES = 0x0f000000, SNAPTONE_COUNT = 80;
+const USER_IRS = 0x0a100000, IR_COUNT = 20;
+
+/** The effect's place in the pedal's own list of names, for a SnapTone or a user IR. */
+function placeOf(code) {
+  if (code >= SNAPTONES && code < SNAPTONES + SNAPTONE_COUNT) return { list: "snapTones", index: code - SNAPTONES };
+  if (code >= USER_IRS && code < USER_IRS + IR_COUNT) return { list: "irs", index: code - USER_IRS };
+  return null;
+}
+
+const made = new Map();
+
+/** @returns {{name: string, settings: {pos, name, min, max, step, choices, syncedBy, isSync}[]}} no settings for an effect we don't know */
+function effectOf(code) {
+  if (!made.has(code)) {
+    const [name, ...rows] = EFFECT_LIST[code] ?? ["Unknown effect"];
+    const syncs = rows.map((r) => r[6]).filter((p) => p !== undefined);
+    made.set(code, Object.freeze({
+      name,
+      settings: Object.freeze(rows.map(([pos, name, min, max, step, choices, syncedBy]) =>
+        Object.freeze({ pos, name, min, max, step, choices: choices ?? null, syncedBy: syncedBy ?? null, isSync: syncs.includes(pos) }))),
+    }));
+  }
+  return made.get(code);
+}
+
+/**
+ * Tempo sync is left to the pedal: with it on, a time or rate holds a note length instead, and
+ * what the pedal does with the number when sync is switched by a message isn't known.
+ */
+const isLocked = (setting, values) => setting.isSync || (setting.syncedBy !== null && values[setting.syncedBy] >= 0.5);
+
+/** The nearest value the setting can have. */
+function fit(setting, value) {
+  const steps = Math.round((value - setting.min) / setting.step);
+  const v = Math.min(setting.max, Math.max(setting.min, setting.min + steps * setting.step));
+  return setting.step < 1 ? Math.round(v * 10) / 10 : Math.round(v);
+}
+
+/** As the screen shows it. */
+function valueText(setting, value) {
+  if (setting.choices) return setting.choices[Math.round(value)] ?? "?";
+  return setting.step < 1 ? value.toFixed(1) : String(Math.round(value));
+}
+
+/** Acts on touching, not on letting go: that's a tenth of a second sooner. */
+function onTouch(button, act) {
+  button.addEventListener("pointerdown", (e) => { if (e.button === 0 && !button.disabled) act(); });
+  button.addEventListener("click", (e) => { if (e.detail === 0) act(); }); // from a keyboard
+  return button;
+}
+
+const el = (tag, props = {}, ...children) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+};
+
+// A slider that is one wide bar. It moves by how far the finger moves, from the number it
+// shows: just touching it changes nothing, so the sound never jumps.
+
+
+/** Where a finger `dx` pixels from where it came down puts the value. */
+const slideTo = (from, dx, width, min, max) => from + (dx / Math.max(1, width)) * (max - min);
+
+class Slider {
+  /** @param about {name, min, max, step, text(value), change(value), hold(held)} */
+  constructor(about) {
+    this.about = about;
+    this.fill = el("i");
+    this.number = el("span");
+    this.element = el("div", { className: "slider", tabIndex: 0 }, this.fill, el("span", { textContent: about.name }), this.number);
+    const set = (k, v) => this.element.setAttribute(k, v);
+    set("role", "slider");
+    set("aria-label", about.name);
+    set("aria-valuemin", about.min);
+    set("aria-valuemax", about.max);
+    this.from = null;
+    this.enable(true);
+    const e = this.element;
+    e.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0 || !this.enabled || this.from) return;
+      this.from = { id: ev.pointerId, x: ev.clientX, value: this.value };
+      try { e.setPointerCapture(ev.pointerId); } catch { /* a made-up event, in a test */ }
+      about.hold(true);
+    });
+    e.addEventListener("pointermove", (ev) => {
+      if (this.from?.id === ev.pointerId) about.change(slideTo(this.from.value, ev.clientX - this.from.x, e.clientWidth, about.min, about.max));
+    });
+    for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) e.addEventListener(end, (ev) => { if (this.from?.id === ev.pointerId) this.letGo(); });
+    e.addEventListener("keydown", (ev) => {
+      const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
+      if (!by) return;
+      ev.preventDefault();
+      this.step(by);
+    });
+  }
+
+  step(by) { if (this.enabled) this.about.change(this.value + by * this.about.step); }
+
+  /** Whatever the finger does next is no longer for this slider. */
+  letGo() {
+    if (!this.from) return;
+    this.from = null;
+    this.about.hold(false);
+  }
+
+  enable(enabled) {
+    if (this.enabled === enabled) return;
+    this.enabled = enabled;
+    this.element.setAttribute("aria-disabled", String(!enabled));
+    if (!enabled) this.letGo();
+  }
+
+  show(value) {
+    if (value === this.value) return;
+    this.value = value;
+    const { min, max, text } = this.about;
+    const place = (v) => (100 * (Math.min(max, Math.max(min, v)) - min)) / (max - min);
+    const zero = place(0); // -50 to 50 fills from the middle
+    this.fill.style.left = `${Math.min(zero, place(value))}%`;
+    this.fill.style.width = `${Math.abs(place(value) - zero)}%`;
+    this.fill.classList.toggle("down", value < 0);
+    this.number.textContent = text(value);
+    this.element.setAttribute("aria-valuenow", value);
+    this.element.setAttribute("aria-valuetext", text(value));
+  }
+}
+
+// Which module's settings are shown. The developer's rule (2026-12-29): the one turned on last,
+// here or on the pedal, as settings are changed while listening. Arrows reach the others that
+// are on. Never one that makes no sound, and nothing changes under a finger on the slider.
+
+const heard = (m) => m.on && !m.blocked;
+
+class Selection {
+  constructor() {
+    this.bit = null;
+    this.held = false; // a finger is on the slider
+    this._newPatch(null);
+  }
+
+  _newPatch(slot) {
+    this.slot = slot;
+    this.shown = []; //       modules shown in this patch, the latest last
+    this.focus = new Map(); // module -> the setting its slider was on
+    this.was = null;
+  }
+
+  /** @param {{bit: number, on: boolean, blocked: boolean}[] | null} modules in the screen's order; null while not known */
+  update(slot, modules) {
+    if (!modules) return;
+    const fresh = slot !== this.slot;
+    if (fresh) this._newPatch(slot);
+    this.modules = modules;
+    const turnedOn = this.was ? modules.filter((m) => heard(m) && !this.was.has(m.bit)) : [];
+    this.was = new Set(modules.filter((m) => m.on).map((m) => m.bit));
+    if (this.held && !fresh) return;
+    if (turnedOn.length) this._show(turnedOn.at(-1).bit);
+    else if (!this._isHeard(this.bit)) this.bit = this.shown.findLast((b) => this._isHeard(b)) ?? modules.find(heard)?.bit ?? null;
+  }
+
+  /** To the next module that is on, or the one before. */
+  move(by) {
+    const on = this.reachable();
+    if (on.length) this._show(on[(on.indexOf(this.bit) + by + on.length) % on.length]);
+  }
+
+  reachable() { return (this.modules ?? []).filter(heard).map((m) => m.bit); }
+
+  _isHeard(bit) { return this.modules.some((m) => m.bit === bit && heard(m)); }
+
+  _show(bit) {
+    this.shown = [...this.shown.filter((b) => b !== bit), bit];
+    this.bit = bit;
+  }
+}
+
+// The settings of one module: a tile with a number for each, and one big slider for the
+// tile in focus. A setting with a few choices changes at a touch, and leaves the slider alone.
+
+
+class Panel {
+  /** @param at the page's elements: {panel, which, effect, settings, before, after} */
+  constructor({ at, live, selection, hold, redraw }) {
+    Object.assign(this, { at, live, selection, hold, redraw });
+    this.key = "";
+    this.slider = null;
+    this.tiles = [];
+    onTouch(at.before, () => this._move(-1));
+    onTouch(at.after, () => this._move(1));
+  }
+
+  _move(by) {
+    this.slider?.letGo();
+    this.selection.move(by);
+    this.redraw();
+  }
+
+  draw() {
+    const { live, selection: { bit }, at } = this;
+    at.panel.classList.toggle("away", !live.ready);
+    this.slider?.enable(live.ready);
+    if (!live.ready) return; // what was there stays, greyed
+    at.panel.classList.toggle("empty", bit === null);
+    if (bit === null) {
+      this.slider?.letGo();
+      this.key = "";
+      return;
+    }
+    const { code, name, settings } = live.effect(bit);
+    const values = live.values(bit);
+    const locked = settings.map((s) => isLocked(s, values));
+    const key = [live.shownSlot, bit, code, ...locked].join();
+    if (key !== this.key) {
+      this.key = key;
+      this._build(bit, settings, locked);
+    }
+    at.which.textContent = nameOf(bit);
+    at.effect.textContent = name;
+    at.before.disabled = at.after.disabled = this.selection.reachable().length < 2;
+    for (const t of this.tiles) t.show(values);
+    if (this.focus) this.slider.show(values[this.focus.pos]);
+  }
+
+  _build(bit, settings, locked) {
+    this.slider?.letGo();
+    this.slider = this.focus = null;
+    this.big = el("div", { id: "big" });
+    this.tiles = settings.map((s, i) => {
+      const number = el("b");
+      const tile = el("button", { className: "tile" }, el("small", { textContent: s.name }), number);
+      const show = (values) => { number.textContent = valueText(s, values[s.pos]); };
+      if (locked[i]) {
+        tile.disabled = true;
+        tile.classList.add("locked");
+        tile.setAttribute("aria-label", `${s.name}: change it on the pedal`);
+        return { s, tile, show: s.isSync ? show : () => { number.textContent = "synced"; } };
+      }
+      if (s.choices) {
+        tile.classList.add("choice");
+        onTouch(tile, () => this.live.change(bit, s.pos, (Math.round(this.live.values(bit)[s.pos]) + 1) % s.choices.length));
+        return { s, tile, show: (values) => { show(values); tile.classList.toggle("set", values[s.pos] >= 0.5); } };
+      }
+      onTouch(tile, () => { this._take(bit, s); this.redraw(); });
+      return { s, tile, show, slides: true };
+    });
+    const sliding = this.tiles.filter((t) => t.slides);
+    const first = sliding.find((t) => t.s.pos === this.selection.focus.get(bit)) ?? sliding[0];
+    if (first) this._take(bit, first.s);
+    this.at.settings.replaceChildren(...this.tiles.map((t) => t.tile), this.big);
+  }
+
+  /** Gives the slider to a setting. It starts at the setting's present number. */
+  _take(bit, s) {
+    if (this.focus === s) return;
+    this.slider?.letGo();
+    this.focus = s;
+    this.selection.focus.set(bit, s.pos);
+    for (const t of this.tiles) t.tile.classList.toggle("focus", t.s === s);
+    this.slider = new Slider({ name: s.name, min: s.min, max: s.max, step: s.step, text: (v) => valueText(s, v), change: (v) => this.live.change(bit, s.pos, v), hold: (held) => this.hold("setting", held) });
+    const step = (sign, by) => onTouch(el("button", { textContent: sign, ariaLabel: `${s.name} ${by > 0 ? "up" : "down"} one step` }), () => this.slider.step(by));
+    this.big.replaceChildren(step("−", -1), this.slider.element, step("+", 1));
+  }
+}
+
+
+// ---- a pretend pedal: module -> [code, what it's based on, its default settings][]
+const CHOICES = {"PRE":[[0,"Ross Compressor",[20,50,0,0,0,0,0,0]],[1,"Keeley Compressor",[20,60,50,10,0,0,0,0]],[11,"Xotic BB Preamp",[20,50,50,50,0,0,0,0]],[20,"MXR M133 Micro Amp",[50,0,0,0,0,0,0,0]],[26,"Xotic EP Booster",[20,1,1,0,0,0,0,0]],[16777217,"Boss AC-2",[50,50,50,2,0,0,0,0]],[16777231,"Toucher (Ampero)",[50,50,50,50,0,0,0,0]],[16777237,"Crier (Ampero)",[50,0.5,50,25,70,60,0,0]],[16777249,"Ampero",[50,50,50,0,0,0,0,0]],[16777251,"Ampero",[12,-12,50,50,50,0,0,0]],[16777257,"",[-25,50,50,0,0,0,0,0]],[83886088,"Dunlop Cry Baby",[50,50,50,50,0,0,0,0]]],"NR":[[27,"ISP Decimator",[50,0,0,0,0,0,0,0]]],"EQ":[[16777269,"",[0,0,0,0,0,50,0,0]],[16777270,"",[0,0,0,0,0,50,0,0]],[16777273,"",[0,0,0,0,0,50,0,0]],[16777274,"",[0,0,0,0,0,50,0,0]],[16777276,"Mesa Boogie 5-band EQ",[0,0,0,0,0,0,0,0]]],"DST":[[50331648,"Ibanez TS808",[40,70,50,0,0,0,0,0]],[50331650,"Boss OD-1",[40,50,0,0,0,0,0,0]],[50331654,"Boss SD-1 (MIJ)",[50,50,50,0,0,0,0,0]],[50331682,"Sola Sound Tone Bender Mk II",[50,50,0,0,0,0,0,0]],[50331684,"Dallas-Arbiter Fuzz Face (Germanium)",[50,50,0,0,0,0,0,0]],[50331689,"MXR M104 Distortion+",[50,50,0,0,0,0,0,0]],[50331690,"Boss DS-1 (MIJ)",[50,50,50,0,0,0,0,0]],[50331691,"ProCo The Rat (LM308 Ver. )",[50,50,50,0,0,0,0,0]],[50331696,"MI Audio Crunch Box",[50,50,50,0,0,0,0,0]],[50331712,"Boss ODB-3",[50,50,50,50,50,0,0,0]]],"MOD":[[67108864,"Arion SCH-1",[50,0.5,50,0,0,0,0,0]],[67108872,"Boss CE-2B",[50,0.5,50,0,0,0,0,0]],[67108881,"",[50,0.5,50,50,0,0,0,0]],[67108883,"",[50,0.5,50,50,0,0,0,0]],[67108885,"Boss VB-2",[50,0.5,0,0,0,0,0,0]],[67108887,"",[50,0.5,50,0,0,0,0,0]],[67108889,"MXR Phase 90",[0.5,0,0,0,0,0,0,0]],[67108895,"Voodoo Lab Micro Vibe",[50,0.5,0,0,0,0,0,0]],[67108897,"Demeter Tremulator",[50,0.5,0,0,0,0,0,0]],[67108902,"GP-100",[50,0.5,50,0,0,0,0,0]],[67108904,"GP-100",[50,0.5,50,0,50,0,0,0]]],"AMP":[[117440513,"Fender Tweed Deluxe 5E3",[30,50,50,0,0,0,0,0]],[117440515,"Fender 5F6-A Tweed bassman Norm input",[30,50,50,50,50,50,0,0]],[117440516,"Fender '65 Blackface Twin Reverb",[35,50,50,40,60,1,0,0]],[117440529,"VOX AC30",[30,50,50,0,0,0,0,0]],[117440532,"Roland JC120",[50,50,50,50,0,0,0,0]],[117440533,"Matchless Chieftain",[25,65,50,45,50,65,0,0]],[117440537,"Mesa/Boogie Lone Star CH1",[25,65,50,45,50,65,0,0]],[117440548,"Fender 5F6-A Tweed bassman Bright input",[35,50,50,50,50,50,0,0]],[117440551,"VOX AC30",[30,50,50,50,50,0,0,0]],[117440552,"Supro Dual-Tone 1624T (1+2)",[30,50,50,50,50,0,0,0]],[117440554,"Marshall JTM45 Norm",[25,65,50,45,50,65,0,0]],[117440559,"Marshall JMP50 Jump",[40,50,50,50,50,50,50,0]],[117440565,"Marshall JCM800",[50,50,50,50,50,50,0,0]],[117440583,"Soldano SLO100",[50,50,50,50,50,50,0,0]],[117440585,"Dr. Z Maz 38 (hi input)",[50,50,50,50,50,50,0,0]],[117440587,"Badcat Hot Cat",[50,50,50,50,50,50,0,0]],[117440595,"Orange Rockerverb 100",[50,50,50,50,50,0,0,0]],[117440601,"Soldano SLO100 OD ch",[50,50,50,50,50,50,0,0]],[117440602,"Peavey 5150",[50,50,50,50,50,0,50,0]],[117440605,"Friedman BE100 (HBE ch)",[50,50,50,50,50,50,0,0]],[117440607,"ENGL Savage 120 CH4",[50,50,50,50,50,50,0,0]],[117440611,"ENGL Powerball CH4",[50,50,50,50,50,50,0,0]],[117440613,"Diezel VH4 CH3 (blue panel)",[50,50,50,50,50,50,0,0]],[117440616,"Mesa/Boogie Dual Rectifier (CH3, vintage)",[50,50,50,50,50,50,0,0]],[117440617,"Mesa/Boogie Dual Rectifier (CH3, modern)",[50,50,50,50,50,50,0,0]],[117440618,"Diezel VH4 CH4 (blue panel)",[50,50,50,50,50,50,0,0]],[117440621,"Bogner XTC red CH (vintage)",[50,50,50,50,50,50,0,0]],[117440627,"Ampeg SVT",[50,50,50,1,50,50,0,0]],[117440629,"VOX AC100",[50,50,50,0,0,0,0,0]],[117440631,"Mesa/Boogie Bass 400+",[50,50,50,50,50,0,0,0]],[134217850,"AER Colourizer (EQ f1)",[50,50,50,50,50,50,0,0]],[134217851,"AER Colourizer (EQ f2)",[50,50,50,50,50,50,0,0]]],"CAB":[[167772161,"",[50,0,0,0,0,0,0,0]],[167772164,"",[50,0,0,0,0,0,0,0]],[167772168,"",[50,0,0,0,0,0,0,0]],[167772169,"",[50,0,0,0,0,0,0,0]],[167772175,"",[50,0,0,0,0,0,0,0]],[167772177,"",[50,0,0,0,0,0,0,0]],[167772178,"",[50,0,0,0,0,0,0,0]],[167772179,"",[50,0,0,0,0,0,0,0]],[167772182,"",[50,0,0,0,0,0,0,0]],[167772185,"",[50,0,0,0,0,0,0,0]],[167772187,"",[50,0,0,0,0,0,0,0]],[167772192,"",[50,0,0,0,0,0,0,0]],[167772194,"",[50,0,0,0,0,0,0,0]],[167772196,"",[50,0,0,0,0,0,0,0]],[167772197,"",[50,0,0,0,0,0,0,0]],[167772198,"",[50,0,0,0,0,0,0,0]],[167772200,"",[50,0,0,0,0,0,0,0]],[167772201,"",[50,0,0,0,0,0,0,0]],[167772206,"",[50,0,0,0,0,0,0,0]],[167772216,"",[50,0,0,0,0,0,0,0]],[167772220,"",[0,50,0,0,0,0,0,0]],[168820736,"",[50,0,0,0,0,0,0,0]],[168820737,"",[50,0,0,0,0,0,0,0]],[168820738,"",[50,0,0,0,0,0,0,0]],[168820739,"",[50,0,0,0,0,0,0,0]],[168820740,"",[50,0,0,0,0,0,0,0]],[168820741,"",[50,0,0,0,0,0,0,0]],[168820742,"",[50,0,0,0,0,0,0,0]],[168820743,"",[50,0,0,0,0,0,0,0]],[168820744,"",[50,0,0,0,0,0,0,0]],[168820745,"",[50,0,0,0,0,0,0,0]],[168820746,"",[50,0,0,0,0,0,0,0]],[168820747,"",[50,0,0,0,0,0,0,0]],[168820748,"",[50,0,0,0,0,0,0,0]],[168820749,"",[50,0,0,0,0,0,0,0]],[168820750,"",[50,0,0,0,0,0,0,0]],[168820751,"",[50,0,0,0,0,0,0,0]],[168820752,"",[50,0,0,0,0,0,0,0]],[168820753,"",[50,0,0,0,0,0,0,0]],[168820754,"",[50,0,0,0,0,0,0,0]],[168820755,"",[50,0,0,0,0,0,0,0]]],"DLY":[[184549376,"",[20,500,30,0,0,0,0,0]],[184549377,"",[20,500,50,0,0,0,0,0]],[184549378,"",[20,500,30,0,0,0,0,0]],[184549380,"",[20,500,30,0,0,0,0,0]],[184549381,"",[20,150,30,0,0,0,0,0]],[184549382,"",[20,500,30,50,50,0,0,0]],[184549385,"",[20,500,30,50,50,50,0,0]],[184549387,"",[20,500,30,0,0,0,0,0]],[184549389,"Boss DM-2",[20,500,30,0,0,0,0,0]],[184549395,"",[20,500,30,0,0,0,0,0]]],"RVB":[[201326592,"",[30,0,50,0,0,0,0,0]],[201326593,"",[30,0,50,0,0,0,0,0]],[201326594,"",[30,0,50,0,0,0,0,0]],[201326596,"",[30,50,0,0,0,0,0,0]],[201326598,"",[30,50,0,0,0,0,0,0]],[201326599,"",[30,50,0,0,0,0,0,0]],[201326603,"",[30,0,50,0,0,0,0,0]],[201326607,"",[30,0,50,0,50,0,0,0]],[201326608,"",[30,0,50,0,0,0,0,0]],[201326613,"",[30,0,50,0,0,50,0,0]]],"N->S":[[251658240,"",[50,50,50,50,50,0,0,0]],[251658241,"",[50,50,50,50,50,0,0,0]],[251658242,"",[50,50,50,50,50,0,0,0]],[251658243,"",[50,50,50,50,50,0,0,0]],[251658244,"",[50,50,50,50,50,0,0,0]],[251658245,"",[50,50,50,50,50,0,0,0]],[251658246,"",[50,50,50,50,50,0,0,0]],[251658247,"",[50,50,50,50,50,0,0,0]],[251658248,"",[50,50,50,50,50,0,0,0]],[251658249,"",[50,50,50,50,50,0,0,0]],[251658250,"",[50,50,50,50,50,0,0,0]],[251658251,"",[50,50,50,50,50,0,0,0]],[251658252,"",[50,50,50,50,50,0,0,0]],[251658253,"",[50,50,50,50,50,0,0,0]],[251658254,"",[50,50,50,50,50,0,0,0]],[251658255,"",[50,50,50,50,50,0,0,0]],[251658256,"",[50,50,50,50,50,0,0,0]],[251658257,"",[50,50,50,50,50,0,0,0]],[251658258,"",[50,50,50,50,50,0,0,0]],[251658259,"",[50,50,50,50,50,0,0,0]],[251658260,"",[50,50,50,50,50,0,0,0]],[251658261,"",[50,50,50,50,50,0,0,0]],[251658262,"",[50,50,50,50,50,0,0,0]],[251658263,"",[50,50,50,50,50,0,0,0]],[251658264,"",[50,50,50,50,50,0,0,0]],[251658265,"",[50,50,50,50,50,0,0,0]],[251658266,"",[50,50,50,50,50,0,0,0]],[251658267,"",[50,50,50,50,50,0,0,0]],[251658268,"",[50,50,50,50,50,0,0,0]],[251658269,"",[50,50,50,50,50,0,0,0]],[251658270,"",[50,50,50,50,50,0,0,0]],[251658271,"",[50,50,50,50,50,0,0,0]],[251658272,"",[50,50,50,50,50,0,0,0]],[251658273,"",[50,50,50,50,50,0,0,0]],[251658274,"",[50,50,50,50,50,0,0,0]],[251658275,"",[50,50,50,50,50,0,0,0]],[251658276,"",[50,50,50,50,50,0,0,0]],[251658277,"",[50,50,50,50,50,0,0,0]],[251658278,"",[50,50,50,50,50,0,0,0]],[251658279,"",[50,50,50,50,50,0,0,0]],[251658280,"",[50,50,50,50,50,0,0,0]],[251658281,"",[50,50,50,50,50,0,0,0]],[251658282,"",[50,50,50,50,50,0,0,0]],[251658283,"",[50,50,50,50,50,0,0,0]],[251658284,"",[50,50,50,50,50,0,0,0]],[251658285,"",[50,50,50,50,50,0,0,0]],[251658286,"",[50,50,50,50,50,0,0,0]],[251658287,"",[50,50,50,50,50,0,0,0]],[251658288,"",[50,50,50,50,50,0,0,0]],[251658289,"",[50,50,50,50,50,0,0,0]],[251658290,"",[50,50,50,50,50,0,0,0]],[251658291,"",[50,50,50,50,50,0,0,0]],[251658292,"",[50,50,50,50,50,0,0,0]],[251658293,"",[50,50,50,50,50,0,0,0]],[251658294,"",[50,50,50,50,50,0,0,0]],[251658295,"",[50,50,50,50,50,0,0,0]],[251658296,"",[50,50,50,50,50,0,0,0]],[251658297,"",[50,50,50,50,50,0,0,0]],[251658298,"",[50,50,50,50,50,0,0,0]],[251658299,"",[50,50,50,50,50,0,0,0]],[251658300,"",[50,50,50,50,50,0,0,0]],[251658301,"",[50,50,50,50,50,0,0,0]],[251658302,"",[50,50,50,50,50,0,0,0]],[251658303,"",[50,50,50,50,50,0,0,0]],[251658304,"",[50,50,50,50,50,0,0,0]],[251658305,"",[50,50,50,50,50,0,0,0]],[251658306,"",[50,50,50,50,50,0,0,0]],[251658307,"",[50,50,50,50,50,0,0,0]],[251658308,"",[50,50,50,50,50,0,0,0]],[251658309,"",[50,50,50,50,50,0,0,0]],[251658310,"",[50,50,50,50,50,0,0,0]],[251658311,"",[50,50,50,50,50,0,0,0]],[251658312,"",[50,50,50,50,50,0,0,0]],[251658313,"",[50,50,50,50,50,0,0,0]],[251658314,"",[50,50,50,50,50,0,0,0]],[251658315,"",[50,50,50,50,50,0,0,0]],[251658316,"",[50,50,50,50,50,0,0,0]],[251658317,"",[50,50,50,50,50,0,0,0]],[251658318,"",[50,50,50,50,50,0,0,0]],[251658319,"",[50,50,50,50,50,0,0,0]]]};
+const OWN_TONES = ["Clean Combo", "Crunch 1970", "Lead Stack", "Edge of Breakup", "Bass DI", "Jazz Box"];
+const OWN_IRS = ["Studio 2x12 Mix", "Old 4x12 Ribbon", "Acoustic Body"];
+const own = (code) => { const p = placeOf(code); return p && (p.list === "irs" || p.index >= 50); };
+/** null: an empty place. */
+function titleOf(code) {
+  const p = placeOf(code);
+  if (!p) return effectOf(code).name;
+  if (p.list === "irs") return OWN_IRS[p.index] ?? null;
+  return p.index < 50 ? "SnapTone " + (p.index + 1) : OWN_TONES[p.index - 50] ?? null;
+}
+const bitOf = (name) => MODULES.find((m) => m.name === name).bit;
+const codeOf = (name, title) => CHOICES[name].find(([c]) => titleOf(c) === title)[0];
+const defaults = (bit, code) => [...CHOICES[nameOf(bit)].find(([c]) => c === code)[2]];
+function patch(name, on, effects) {
+  const p = { name, volume: 50, on: new Set(on), codes: {}, values: {}, own: {} };
+  for (const m of MODULES) { p.codes[m.bit] = effects[m.name] ? codeOf(m.name, effects[m.name]) : CHOICES[m.name][0][0]; p.values[m.bit] = defaults(m.bit, p.codes[m.bit]); }
+  return p;
+}
+const START = [
+  () => patch("Clean Twin", ["NR", "PRE", "AMP", "CAB", "RVB"], { PRE: "COMP4", DST: "Darktale", AMP: "Dark Twin", CAB: "Dark Twin 2x12", MOD: "A-Chorus", DLY: "Pure", RVB: "Hall" }),
+  () => patch("Snap Lead", ["NR", "DST", "N->S", "DLY", "RVB"], { PRE: "Boost", DST: "Green OD", "N->S": "Lead Stack", AMP: "UK 800", CAB: "Studio 2x12 Mix", MOD: "Jet", DLY: "Tape", RVB: "Plate" }),
+];
+const live = {
+  ready: true, shownSlot: 0, p: START[0](),
+  module(bit) { const on = (b) => this.p.on.has(nameOf(b)); return { on: on(bit), blocked: blockerOf(bit) !== null && on(blockerOf(bit)) }; },
+  effect(bit) { const code = this.p.codes[bit]; return { code, name: titleOf(code), settings: effectOf(code).settings }; },
+  values(bit) { return this.p.values[bit]; },
+  change(bit, pos, v) { const s = this.effect(bit).settings.find((x) => x.pos === pos); this.p.values[bit][pos] = fit(s, v); draw(); },
+  press(bit) { const n = nameOf(bit); if (!this.p.on.delete(n)) this.p.on.add(n); draw(); },
+  // new
+  choose(bit, code) {
+    if (code === this.p.codes[bit]) return;
+    this.p.own[bit] ??= { code: this.p.codes[bit], values: null };
+    const o = this.p.own[bit];
+    if (this.p.codes[bit] === o.code) o.values = [...this.p.values[bit]];
+    this.p.codes[bit] = code;
+    this.p.values[bit] = code === o.code ? [...o.values] : defaults(bit, code);
+    draw();
+  },
+  step(by) { this.shownSlot = (this.shownSlot + by + 2) % 2; this.p = START[this.shownSlot](); chooser.close(); draw(); },
+};
+
+// ---- the page
+const $ = (id) => document.getElementById(id);
+const buttons = MODULES.map(({ name, bit }) => {
+  const effect = el("span");
+  const button = onTouch(el("button", { className: "module" }, el("b", { textContent: name }), effect), () => live.press(bit));
+  if (blockerOf(bit) !== null) button.append($("blocked-sign").content.firstElementChild.cloneNode(true));
+  $("modules").append(button);
+  return { bit, button, effect };
+});
+const selection = new Selection();
+const panel = new Panel({ at: { panel: $("panel"), which: $("which"), effect: $("effect"), settings: $("settings"), before: $("before"), after: $("after") }, live, selection, hold: (_, held) => { selection.held = held; draw(); }, redraw: () => draw() });
+const volume = new Slider({ name: "Volume", min: 0, max: 100, step: 1, text: String, change: (v) => { live.p.volume = Math.round(Math.min(100, Math.max(0, v))); draw(); }, hold() {} });
+$("volume").append(volume.element);
+onTouch($("down"), () => live.step(-1));
+onTouch($("up"), () => live.step(1));
+$("down").disabled = $("up").disabled = false;
+
+// new: the list of effects of the module whose settings are shown
+const chooser = {
+  bit: null,
+  open() { this.bit = selection.bit; this.build(); draw(); this.tiles.find((t) => t.code === live.p.codes[this.bit])?.tile.scrollIntoView({ block: "center" }); },
+  close() { this.bit = null; },
+  build() {
+    const all = CHOICES[nameOf(this.bit)].map(([code, basedOn]) => ({ code, basedOn, title: titleOf(code) })).filter((c) => c.title !== null);
+    // On letting go, not on touching: a finger that scrolls chooses nothing, nor does a second finger.
+    this.tiles = all.map((c) => ({ ...c, tile: el("button", { className: "choose", onclick: () => live.choose(this.bit, c.code) }, el("b", { textContent: c.title }), el("small", { textContent: c.basedOn })) }));
+    const mine = this.tiles.filter((t) => own(t.code)).map((t) => t.tile), theirs = this.tiles.filter((t) => !own(t.code)).map((t) => t.tile);
+    $("list").replaceChildren(...theirs, ...(mine.length ? [el("h2", { textContent: "Your own" }), ...mine] : []));
+    $("list").scrollTop = 0;
+  },
+  draw() {
+    if (this.bit !== null && selection.bit !== this.bit) { // the arrows go on to another module
+      this.bit = selection.bit;
+      if (this.bit !== null) this.build();
+    }
+    const open = this.bit !== null;
+    $("chooser").hidden = !open;
+    $("play").classList.toggle("choosing", open);
+    if (!open) return;
+    for (const { code, tile } of this.tiles) tile.setAttribute("aria-pressed", String(code === live.p.codes[this.bit]));
+    const o = live.p.own[this.bit]?.code ?? live.p.codes[this.bit];
+    $("title").textContent = nameOf(this.bit);
+    $("own").querySelector("b").textContent = titleOf(o);
+    $("own").disabled = o === live.p.codes[this.bit];
+  },
+};
+const choosable = (bit) => CHOICES[nameOf(bit)].length > 1;
+$("name").onclick = () => { if (chooser.bit === null) chooser.open(); else { chooser.close(); draw(); } };
+$("done").onclick = () => { chooser.close(); draw(); };
+$("own").onclick = () => live.choose(chooser.bit, live.p.own[chooser.bit].code);
+
+function draw() {
+  $("patch").textContent = String(live.shownSlot).padStart(2, "0") + " " + live.p.name;
+  $("state").textContent = "Mockup";
+  selection.update(live.shownSlot, MODULES.map(({ bit }) => ({ bit, ...live.module(bit) })));
+  for (const { bit, button, effect } of buttons) {
+    const m = live.module(bit);
+    button.classList.toggle("shown", selection.bit === bit);
+    button.classList.toggle("blocked", m.blocked);
+    button.setAttribute("aria-pressed", String(m.on));
+    effect.textContent = live.effect(bit).name;
+  }
+  volume.show(live.p.volume);
+  panel.draw();
+  $("name").disabled = chooser.bit === null && (selection.bit === null || !choosable(selection.bit));
+  chooser.draw();
+}
+
+// ---- the mockup's own controls
+function pick(key, value) {
+  for (const b of document.querySelectorAll("#about [data-" + key + "]")) b.setAttribute("aria-pressed", String(b.dataset[key] === value));
+  if (key === "way") $("play").classList.toggle("whole", value === "whole");
+  if (key === "based") $("app").dataset.based = value;
+  if (key === "size") {
+    $("stage").classList.toggle("fill", value === "fill");
+    if (value !== "fill") [$("screen").style.width, $("screen").style.height] = value.split("x").map((n) => n + "px");
+  }
+}
+for (const key of ["way", "based", "size"]) for (const b of document.querySelectorAll("#about [data-" + key + "]")) b.onclick = () => pick(key, b.dataset[key]);
+pick("way", "stay"); pick("based", "yes"); pick("size", matchMedia("(pointer: coarse)").matches ? "fill" : "961x433");
+draw();
+selection.move(2); draw(); // AMP
+</script>
+</body>
+</html>
