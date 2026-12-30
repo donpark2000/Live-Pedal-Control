@@ -60,10 +60,11 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   or copies the log if that fails (`src/ui/save.js`). Not tried in Bluefy yet.
 - **It connects from Edge on the Windows PC too,** on the first try in 1.4 s (log of 2026-12-30).
 - **Choosing an effect is built (2026-12-30; developer: "Build it"),** as a popup, and tried on the
-  pretend pedal only. Its message (`11 47`) has never been sent to our pedal. Not published yet.
+  pretend pedal only. Its message (`11 47`) has never been sent to our pedal. Published by the
+  developer's OK (2026-12-30), version d2acfaf, with the Save log fix for the iPhone.
   See "Later versions".
-- **Next:** publish with the developer's OK, then the test in
-  [`REVIEW.md`](REVIEW.md) (the 15 minutes of playing is its last step), which also has what Claude decided while building. Move the answers
+- **Next:** the test in
+  [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
   here, then delete that file.
 
 **The Bluetooth test (done). Checks: whether Bluetooth, with our own code, is dependable
