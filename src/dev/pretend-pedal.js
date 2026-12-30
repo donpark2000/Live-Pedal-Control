@@ -7,11 +7,12 @@
 // whether the patch has unsaved changes with 12 45. That it answers a setting, volume or
 // patch message in the same way is taken from Editor_GP-5_GP-50, not seen yet.
 
+import { defaultsOf, effectsFor } from "../core/effects.js";
 import { buildFrame, decodePatch, FN, MODULES, parseFrame, u32, withEffect, withModules, withSetting, withVolume } from "../core/gp50.js";
 import { realClock, sleep } from "../core/clock.js";
 
 const PIECE = 100;
-const u32Bytes = (v) => [v & 0xff, (v >>> 8) & 0xff, 0, 0];
+const u32Bytes = (v) => [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff];
 const f32Bytes = (v) => [...new Uint8Array(new Float32Array([v]).buffer)];
 const f32 = (b, i) => new DataView(Uint8Array.from(b.slice(i, i + 4)).buffer).getFloat32(0, true);
 const text = (name) => Array.from({ length: 16 }, (_, i) => name.charCodeAt(i) || 0);
@@ -25,8 +26,8 @@ export class PretendPedal {
     for (let i = 1; i < 100; i += 2) for (const [bit, code, values] of FULL) {
       this.stored[i] = values.reduce((b, v, pos) => withSetting(b, bit, pos, v), withEffect(this.stored[i], bit, code));
     }
-    this.snapTones = Array.from({ length: 80 }, (_, i) => (i ? `Tone ${i + 1}` : "My Own SnapTone"));
-    this.irs = Array.from({ length: 20 }, (_, i) => `User IR ${i + 1}`);
+    this.snapTones = Array.from({ length: 80 }, (_, i) => (!i ? "My Own SnapTone" : i < 50 ? `Tone ${i + 1}` : i < 54 ? `My Tone ${i - 49}` : `Empty ${i - 49}`));
+    this.irs = Array.from({ length: 20 }, (_, i) => (i < 3 ? `My Cab ${i + 1}` : `User IR ${i + 1}`));
     this.names = this.stored.map((_, i) => `${patchName} ${i}`);
     this.slot = 0;
     this.current = this.stored[0]; // the working memory
@@ -48,6 +49,7 @@ export class PretendPedal {
 
   get mask() { return decodePatch(this.current).mask; }
   get volume() { return decodePatch(this.current).volume; }
+  effect(moduleName) { return decodePatch(this.current).effects[MODULES.find((m) => m.name === moduleName).bit]; }
   setting(moduleName, pos) { return decodePatch(this.current).values[MODULES.find((m) => m.name === moduleName).bit][pos]; }
   isOn(moduleName) { return ((this.mask >>> MODULES.find((m) => m.name === moduleName).bit) & 1) === 1; }
 
@@ -67,8 +69,8 @@ export class PretendPedal {
 
   chooseEffect(moduleName, code) {
     const { bit } = MODULES.find((m) => m.name === moduleName);
-    this.current = withEffect(this.current, bit, code);
-    if (this.announces) this._announce([0x12, FN.effect, ...u32Bytes(bit), ...u32Bytes(bit), 0, 0, 0, 0]);
+    this._putEffect(bit, code);
+    if (this.announces) this._announce([0x12, FN.effect, ...u32Bytes(bit), ...u32Bytes(bit), ...u32Bytes(code)]);
   }
 
   choosePatch(slot) {
@@ -143,12 +145,20 @@ export class PretendPedal {
     } else if (total === 1 && kind === 0x11 && payload.length === 10 && fn === FN.module && u32(payload, 2) < 10 && u32(payload, 6) < 2) {
       this._set(u32(payload, 2), u32(payload, 6) === 1);
       this._did(payload);
+    } else if (total === 1 && kind === 0x11 && payload.length === 14 && fn === FN.effect && u32(payload, 2) === u32(payload, 6) && effectsFor(u32(payload, 2)).includes(u32(payload, 10))) {
+      this._putEffect(u32(payload, 2), u32(payload, 10));
+      this._did(payload);
     } else return this.refused.push(packet);
     this.received.push(payload);
   }
 
   _set(bit, on) {
     this.current = withModules(this.current, (on ? this.mask | (1 << bit) : this.mask & ~(1 << bit)) >>> 0);
+  }
+
+  /** Another effect, with its settings at their defaults, as published for the real one. */
+  _putEffect(bit, code) {
+    this.current = defaultsOf(code).reduce((b, v, pos) => withSetting(b, bit, pos, v), withEffect(this.current, bit, code));
   }
 
   /** Its answer to a change. */

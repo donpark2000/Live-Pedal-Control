@@ -8,13 +8,14 @@
 //
 // Settings and the volume work the same way, but only the newest value goes out: a slider
 // makes more of them than the pedal can take. A patch change is proven by asking the pedal
-// which patch it is on.
+// which patch it is on. Choosing an effect puts its settings to their defaults, so if that has
+// to be sent again, so do the settings changed after it.
 //
 // One message at a time: other projects report that the pedal locks up if they outrun it.
 
 import { sleep } from "./clock.js";
-import { effectOf, fit, isLocked, placeOf, valueText } from "./effects.js";
-import { blockerOf, decodeNames, decodePatch, decodePlaces, decodeSlot, mayBeSent, meaningOf, moduleMessage, MODULES, nameOf, parseFrame, patchMessage, readMessage, Reply, settingMessage, SLOTS, toHex, VOLUME_MAX, volumeMessage } from "./gp50.js";
+import { choicesFor, defaultsOf, effectOf, effectsFor, fit, isLocked, placeOf, valueText } from "./effects.js";
+import { blockerOf, decodeNames, decodePatch, decodePlaces, decodeSlot, effectMessage, mayBeSent, meaningOf, moduleMessage, MODULES, nameOf, parseFrame, patchMessage, readMessage, Reply, settingMessage, SLOTS, toHex, VOLUME_MAX, volumeMessage } from "./gp50.js";
 
 export const TIMING = Object.freeze({
   answerMs: 300, //      for the pedal's short answer to a press
@@ -33,13 +34,14 @@ export const TRIES = 3;
 const DECODE = { slot: decodeSlot, patch: decodePatch, names: decodeNames, snapTones: decodePlaces(80), irs: decodePlaces(20) };
 const VOLUME = "volume";
 const keyOf = (bit, pos) => `${bit}:${pos}`;
+const effectKey = (bit) => keyOf(bit, "effect");
 const same = (a, b) => Math.abs(a - b) < 0.01;
 
 const newStats = () => ({
   presses: 0, confirmed: 0, missed: 0, failed: 0, notChecked: 0,
   noAnswer: 0, delays: [], drops: [], rereads: 0, unannounced: 0, connectedMs: 0,
   patches: 0, patchesMissed: 0, patchesFailed: 0, //    patch changes made here
-  settings: 0, settingsMissed: 0, settingsFailed: 0, // messages sent for settings and volume
+  settings: 0, settingsMissed: 0, settingsFailed: 0, // messages sent for settings, effects and volume
 });
 
 export class Live {
@@ -49,7 +51,8 @@ export class Live {
     this.note = ""; // the last thing the player should know
     this.stats = newStats();
     this.names = null; // of all patches, once read
-    this.lists = {}; //   names of the pedal's SnapTones and user IRs
+    this.lists = {}; //   the pedal's SnapTones and user IRs: {name, loaded}[]
+    this.own = null; //   {slot, effects: {code, values}[]}: what the patch had, by module
     this.holding = false; // a finger is on a slider
     this._forget();
     this.since = null; // connected since
@@ -86,15 +89,28 @@ export class Live {
   /** The effect in a module. @returns {{code: number, name: string, settings: object[]} | null} */
   effect(bit) {
     if (!this.patch) return null;
-    const code = this.patch.effects[bit];
+    return this._effect(this.wants.get(effectKey(bit))?.value ?? this.patch.effects[bit]);
+  }
+
+  _effect(code) {
     const place = placeOf(code);
     const { name, settings } = effectOf(code);
-    return { code, name: (place && this.lists[place.list]?.[place.index]) || name, settings };
+    return { code, name: (place && this.lists[place.list]?.[place.index]?.name) || name, settings };
+  }
+
+  /** What there is to choose from. @returns {{code, name, basedOn, own}[]} */
+  choices(bit) { return choicesFor(bit, this.lists, this.effect(bit)?.code); }
+
+  /** The effect the patch itself has, which may be the present one. */
+  ownEffect(bit) {
+    const own = this.own?.effects[bit];
+    return own ? this._effect(own.code) : null;
   }
 
   /** The 8 numbers of a module, with what is on its way to the pedal. */
   values(bit) {
-    return this.patch.values[bit].map((v, pos) => this.wants.get(keyOf(bit, pos))?.value ?? v);
+    const wanted = this.wants.get(effectKey(bit));
+    return (wanted ? defaultsOf(wanted.value) : this.patch.values[bit]).map((v, pos) => this.wants.get(keyOf(bit, pos))?.value ?? v);
   }
 
   get volume() { return this.wants.get(VOLUME)?.value ?? this.patch?.volume ?? null; }
@@ -116,10 +132,43 @@ export class Live {
     const setting = this.effect(bit)?.settings.find((s) => s.pos === pos);
     if (!this.ready || !setting || !Number.isFinite(value) || isLocked(setting, this.values(bit))) return;
     const v = fit(setting, value);
+    const { code } = this.effect(bit);
     this._want(keyOf(bit, pos), v, this.values(bit)[pos], {
+      bit,
       message: () => settingMessage(bit, pos, v), what: `${nameOf(bit)} ${setting.name}`, text: valueText(setting, v),
-      isIn: (patch) => same(patch.values[bit][pos], v),
+      isIn: (patch) => patch.effects[bit] === code && same(patch.values[bit][pos], v),
     });
+  }
+
+  /** Puts another effect in a module. Its settings go to their defaults. */
+  chooseEffect(bit, code) {
+    const now = this.effect(bit)?.code;
+    if (!this.ready || code === now || !effectsFor(bit).includes(code)) return;
+    const own = this.own.effects[bit];
+    if (own.code === now) own.values = this.values(bit); // as they are left, to come back to
+    this._forgetWants(bit);
+    this._want(effectKey(bit), code, now, {
+      bit, isEffect: true, message: () => effectMessage(bit, code), what: `${nameOf(bit)} effect`, text: this._effect(code).name,
+      isIn: (patch) => patch.effects[bit] === code,
+    });
+  }
+
+  /** Back to the patch's own effect, with its settings as they were when it was left. */
+  restoreEffect(bit) {
+    const own = this.own?.effects[bit];
+    if (!own || own.code === this.effect(bit)?.code) return;
+    this.chooseEffect(bit, own.code);
+    if (this.effect(bit).code !== own.code) return;
+    const { name, settings } = this.effect(bit);
+    for (const s of settings) if (!isLocked(s, own.values)) this.change(bit, s.pos, own.values[s.pos]);
+    if (settings.some((s) => s.isSync && own.values[s.pos] >= 0.5)) { // not ours to switch
+      this.note = `${name} is back without its tempo sync. Leave the patch and come back to get that too.`;
+      this.onChange();
+    }
+  }
+
+  _forgetWants(bit) {
+    for (const [key, w] of [...this.wants]) if (w.bit === bit) this.wants.delete(key);
   }
 
   changeVolume(value) {
@@ -240,6 +289,7 @@ export class Live {
       if (state === "off") { // they may be edited before the next time
         this.names = null;
         this.lists = {};
+        this.own = null;
       }
       this.waiter?.fail(new Error("the connection was lost"));
       this._wake();
@@ -309,7 +359,8 @@ export class Live {
 
   /** The newest value of the setting that has waited longest. */
   async _sendSetting() {
-    const [key, want] = [...this.wants].find(([, w]) => w.due);
+    const due = [...this.wants].filter(([, w]) => w.due);
+    const [key, want] = due.find(([, w]) => w.isEffect) ?? due[0]; // a setting sent before its effect would be undone
     want.due = false;
     want.tries++;
     this.stats.settings++;
@@ -414,6 +465,7 @@ export class Live {
       }
     }
     for (const [key, w] of sent()) {
+      if (!this.wants.has(key)) continue; // given up with its effect
       if (w.isIn(patch)) {
         this.wants.delete(key);
         continue;
@@ -423,6 +475,7 @@ export class Live {
       if (w.tries < TRIES) w.due = true;
       else {
         this.wants.delete(key);
+        if (w.isEffect) this._forgetWants(w.bit);
         this.stats.settingsFailed++;
         this.note = `${w.what} didn't change. Try it again.`;
       }
@@ -476,6 +529,7 @@ export class Live {
       this.log.warn(`Changed without a word from the pedal: ${silent.map((m) => m.name).join(", ")}`);
     }
     this._takeOver(patch);
+    if (!this.ready && this.own?.slot !== slot) this.own = { slot, effects: patch.effects.map((code, bit) => ({ code, values: patch.values[bit] })) };
     this.ready = true;
   }
 
@@ -622,7 +676,10 @@ export class Live {
       if (!this.ready || this.waiter?.what === "patch") this.staleAt = this.clock.now() + this.timing.settleMs;
       this.wants.delete(key); // turned on the pedal after our change: that wins
       if (this.patch) this.patch.values[m.bit][m.pos] = m.value;
+    } else if (m.kind === "effect" && this._isEcho(this.sentValues, (x) => x.key === effectKey(m.bit) && x.value === m.code)) {
+      return;
     } else if (m.kind === "effect" || (m.kind === "volume" && !this._isEcho(this.sentValues, (x) => x.key === VOLUME))) {
+      if (m.kind === "effect" && m.bit !== null) this._forgetWants(m.bit); // chosen on the pedal after ours: that wins
       if (this.ready) this.staleAt = this.clock.now() + this.timing.settleMs; // what it is now, the patch says
       this._wake();
     } else if (m.kind === "edited" && !m.edited) { // a new patch: look soon, as once its own message didn't come (2026-12-29)

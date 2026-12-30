@@ -34,7 +34,7 @@ export function resultRows(s) {
     ["Usual delay", s.delays.length ? `${Math.round(median(s.delays))} ms` : "–"],
     ["Longest delay", s.delays.length ? `${Math.round(Math.max(...s.delays))} ms` : "–"],
     ["Patch changes", sent(s.patches, s.patchesMissed, s.patchesFailed)],
-    ["Setting and volume messages", sent(s.settings, s.settingsMissed, s.settingsFailed)],
+    ["Setting, effect and volume messages", sent(s.settings, s.settingsMissed, s.settingsFailed)],
   ];
 }
 

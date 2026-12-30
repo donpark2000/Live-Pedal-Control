@@ -2,10 +2,12 @@
 
 A simple touch-screen controller for the Valeton GP-50, and possibly later the GP-200, for
 changing the sound while playing, over Bluetooth: large buttons to turn modules on and
-off, patch up and down, patch volume, and one big slider for a module's settings.
+off, patch up and down, patch volume, one big slider for a module's settings, and a list to choose
+another effect from.
 
 **Status: early.** Turning modules on and off passed a half-hour test on a real GP-50 on
-2026-12-29. Settings, volume and patch changes worked on it in a first short try.
+2026-12-29. Settings, volume and patch changes worked on it in a first short try. Choosing an effect is new, and
+tried only without a pedal.
 <https://donpark2000.github.io/Live-Pedal-Control/> (Chrome or Edge, on Android or a
 computer; on an iPhone, only in an app such as [Bluefy](https://apps.apple.com/app/id1492822055),
 as the usual browsers there have no Bluetooth for web pages). It checks that each change arrived, and counts missed messages, delays and

@@ -9,12 +9,14 @@ export const MAP = fileURLToPath(new URL("../../GP-200-GP-50-Patch-Manager/src/c
 export const LIST = fileURLToPath(new URL("../src/core/effect-list.js", import.meta.url));
 
 export function listText(mapText) {
-  const lines = Object.entries(JSON.parse(mapText).gp50).map(([code, e]) => {
-    const controls = e.controls.map((c) => [c.pos, c.name, c.min, c.max, c.step, ...(c.menu || c.syncPos !== undefined ? [c.menu ?? null] : []), ...(c.syncPos !== undefined ? [c.syncPos] : [])]);
-    return `  ${code}: ${JSON.stringify([e.module === "NAM" ? e.title : e.name, ...controls])},`;
+  const { gp50, modules } = JSON.parse(mapText);
+  const lines = Object.entries(gp50).map(([code, e]) => {
+    const controls = e.controls.map((c) => [c.pos, c.name, c.min, c.max, c.step, c.def, ...(c.menu || c.syncPos !== undefined ? [c.menu ?? null] : []), ...(c.syncPos !== undefined ? [c.syncPos] : [])]);
+    return `  ${code}: ${JSON.stringify([e.module === "NAM" ? e.title : e.name, modules.gp50.indexOf(e.module), (e.basedOn ?? "").replace(/^Original\s*[:：]?\s*/, ""), ...controls])},`;
   });
   return `// Made by tools/make-effect-list.js from the Patch Manager's effect map. Don't edit by hand.
-// code: [name, ...settings], a setting being [place, name, min, max, step, choices, place of the switch that syncs it]
+// code: [name, module, what it is based on, ...settings], a setting being
+// [place, name, min, max, step, default, choices, place of the switch that syncs it]
 export const EFFECT_LIST = {
 ${lines.join("\n")}
 };

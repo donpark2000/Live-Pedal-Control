@@ -1,7 +1,8 @@
 // Settings, volume and patch changes on the pretend pedal. The modules are in live.test.js.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MODULES } from "../src/core/gp50.js";
+import { defaultsOf, effectOf, effectsFor } from "../src/core/effects.js";
+import { MODULES, withSetting } from "../src/core/gp50.js";
 import { bitOf, rig } from "./helpers.js";
 
 const sent = (r, fn) => r.pedal.received.filter((p) => p[0] === 0x11 && p[1] === fn);
@@ -17,11 +18,16 @@ function agrees({ live, pedal }, about = "") {
   let n = 0;
   for (const { name, bit } of MODULES) {
     assert.equal(live.module(bit).on, pedal.isOn(name), `${name} ${about}`);
+    assert.equal(live.effect(bit).code, pedal.effect(name), `${name}'s effect ${about}`);
     live.values(bit).forEach((v, pos) => { assert.ok(Math.abs(v - pedal.setting(name, pos)) < 1e-6, `${name} ${pos}: ${v} ${about}`); n++; });
   }
   assert.equal(n, 80);
   assert.deepEqual(pedal.refused, []);
 }
+
+const AMP = bitOf("AMP"), DLY = bitOf("DLY");
+const TWIN = 0x07000004, JCM = effectsFor(AMP).find((c) => effectOf(c).name === "UK 800");
+const choose = (r, name, n) => { const of = effectsFor(bitOf(name)); r.live.chooseEffect(bitOf(name), of[n % of.length]); };
 
 /** A finger moving a slider: a new value every 20 ms. */
 async function drag(r, name, pos, from, to, { release = true } = {}) {
@@ -288,7 +294,9 @@ test("everything at once, 1 message in 8 lost: the pedal and the screen end up t
   r.pedal.loseCommand = (p) => p[0] === 0x11 && n++ % 8 === 5 && ++lost > 0;
   for (let i = 0; i < 300; i++) {
     const { name } = MODULES[(i * 7) % 10];
-    if (i % 5 < 2) r.press(name);
+    if (i % 10 === 1) choose(r, name, i);
+    else if (i % 20 === 10) r.live.restoreEffect(bitOf(name));
+    else if (i % 5 < 2) r.press(name);
     else if (i % 5 === 2) await drag(r, name, 0, 40, 40 + (i % 13));
     else if (i % 5 === 3) r.live.changeVolume((i * 17) % 101);
     else if (i % 20 === 4) r.live.stepPatch(i % 40 === 4 ? 1 : -1);
@@ -303,4 +311,140 @@ test("everything at once, 1 message in 8 lost: the pedal and the screen end up t
   const s = r.live.results();
   assert.deepEqual([s.failed, s.settingsFailed, s.patchesFailed], [0, 0, 0]);
   assert.equal(s.presses, s.confirmed + s.notChecked);
+});
+
+test("choosing an effect: shown at once with its defaults, sent once, and proven by reading back", async () => {
+  const r = await rig({ answerMs: 170 });
+  r.live.chooseEffect(AMP, JCM);
+  assert.equal(r.live.effect(AMP).name, "UK 800");
+  assert.deepEqual(r.live.values(AMP), defaultsOf(JCM));
+  r.change("AMP", 0, 81);
+  await r.clock.run(4000);
+  assert.deepEqual([r.pedal.effect("AMP"), r.pedal.setting("AMP", 0), sent(r, 0x47).length], [JCM, 81, 1]);
+  agrees(r);
+  r.live.chooseEffect(AMP, JCM); // the one it has
+  r.live.chooseEffect(AMP, 0x0b000000); // a delay
+  r.live.chooseEffect(AMP, 0x07999999);
+  await r.clock.run(1000);
+  assert.equal(sent(r, 0x47).length, 1);
+});
+
+test("back to the patch's own effect: with its settings as they were left", async () => {
+  const r = await rig();
+  r.change("AMP", 0, 77);
+  await r.clock.run(300);
+  assert.equal(r.live.ownEffect(AMP).code, TWIN);
+  r.live.restoreEffect(AMP); // nothing to go back from
+  assert.equal(sent(r, 0x47).length, 0);
+  for (const c of [JCM, effectsFor(AMP)[0], effectsFor(AMP)[9]]) {
+    r.live.chooseEffect(AMP, c);
+    await r.clock.run(700);
+  }
+  r.change("AMP", 0, 3); // of another effect: not to be kept
+  await r.clock.run(3000);
+  r.live.restoreEffect(AMP);
+  assert.deepEqual(r.live.values(AMP).slice(0, 6), [77, 50, 50, 40, 60, 1]);
+  await r.clock.run(4000);
+  assert.deepEqual([r.pedal.effect("AMP"), r.pedal.setting("AMP", 0), r.pedal.setting("AMP", 3)], [TWIN, 77, 40]);
+  agrees(r);
+  r.live.stepPatch(1);
+  await r.clock.run(3000);
+  assert.equal(r.live.ownEffect(AMP).name, "UK 50JP"); // the new patch's
+});
+
+test("an effect that had tempo sync comes back without it, and says so", async () => {
+  const r = await rig();
+  r.pedal.stored[1] = [[1, 4], [6, 1]].reduce((b, [pos, v]) => withSetting(b, DLY, pos, v), r.pedal.stored[1]);
+  assert.equal(effectOf(0x0b000009).settings.find((s) => s.isSync).pos, 6);
+  r.live.stepPatch(1);
+  await r.clock.run(3000);
+  r.live.chooseEffect(DLY, 0x0b000000);
+  await r.clock.run(3000);
+  r.live.restoreEffect(DLY);
+  assert.match(r.live.note, /without its tempo sync/);
+  await r.clock.run(4000);
+  assert.equal(r.pedal.setting("DLY", 6), 0);
+  assert.equal(r.pedal.setting("DLY", 1), defaultsOf(0x0b000009)[1], "not the note length as a time");
+  agrees(r);
+});
+
+test("a lost effect is sent again, and the settings changed after it too; one that never arrives goes back", async () => {
+  for (const answers of [true, false]) {
+    const r = await rig({ answers });
+    let lose = 1;
+    r.pedal.loseCommand = (p) => p[0] === 0x11 && p[1] === 0x47 && lose-- > 0;
+    r.live.chooseEffect(AMP, JCM);
+    r.change("AMP", 0, 90);
+    await r.clock.run(8000);
+    assert.deepEqual([r.pedal.effect("AMP"), r.pedal.setting("AMP", 0)], [JCM, 90]);
+    assert.deepEqual(r.pedal.received.filter((p) => p[0] === 0x11).map((p) => p[1]), [0x48, 0x47, 0x48], "the lost one apart: the effect before its setting");
+    agrees(r, `answers: ${answers}`);
+    r.pedal.loseCommand = (p) => p[0] === 0x11 && p[1] === 0x47;
+    r.live.chooseEffect(AMP, TWIN);
+    await r.clock.run(2000);
+    r.change("AMP", 4, 11);
+    for (let i = 0; i < 100 && !r.live.note; i++) await r.clock.run(100);
+    assert.equal(r.live.wants.size, 0, "its settings are given up with it");
+    await r.clock.run(5000);
+    assert.equal(r.live.effect(AMP).code, JCM);
+    assert.match(r.live.note, /AMP effect didn't change/);
+    agrees(r, `answers: ${answers}`);
+  }
+});
+
+test("a pedal that repeats our choice of effect doesn't undo a setting moved right after it", async () => {
+  const r = await rig({ repeats: true, answerMs: 170 });
+  r.live.chooseEffect(AMP, JCM);
+  for (let v = 51; v < 80; v++) {
+    r.change("AMP", 0, v);
+    await r.clock.run(20);
+    assert.deepEqual([r.live.effect(AMP).code, r.live.values(AMP)[0]], [JCM, v]);
+  }
+  await r.clock.run(4000);
+  assert.equal(r.pedal.setting("AMP", 0), 79);
+  agrees(r);
+});
+
+test("an effect chosen on the pedal while ours is on its way: they end up the same, and the pedal's wins", async () => {
+  const foot = effectsFor(AMP)[20];
+  let won = 0, n = 0;
+  for (let ms = 0; ms < 2400; ms += 60) for (const repeats of [false, true]) {
+    const r = await rig({ repeats, answerMs: 60 });
+    r.live.chooseEffect(AMP, JCM);
+    r.change("AMP", 0, 88);
+    await r.clock.run(ms);
+    r.pedal.chooseEffect("AMP", foot);
+    await r.clock.run(6000);
+    agrees(r, `at ${ms} ms`);
+    n++;
+    if (r.pedal.effect("AMP") === foot) won++;
+  }
+  assert.ok(won >= n - 4, `the pedal's won ${won} of ${n}`);
+});
+
+test("an effect is never put in the patch after, whenever the patch changes", async () => {
+  for (let ms = 0; ms < 2400; ms += 80) {
+    const r = await rig();
+    r.live.chooseEffect(AMP, JCM);
+    r.change("AMP", 0, 88);
+    await r.clock.run(ms);
+    if (ms % 160) r.pedal.choosePatch(2);
+    else r.live.stepPatch(2);
+    await r.clock.run(5000);
+    assert.deepEqual([r.pedal.slot, r.pedal.effect("AMP"), r.pedal.setting("AMP", 0)], [2, TWIN, 50], `at ${ms} ms`);
+    agrees(r, `at ${ms} ms`);
+  }
+});
+
+test("after a drop, the patch's own effect is still known", async () => {
+  const r = await rig();
+  r.live.chooseEffect(AMP, JCM);
+  await r.clock.run(3000);
+  r.pedal.drop();
+  await r.clock.run(15000);
+  assert.deepEqual([r.live.effect(AMP).code, r.live.ownEffect(AMP).code], [JCM, TWIN]);
+  r.live.restoreEffect(AMP);
+  await r.clock.run(4000);
+  assert.deepEqual([r.pedal.effect("AMP"), r.pedal.setting("AMP", 0)], [TWIN, 50]);
+  agrees(r);
 });

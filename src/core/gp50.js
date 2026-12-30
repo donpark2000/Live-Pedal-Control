@@ -8,16 +8,19 @@
 //             12 24, 12 20     read: the names of the SnapTones, of the user IRs
 //             11 49 u32 u32    turn a module on or off
 //             11 48 u32 u32 f32   module, setting: change a setting
+//             11 47 u32 u32 u32   module, module, effect: choose an effect; its settings go to their defaults
 //             11 42 01 20 00 00 u32   change the patch volume
 //             11 43 u32        go to a patch
 //
 // The changes are to the pedal's working memory, like its own knobs: nothing is saved.
 // Frames, reads and the patch layout: confirmed on our pedal by the Patch Manager. The
 // on/off message is published by davidfalcaoneto/Editor_GP-5_GP-50 (MIT); it worked on our
-// pedal by Bluetooth 35 times out of 35 on 2026-12-29. The other three changes are published by
-// the same project, tested by its author on a GP-50 by USB; our pedal announces its own knobs
-// in the form of 11 48. The names of SnapTones and IRs: confirmed on our pedal by the IR & NAM
+// pedal by Bluetooth 35 times out of 35 on 2026-12-29. The other changes are published by
+// the same project, tested by its author on a GP-50 by USB; all but 11 47 worked on our pedal the
+// same day. It announces its own knobs in the form of 11 48. The names of SnapTones and IRs: confirmed on our pedal by the IR & NAM
 // Manager. There is deliberately no save message here (4A or 1D).
+
+import { effectsFor } from "./effects.js";
 
 const READ = 0x12;
 const LIVE = 0x11;
@@ -86,10 +89,13 @@ export const patchMessage = (slot) => buildFrame(1, 0, [LIVE, FN.slot, ...u32Byt
 export const volumeMessage = (volume) => buildFrame(1, 0, [LIVE, FN.volume, 0x01, 0x20, 0, 0, ...u32Bytes(volume)]);
 export const settingMessage = (bit, pos, value) => buildFrame(1, 0, [LIVE, FN.setting, ...u32Bytes(bit), ...u32Bytes(pos), ...f32Bytes(value)]);
 
+export const effectMessage = (bit, code) => buildFrame(1, 0, [LIVE, FN.effect, ...u32Bytes(bit), ...u32Bytes(bit), ...u32Bytes(code)]);
+
 /** Everything the app may ever send, byte for byte. A read and a change differ by one byte, so nothing else gets out. */
 const ALLOWED = new Set([
   ...["slot", "patch", "names", "snapTones", "irs"].map(readMessage),
   ...MODULES.flatMap(({ bit }) => [moduleMessage(bit, true), moduleMessage(bit, false)]),
+  ...MODULES.flatMap(({ bit }) => effectsFor(bit).map((code) => effectMessage(bit, code))),
   ...Array.from({ length: SLOTS }, (_, slot) => patchMessage(slot)),
   ...Array.from({ length: VOLUME_MAX + 1 }, (_, volume) => volumeMessage(volume)),
 ].map(toHex));
@@ -158,10 +164,10 @@ function nameText(bytes) {
   return String.fromCharCode(...(end < 0 ? bytes : bytes.slice(0, end))).trim();
 }
 
-/** The SnapTones or user IRs: a flag for each place, then a name for each. */
+/** The SnapTones or user IRs: a flag for each place (0: loaded by the user, 1: Valeton's or empty), then a name for each. */
 export const decodePlaces = (count) => (data) => {
   if (data.length !== count * (1 + NAME_LEN)) throw new Error(`the names are ${data.length} bytes, expected ${count * (1 + NAME_LEN)}`);
-  return Array.from({ length: count }, (_, i) => nameText(data.slice(count + i * NAME_LEN, count + (i + 1) * NAME_LEN)));
+  return Array.from({ length: count }, (_, i) => ({ loaded: data[i] === 0, name: nameText(data.slice(count + i * NAME_LEN, count + (i + 1) * NAME_LEN)) }));
 };
 
 /**
@@ -207,7 +213,9 @@ export function meaningOf(payload) {
   if (payload[1] === FN.setting && payload.length === 14 && u32(payload, 2) < MODULES.length && u32(payload, 6) < SETTINGS) {
     return { kind: "setting", bit: u32(payload, 2), pos: u32(payload, 6), value: f32(payload, 10) };
   }
-  if (payload[1] === FN.effect) return { kind: "effect" }; // another effect in a module: published, not seen yet
+  if (payload[1] === FN.effect) { // another effect in a module: published, not seen yet
+    return payload.length === 14 && u32(payload, 2) < MODULES.length ? { kind: "effect", bit: u32(payload, 2), code: u32(payload, 10) } : { kind: "effect", bit: null, code: null };
+  }
   if (payload[1] === FN.volume) return { kind: "volume" }; //                               the same
   if (payload[1] === FN.edited && payload.length === 3) return { kind: "edited", edited: payload[2] !== 0 };
   if (payload[1] === FN.slot && payload.length >= 4 && payload[2] < SLOTS) return { kind: "patch", slot: payload[2] };

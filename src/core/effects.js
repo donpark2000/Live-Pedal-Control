@@ -1,4 +1,4 @@
-// What each effect is called and which settings it has.
+// What each effect is called, which settings it has, and which effects a module can have.
 
 import { EFFECT_LIST } from "./effect-list.js";
 
@@ -14,18 +14,51 @@ export function placeOf(code) {
 
 const made = new Map();
 
-/** @returns {{name: string, settings: {pos, name, min, max, step, choices, syncedBy, isSync}[]}} no settings for an effect we don't know */
+/** @returns {{name: string, basedOn: string, settings: {pos, name, min, max, step, def, choices, syncedBy, isSync}[]}} no settings for an effect we don't know */
 export function effectOf(code) {
   if (!made.has(code)) {
-    const [name, ...rows] = EFFECT_LIST[code] ?? ["Unknown effect"];
-    const syncs = rows.map((r) => r[6]).filter((p) => p !== undefined);
+    const [name, , basedOn = "", ...rows] = EFFECT_LIST[code] ?? ["Unknown effect"];
+    const syncs = rows.map((r) => r[7]).filter((p) => p !== undefined);
     made.set(code, Object.freeze({
-      name,
-      settings: Object.freeze(rows.map(([pos, name, min, max, step, choices, syncedBy]) =>
-        Object.freeze({ pos, name, min, max, step, choices: choices ?? null, syncedBy: syncedBy ?? null, isSync: syncs.includes(pos) }))),
+      name, basedOn,
+      settings: Object.freeze(rows.map(([pos, name, min, max, step, def, choices, syncedBy]) =>
+        Object.freeze({ pos, name, min, max, step, def, choices: choices ?? null, syncedBy: syncedBy ?? null, isSync: syncs.includes(pos) }))),
     }));
   }
   return made.get(code);
+}
+
+const byModule = new Map();
+/** The codes of every effect a module can have, in the pedal's order. */
+export function effectsFor(bit) {
+  if (!byModule.has(bit)) byModule.set(bit, Object.freeze(Object.keys(EFFECT_LIST).map(Number).filter((code) => EFFECT_LIST[code][1] === bit)));
+  return byModule.get(bit);
+}
+
+/** The 8 numbers a module has just after this effect was chosen. */
+export function defaultsOf(code) {
+  const values = Array(8).fill(0);
+  for (const s of effectOf(code).settings) values[s.pos] = s.def;
+  return values;
+}
+
+const FACTORY_SNAPTONES = 50; // the other 30 places are the user's
+/**
+ * The effects to choose from: Valeton's, and the user's own SnapTones and IRs. Empty places are
+ * left out, except the one in use.
+ * @param {{snapTones: {name, loaded}[], irs: {name, loaded}[]}} lists as read from the pedal; empty if that failed
+ * @returns {{code, name, basedOn, own: boolean}[]}
+ */
+export function choicesFor(bit, lists, now) {
+  return effectsFor(bit).flatMap((code) => {
+    const place = placeOf(code);
+    const { name, basedOn } = effectOf(code);
+    if (!place) return [{ code, name, basedOn, own: false }];
+    const there = lists[place.list]?.[place.index];
+    const factory = place.list === "snapTones" && place.index < FACTORY_SNAPTONES;
+    if (!factory && !there?.loaded && code !== now) return [];
+    return [{ code, name: there?.name || name, basedOn, own: !factory }];
+  });
 }
 
 /**

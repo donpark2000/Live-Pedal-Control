@@ -3,6 +3,7 @@ import { realClock as clock } from "../core/clock.js";
 import { blockerOf, MODULES, nameOf, VOLUME_MAX } from "../core/gp50.js";
 import { Live } from "../core/live.js";
 import { Logger } from "../core/log.js";
+import { Chooser } from "./chooser.js";
 import { startOffline } from "./offline.js";
 import { Panel } from "./panel.js";
 import { moreRows, resultRows } from "./results.js";
@@ -64,6 +65,10 @@ const panel = new Panel({
   at: { panel: $("panel"), which: $("which"), effect: $("effect"), settings: $("settings"), before: $("before"), after: $("after") },
   live, selection, hold, redraw: () => draw(),
 });
+const chooser = new Chooser({
+  at: { name: $("name"), chooser: $("chooser"), title: $("title"), said: $("said"), own: $("own"), done: $("done"), list: $("list"), play: $("play") },
+  live, selection, redraw: () => draw(),
+});
 const volume = new Slider({ name: "Volume", min: 0, max: VOLUME_MAX, step: 1, text: String, change: (v) => live.changeVolume(v), hold: (held) => hold("volume", held) });
 $("volume").append(volume.element);
 onTouch($("down"), () => live.stepPatch(-1));
@@ -124,6 +129,7 @@ function draw() {
   volume.enable(live.ready);
   if (live.ready) volume.show(live.volume);
   panel.draw();
+  chooser.draw();
   if (!$("menu").hidden) drawCounts();
 }
 

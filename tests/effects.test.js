@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { EFFECT_LIST } from "../src/core/effect-list.js";
-import { effectOf, fit, isLocked, placeOf, valueText } from "../src/core/effects.js";
-import { HIGHEST, LOWEST, mayBeSent, settingMessage, SETTINGS } from "../src/core/gp50.js";
+import { choicesFor, defaultsOf, effectOf, effectsFor, fit, isLocked, placeOf, valueText } from "../src/core/effects.js";
+import { HIGHEST, LOWEST, mayBeSent, MODULES, settingMessage, SETTINGS } from "../src/core/gp50.js";
+import { bitOf } from "./helpers.js";
 import { LIST, listText, MAP } from "../tools/make-effect-list.js";
 
 const codes = Object.keys(EFFECT_LIST).map(Number);
@@ -26,6 +27,7 @@ test("every setting of every effect: known places and ranges, and both its ends 
     for (const s of settings) {
       assert.ok(s.pos < SETTINGS && s.min < s.max && [0.1, 1].includes(s.step), `${name} ${s.name}`);
       assert.ok(s.min >= LOWEST && s.max <= HIGHEST);
+      assert.ok(fit(s, s.def) === s.def && defaultsOf(code)[s.pos] === s.def, `${name} ${s.name}: ${s.def}`);
       if (s.choices) assert.deepEqual([s.min, s.max], [0, s.choices.length - 1], `${name} ${s.name}`);
       for (const v of [s.min, s.max]) assert.ok(mayBeSent(settingMessage(9, s.pos, v)), `${name} ${s.name} ${v}`);
       n++;
@@ -54,5 +56,22 @@ test("SnapTones and user IRs have a place in the pedal's own lists; an unknown e
   assert.deepEqual(placeOf(0x0f000034), { list: "snapTones", index: 52 });
   assert.deepEqual(placeOf(0x0a100013), { list: "irs", index: 19 });
   assert.deepEqual([placeOf(0x0f000050), placeOf(0x0a100014), placeOf(0x07000004)], [null, null, null]);
-  assert.deepEqual(effectOf(0x12345678), { name: "Unknown effect", settings: [] });
+  assert.deepEqual(effectOf(0x12345678), { name: "Unknown effect", basedOn: "", settings: [] });
+});
+
+test("what each module can choose from: every effect in one module, and only the user's places that are filled", () => {
+  const count = (name) => effectsFor(bitOf(name)).length;
+  assert.deepEqual(MODULES.map((m) => count(m.name)), [1, 12, 10, 80, 32, 41, 5, 11, 10, 10]); // 212 in all
+  const place = (name, loaded) => ({ name, loaded });
+  const lists = {
+    snapTones: Array.from({ length: 80 }, (_, i) => place(i < 50 ? `F${i}` : i === 53 ? "Mine" : `Empty ${i - 49}`, i === 53)),
+    irs: Array.from({ length: 20 }, (_, i) => place(i === 2 ? "My Cab" : `User IR ${i + 1}`, i === 2)),
+  };
+  const tones = choicesFor(bitOf("N->S"), lists, 0x0f000000);
+  assert.equal(tones.length, 51);
+  assert.deepEqual([tones[0], tones[50]], [{ code: 0x0f000000, name: "F0", basedOn: "", own: false }, { code: 0x0f000035, name: "Mine", basedOn: "", own: true }]);
+  assert.deepEqual(choicesFor(bitOf("CAB"), lists, 0x0a000012).filter((c) => c.own).map((c) => c.name), ["My Cab"]);
+  assert.equal(choicesFor(bitOf("N->S"), lists, 0x0f00004f).at(-1).name, "Empty 30"); // the one in use, though empty
+  assert.equal(choicesFor(bitOf("N->S"), {}, 0x0f000000).length, 50); // the names weren't read
+  assert.equal(choicesFor(bitOf("AMP"), {}, 0x07000004).find((c) => c.name === "UK 800").basedOn, "Marshall JCM800");
 });

@@ -1,46 +1,45 @@
-# Review: the live-control screen (2026-12-29)
+# Review: the live-control screen (2026-12-29, effects added 2026-12-30)
 
 Part 1 is the test on the pedal. Part 2 is what I decided while building; each item stands
 by itself. Answer only the ones you'd change. What you agreed before is in
 [`HANDOFF.md`](HANDOFF.md), "The live-control screen".
 
-Tried so far on a pretend pedal only. **Settings, volume and patch changes have never been
-sent to your GP-50.** The messages are published ones, tested by others on a GP-50 by USB. The
-page can't save to a patch: it refuses to send anything but the reads and the four live changes.
+Settings, volume and patch changes work on your GP-50 (your test of 2026-12-29). **Choosing an
+effect has never been sent to it.** The message is a published one, tested by its author on a GP-50 by
+USB. The page can't save to a patch: it refuses to send anything but the reads and the five live
+changes, and only effects that belong to the module.
 
 ## Part 1: the test on the pedal
 
-**Goal:** the pedal does what the screen says, for each new kind of change.
+**Goal:** choosing an effect does on the pedal what the screen says, and the whole is good to
+play with.
 
 **Pass criteria (proposed; the last two are the ones you set for the half hour):**
-- Each change alters what the screen says it does, and nothing else.
+- The pedal gets the effect that was chosen, with the settings the screen shows, and nothing else changes.
 - After changing patch and coming back, the patch is as it was saved.
 - At most 1 missed message in 50, and no dropped connection.
 - No delay that bothers you.
 
-Start on a patch you wouldn't mind losing. Do steps 2-4 in this order, touching nothing
-else: each tries one new message by itself. **If a step does something odd, stop there,** press
-☰ and **Save log**.
+Start on a patch you wouldn't mind losing. **If a step does something odd, stop there,** press ✕,
+then ☰ and **Save log**.
 
-1. **Checks: does it connect and show the right things?** Force stop Valeton Suite, use pairing
-   mode, open the page, **Connect**. It takes about 2 seconds longer than before. Compare the
-   effect names, the volume and one module's numbers with the pedal.
-2. **Checks: one setting.** Turn AMP on, so that its settings show. Press **+** once, then **−**
-   once. Does the number on the pedal follow? Then slide it, and listen.
-3. **Checks: patch volume.** Slide **Volume** a little down, then back.
-4. **Checks: patch change.** Press **▶** once, then **◀** once. Does the pedal follow, and are the
-   changes from steps 2 and 3 gone?
-5. **Checks: settings with two positions.** Find a tile with a dashed edge (Trail, on many delays
-   and reverbs) and touch it. Does it switch on the pedal?
-6. **Checks: does the screen follow the pedal?** Turn a knob on the pedal, turn a module on, choose
-   another effect, change patch. Each should show within about 2 seconds.
-7. **Checks: which settings show.** Turn modules on and off while playing. Is the module
-   shown the one you want, and do the arrows ‹ › reach the others?
-8. **Checks: is it good to play with?** Press ☰, **Start counts over**, and play for 15
+1. **Checks: do you have the new version?** Close the app and open it again with internet. ☰ should show
+   the version I give you when it's published.
+2. **Checks: choosing one effect.** Turn DST on. Touch its effect's name in the settings section, and
+   choose another. Does the pedal show the same effect, and the same numbers? Is there a gap in the sound?
+3. **Checks: the way back.** Move one of its settings, then press **Back to the patch's own**. Are the
+   first effect and its numbers back, on the pedal too?
+4. **Checks: is it gone after a patch change?** Choose another effect, press ✕, then **▶** and **◀**.
+   The patch should have its own effect again.
+5. **Checks: the long lists.** Do the same with AMP, then CAB, then N->S. Are your own SnapTones and
+   IRs there, by the right names, and no empty places? Does scrolling ever choose something?
+6. **Checks: does the screen follow the pedal?** Choose another effect on the pedal, once with the
+   list open and once with it closed.
+7. **Checks: is it good to play with?** Press ☰, **Start counts over**, and play for 15
    minutes using everything. Then ☰, **Save log**, and send me the log.
 
-For me, nothing for you to do: read from the log how fast a slider sends, what was missed, and
-whether your pedal repeats our own changes back to us.
+For me, nothing for you to do: read from the log how fast a slider sends, what was missed, how
+long an effect takes, and whether your pedal repeats our own changes back to us.
 
 ## Part 2: what I decided
 
@@ -100,3 +99,25 @@ You'll see: for example "Dark Twin" under AMP. The pedal's names are read once p
 renamed on the pedal shows after the next Connect.
 Why: reading them each time would slow down patch changes.
 Alternative: a "read names again" button in ☰.
+
+**11. Choosing an effect resets that module's settings, and "Back to the patch's own" undoes it.**
+You'll see: the new effect with its standard numbers. Going back gives the patch's effect with its
+numbers as you last had them.
+Why: the pedal itself resets them. Without a way back, one wrong touch would cost your settings.
+Alternative: remember the numbers of every effect you tried, not only the patch's own.
+
+**12. An effect that had tempo Sync on comes back without it.**
+You'll see: an orange note that says so. Leaving the patch and coming back restores it fully.
+Why: the page doesn't change Sync (item 1), and choosing an effect turns it off.
+Alternative: goes with item 1.
+
+**13. Patch changes, volume and ☰ are covered while the list is open.**
+You'll see: the popup covers everything but the settings section. A patch changed on the pedal, or a lost
+connection, closes it.
+Why: you can't leave the patch by accident while comparing, and there's more room for large buttons.
+Alternative: a smaller popup that leaves the top row free, with one row of effects less.
+
+**14. Notes appear over the bottom of the list.**
+You'll see: for example "AMP effect didn't change. Try it again." The list doesn't move.
+Why: if the list moved down for the note, your finger could land on another effect.
+Alternative: a note in the title row, but there's little room on the phone.

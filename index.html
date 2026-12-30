@@ -23,11 +23,18 @@
     <section id="panel" aria-label="Settings">
       <div id="who">
         <button id="before" aria-label="Previous module that is on">‹</button>
-        <div><b id="which"></b><small id="effect"></small></div>
+        <button id="name" aria-haspopup="dialog"><b id="which"></b><small id="effect"></small></button>
         <button id="after" aria-label="Next module that is on">›</button>
       </div>
       <div id="settings"></div>
       <p id="none">Turn a module on to change its settings.</p>
+    </section>
+    <section id="chooser" role="dialog" aria-labelledby="title" hidden>
+      <p id="title"></p>
+      <button id="own"><small>Back to the patch's own</small><b></b></button>
+      <button id="done" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
+      <p id="said" role="status"></p>
+      <div id="list"></div>
     </section>
     <section id="card">
       <p id="note" role="alert"></p>

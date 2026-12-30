@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { unpacker } from "../src/core/ble-link.js";
-import { buildFrame, decodeNames, decodePatch, decodePlaces, mayBeSent, meaningOf, moduleMessage, MODULES, parseFrame, patchMessage, readMessage, Reply, settingMessage, toHex, volumeMessage, withEffect, withModules, withSetting, withVolume } from "../src/core/gp50.js";
+import { effectsFor } from "../src/core/effects.js";
+import { buildFrame, effectMessage, decodeNames, decodePatch, decodePlaces, mayBeSent, meaningOf, moduleMessage, MODULES, parseFrame, patchMessage, readMessage, Reply, settingMessage, toHex, volumeMessage, withEffect, withModules, withSetting, withVolume } from "../src/core/gp50.js";
 import { realBody, realSettings } from "./helpers.js";
 
 test("messages are byte for byte what the pedal is known to take", () => {
@@ -18,14 +19,18 @@ test("messages are byte for byte what the pedal is known to take", () => {
   // Our pedal announced NR's knob at 24 with this (log of 2026-12-29); a change has 11 for 12.
   const announced = [0x12, 0x48, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xc0, 0x41];
   assert.deepEqual(parseFrame(settingMessage(0, 0, 24)).payload, [0x11, ...announced.slice(1)]);
+  // Choosing an effect: [0x11, 0x47, module u32, module u32, effect u32], from Editor_GP-5_GP-50's README.
+  assert.deepEqual(parseFrame(effectMessage(3, 0x07000004)).payload, [0x11, 0x47, 3, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 7]);
+  assert.deepEqual(meaningOf([0x12, 0x47, 3, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 7]), { kind: "effect", bit: 3, code: 0x07000004 });
+  assert.deepEqual(meaningOf([0x12, 0x47, 3]), { kind: "effect", bit: null, code: null });
   assert.deepEqual(meaningOf(announced), { kind: "setting", bit: 0, pos: 0, value: 24 });
 });
 
-test("only the reads and the four live changes can be sent; a save, a patch write or a guess can't", () => {
+test("only the reads and the five live changes can be sent; a save, a patch write or a guess can't", () => {
   const upTo = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
   const allowed = [...["slot", "patch", "names", "snapTones", "irs"].map(readMessage), ...MODULES.flatMap((m) => [moduleMessage(m.bit, true), moduleMessage(m.bit, false)]),
-    ...upTo(100, patchMessage), ...upTo(101, volumeMessage), ...upTo(80, (i) => settingMessage(i >> 3, i & 7, i * 50 - 50))];
-  assert.equal(allowed.filter(mayBeSent).length, 306);
+    ...MODULES.flatMap(({ bit }) => effectsFor(bit).map((code) => effectMessage(bit, code))), ...upTo(100, patchMessage), ...upTo(101, volumeMessage), ...upTo(80, (i) => settingMessage(i >> 3, i & 7, i * 50 - 50))];
+  assert.equal(allowed.filter(mayBeSent).length, 518);
   let refused = 0;
   for (let kind = 0; kind < 256; kind++) {
     for (let fn = 0; fn < 256; fn++) {
@@ -43,7 +48,9 @@ test("only the reads and the four live changes can be sent; a save, a patch writ
     save, [0x11, 0x1d, 5, 0, 0, 0], [0x11, 0x43, 100, 0, 0, 0], [0x11, 0x43, 5], [0x12, 0x43, 5, 0, 0, 0], // a patch that isn't, a short one, a write as a read
     [0x11, 0x42, 1, 0x20, 0, 0, 101, 0, 0, 0], [0x11, 0x42, 2, 0x20, 4, 0, 50, 0, 0, 0], // too loud; the tempo
     setting(10, 0, 50), setting(3, 8, 50), setting(3, 0, -51), setting(3, 0, 4001), setting(3, 0, NaN), setting(3, 0, Infinity), [...setting(3, 0, 50), 0],
-    [0x11, 0x47, 3, 0, 0, 0, 3, 0, 0, 0, 4, 0, 0, 7], [0x11, 0x4d, 1, 0, 0, 0, 2, 0, 0, 0], // another effect; the CTRL switches
+    [0x11, 0x47, 3, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0x0b], [0x11, 0x47, 3, 0, 0, 0, 2, 0, 0, 0, 4, 0, 0, 7], // a delay as an amp; two modules
+    [0x11, 0x47, 3, 0, 0, 0, 3, 0, 0, 0, 5, 0, 0, 7], [0x11, 0x47, 9, 0, 0, 0, 9, 0, 0, 0, 80, 0, 0, 0x0f], // no such effect, no such SnapTone
+    [0x11, 0x4d, 1, 0, 0, 0, 2, 0, 0, 0], // the CTRL switches
   ];
   for (const payload of [...wrong, [0x11, 0x49, 10, 0, 0, 0, 1, 0, 0, 0], [0x11, 0x49, 1, 0, 0, 0, 2, 0, 0, 0]]) {
     assert.equal(mayBeSent(buildFrame(1, 0, payload)), false, toHex(payload));
@@ -73,9 +80,9 @@ test("a real patch: its volume, effects and settings, and each can be changed by
 });
 
 test("SnapTone and IR names: a flag for each, then the names; a short list is refused", () => {
-  const list = [...Array(20).fill(1), ...Array.from({ length: 20 }, (_, i) => Array.from({ length: 16 }, (_, k) => `IR ${i}\0old`.charCodeAt(k) || 0)).flat()];
+  const list = [...Array.from({ length: 20 }, (_, i) => (i ? 1 : 0)), ...Array.from({ length: 20 }, (_, i) => Array.from({ length: 16 }, (_, k) => `IR ${i}\0old`.charCodeAt(k) || 0)).flat()];
   const names = decodePlaces(20)(list);
-  assert.deepEqual([names.length, names[0], names[19]], [20, "IR 0", "IR 19"]);
+  assert.deepEqual([names.length, names[0], names[19]], [20, { loaded: true, name: "IR 0" }, { loaded: false, name: "IR 19" }]);
   assert.throws(() => decodePlaces(80)(list), /340 bytes, expected 1360/);
 });
 

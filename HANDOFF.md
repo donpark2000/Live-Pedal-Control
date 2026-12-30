@@ -45,7 +45,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   version 7881c2f. See "The installed app".
 - **The live-control screen's first test on the pedal (developer, 2026-12-29): everything tried
   worked well,** and it "seems quite intuitive and usable". So settings, volume and patch
-  changes now work on our GP-50. The 15 minutes of playing (step 8) isn't done, and there's no
+  changes now work on our GP-50. The 15 minutes of playing isn't done, and there's no
   log yet, so how fast a slider sends, and whether anything was missed, isn't known.
 - **On an iPhone it works in the Bluefy app: "works great" (developer, 2026-12-30),** but
   Bluefy shows no way to install it. Not in the usual browsers: Safari and Edge there have no
@@ -54,9 +54,13 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   is a browser app that adds it; [WebBLE](https://apps.apple.com/de/app/ioswebble/id6761301368), a Safari
   extension (iOS 26 or later), says it does too, not tried. With Wi-Fi off it works
   fine there (developer, 2026-12-30; whether mobile data was off too wasn't said), so it's a good
-  backup. To check: whether the connection and the screen stay on.
-- **Next:** step 8 of the test in
-  [`REVIEW.md`](REVIEW.md), which also has what Claude decided while building. Move the answers
+  backup. The connection held and the screen didn't lock in the first
+  25 minutes (developer, 2026-12-30).
+- **Choosing an effect is built (2026-12-30; developer: "Build it"),** as a popup, and tried on the
+  pretend pedal only. Its message (`11 47`) has never been sent to our pedal. Not published yet.
+  See "Later versions".
+- **Next:** publish with the developer's OK, then the test in
+  [`REVIEW.md`](REVIEW.md) (the 15 minutes of playing is its last step), which also has what Claude decided while building. Move the answers
   here, then delete that file.
 
 **The Bluetooth test (done). Checks: whether Bluetooth, with our own code, is dependable
@@ -137,8 +141,8 @@ most 1 missed press in 50, and no delay that bothers you.
 **How it works.** `npm test` runs everything; `npm run serve`, then
 <http://localhost:8020/?pretend> tries it without a pedal (`?pretend=bad` loses presses
 and drops the link). Publishing: `gh workflow run Site`, after the developer's OK.
-- `src/core/gp50.js`: the messages. Only five reads and the four live changes (module,
-  setting, patch volume, patch) can be sent; there is no save message in the code.
+- `src/core/gp50.js`: the messages. Only five reads and the five live changes (module,
+  setting, effect, patch volume, patch) can be sent, and only an effect that belongs to the module; there is no save message in the code.
 - `src/core/effects.js`: effects' names, settings and ranges, from `effect-list.js`, which
   `node tools/make-effect-list.js` makes from the Patch Manager's `effect-map.json`. A test
   fails when it's out of date.
@@ -150,7 +154,8 @@ and drops the link). Publishing: `gh workflow run Site`, after the developer's O
 - **AMP and CAB under N->S:** worked out by the page (`blockerOf` in `gp50.js`) from the
   modules' on/off bits, as the pedal keeps AMP's and CAB's own.
 - `src/dev/pretend-pedal.js`: the pretend pedal. `src/ui/`: the page; `selection.js` has which
-  module's settings show, `panel.js` the settings section, `slider.js` the slider.
+  module's settings show, `panel.js` the settings section, `slider.js` the slider, `chooser.js` the
+  popup with the effects.
 - **Patch, SnapTone and IR names** are read once per Connect (4-5 s, before the buttons work;
   estimated, not yet timed on the pedal), so one changed on the pedal shows after Disconnect and Connect.
 - **Tempo sync** can't be changed from the page, nor a time or rate while it's synced: the
@@ -338,18 +343,22 @@ settings, the most any effect has, so the buttons don't move from one module to 
 
 **Later versions, proposed by Claude, not decided.** The developer asked (2026-12-29) whether
 effects and their settings can be reached too. They can; see "Effects and their settings".
-- Choosing another effect. **The developer missed it when using the app (2026-12-30);** a mockup
-  is waiting for their opinion: `mockups/choose-effect.html`. Scrolling is fine; the buttons must be
-  big enough not to press the wrong one, or two at once (developer). In the mockup (Claude): the
-  effect's name in the settings section opens the list; 66 px high buttons, 10 px apart; it chooses on
-  letting go, so scrolling chooses nothing; it stays open for comparing; the patch's own effect comes back with its
-  settings as they were; empty SnapTone and IR places are hidden. The developer (2026-12-30): "quite
-  functional", probably prefers the settings in view, and suggested a popup with a normal close in the
-  top right corner. The mockup now has that, covering all but the settings: 5 effects
-  to a row for 4 on the tablet held wide. To decide: the popup or not, and whether to show what each
-  effect is based on (known for AMP, DST, most of PRE and MOD; hardly any others). `11 47` is still to be tried on the pedal. To choose from: AMP 32, PRE 12, MOD 11, DST, DLY and RVB 10 each, EQ 5,
-  NR 1, CAB 21 and 20 user IRs, N->S up to 80. It's the nearest to patch creation, which was left out
-  on purpose (2026-12-21), and it puts that module's settings back to their defaults.
+- **Choosing another effect: built 2026-12-30,** not tried on the pedal yet (`REVIEW.md` has the test).
+  - The developer missed it when using the app (2026-12-30). They said: scrolling is fine; the buttons
+    must be big enough not to press the wrong one, or two at once; the settings should stay in view;
+    and suggested a popup with a normal close in the top right corner. Then: "Build it".
+  - As built (after `mockups/choose-effect.html`): the effect's name in the settings section opens the
+    list, which covers all but the settings. Buttons are 66 px high, 10 px apart, 5, 3 or 2 to a row. It
+    chooses on letting go, so scrolling chooses nothing, and stays open for comparing. Each effect
+    shows what it's based on, where known (AMP, DST, most of PRE and MOD; hardly any others).
+    Empty SnapTone and IR places are hidden.
+  - "The patch's own" is what the patch had when it was read, with its settings as they were when it
+    was left. It's still known after a drop. An effect that had tempo sync comes back without it,
+    and the page says so.
+  - If the message is lost, the effect is sent again, then the settings changed after it.
+  - To choose from: AMP 32, PRE 12, MOD 11, DST, DLY and RVB 10 each, EQ 5, NR 1, CAB 21 and 20 user
+    IRs, N->S up to 80. It's the nearest to patch creation, which was left out on purpose (2026-12-21),
+    and it puts that module's settings back to their defaults.
 
 **Effects and their settings (checked 2026-12-29):**
 - **Reading: we already have it.** The patch the page reads holds all 10 effects and their

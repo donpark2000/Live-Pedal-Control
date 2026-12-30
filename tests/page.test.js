@@ -19,7 +19,7 @@ test("the counts in words", () => {
   assert.equal(r["Longest delay"], "300 ms");
   assert.equal(r["Connection drops"], "2 (back after 1.2 s, 1 not back)");
   assert.equal(r["Read again after a failed read"], "1 time");
-  assert.deepEqual([rows({ patches: 3 })["Patch changes"], rows({ patches: 9, patchesMissed: 2 })["Patch changes"], rows({ settings: 9, settingsMissed: 2, settingsFailed: 1 })["Setting and volume messages"]],
+  assert.deepEqual([rows({ patches: 3 })["Patch changes"], rows({ patches: 9, patchesMissed: 2 })["Patch changes"], rows({ settings: 9, settingsMissed: 2, settingsFailed: 1 })["Setting, effect and volume messages"]],
     ["3", "9 (2 sent again)", "9 (2 sent again, 1 failed)"]);
   assert.equal(median([1, 3]), 2);
   assert.equal(clockText(59999), "0:59");
