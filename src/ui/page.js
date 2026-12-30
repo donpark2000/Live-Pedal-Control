@@ -4,6 +4,7 @@ import { blockerOf, MODULES, nameOf, VOLUME_MAX } from "../core/gp50.js";
 import { Live } from "../core/live.js";
 import { Logger } from "../core/log.js";
 import { Chooser } from "./chooser.js";
+import { saveText } from "./save.js";
 import { startOffline } from "./offline.js";
 import { Panel } from "./panel.js";
 import { moreRows, resultRows } from "./results.js";
@@ -196,19 +197,25 @@ $("connect").onclick = async () => {
 
 $("over").onclick = () => live.startOver();
 
-$("save").onclick = () => {
+$("save").onclick = async () => {
   const now = new Date();
   const text = log.text([
     "Live Pedal Control", `Version: ${VERSION}${pretend === null ? "" : ", pretend pedal"}`, `Saved: ${now.toISOString()}`,
     `Browser: ${navigator.userAgent}`, screenText(), `Opened as: ${offline()}`, "",
     ...[...resultRows(live.results()), ...moreRows(live.results())].map(([name, value]) => `${name}: ${value}`),
   ]);
+  $("saved").textContent = "";
+  const { note, why } = await saveText(`live-pedal-log_${now.toISOString().slice(0, 19).replace("T", "_").replaceAll(":", "")}.txt`, text, { navigator, download });
+  $("saved").textContent = note;
+  for (const line of why) log.warn(line);
+};
+function download(name, text) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-  a.download = `live-pedal-log_${now.toISOString().slice(0, 19).replace("T", "_").replaceAll(":", "")}.txt`;
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-};
+}
 
 // The screen stays on while the pedal is connected. The browser lets go of it whenever the page is hidden.
 let awake = null;

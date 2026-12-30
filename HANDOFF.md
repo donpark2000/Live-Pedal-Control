@@ -55,7 +55,10 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   extension (iOS 26 or later), says it does too, not tried. With Wi-Fi off it works
   fine there (developer, 2026-12-30; whether mobile data was off too wasn't said), so it's a good
   backup. The connection held and the screen didn't lock in the first
-  25 minutes (developer, 2026-12-30).
+  25 minutes (developer, 2026-12-30). **Save log did nothing there** (developer, 2026-12-30): the
+  page offered a download, which such apps can ignore. It now opens the share sheet on an iPhone or iPad,
+  or copies the log if that fails (`src/ui/save.js`). Not tried in Bluefy yet.
+- **It connects from Edge on the Windows PC too,** on the first try in 1.4 s (log of 2026-12-30).
 - **Choosing an effect is built (2026-12-30; developer: "Build it"),** as a popup, and tried on the
   pretend pedal only. Its message (`11 47`) has never been sent to our pedal. Not published yet.
   See "Later versions".
@@ -396,9 +399,14 @@ effects and their settings can be reached too. They can; see "Effects and their 
   messages or plays the drums as Bluetooth sound isn't said.
 - **On the pedal:** the tuner is A and B together, any button closes it; it mutes by default. DRUM
   starts and stops; held, it opens pattern, tempo, volume and sync.
-- **To try first, sending nothing:** use the tuner and the drums on the pedal while the page is
-  connected, then save the log. Every message the page doesn't know is in it as "The pedal says".
-  Sending a form learned that way isn't "published", so it needs the developer's OK.
+- **The pedal says nothing about them by itself (developer's log, 2026-12-30, version 7881c2f, in Edge on the
+  Windows PC, 65 s connected).** The tuner, drums and looper were used on the pedal. All 102 packets
+  received were our own reads' answers, or patch changes (55 and back to 54, twice, probably from
+  A and B not landing at quite the same moment). So the page can't mirror the tuner by listening. Not
+  excluded: that the pedal answers a question we don't know. The page sent nothing but its reads.
+- **What's left for the drums:** find out what Valeton Suite's mobile app sends for them, for example
+  with Android's own Bluetooth log on the tablet. Sending a form learned that way isn't
+  "published", so it needs the developer's OK. Not decided.
 
 **The GP-5, only an idea; no work on it yet (developer, 2026-12-29).** It has Bluetooth too, and jadebeer, a
 GP-5 owner, may be willing to test it. The page refuses a GP-5 now, by its name and by its

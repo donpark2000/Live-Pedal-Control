@@ -38,6 +38,9 @@ then ☰ and **Save log**.
 7. **Checks: is it good to play with?** Press ☰, **Start counts over**, and play for 15
    minutes using everything. Then ☰, **Save log**, and send me the log.
 
+8. **Checks: does Save log work on your phone?** In Bluefy press ☰, then **Save log**. You should get the
+   iPhone's share sheet (choose **Save to Files** or **Mail**), or a line saying the log is copied.
+
 For me, nothing for you to do: read from the log how fast a slider sends, what was missed, how
 long an effect takes, and whether your pedal repeats our own changes back to us.
 
