@@ -60,8 +60,10 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   or copies the log if that fails (`src/ui/save.js`). Not tried in Bluefy yet.
 - **It connects from Edge on the Windows PC too,** on the first try in 1.4 s (log of 2026-12-30).
 - **Choosing an effect is built (2026-12-30; developer: "Build it"),** as a popup, and tried on the
-  pretend pedal only. Its message (`11 47`) has never been sent to our pedal. Published by the
+  pretend pedal only. Published by the
   developer's OK (2026-12-30), version d2acfaf, with the Save log fix for the iPhone.
+  **Its message (`11 47`) works on our pedal:** "Changing the DST effect worked" (developer,
+  2026-12-30). The rest of the test isn't done.
   See "Later versions".
 - **Next:** the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
@@ -347,15 +349,19 @@ settings, the most any effect has, so the buttons don't move from one module to 
 
 **Later versions, proposed by Claude, not decided.** The developer asked (2026-12-29) whether
 effects and their settings can be reached too. They can; see "Effects and their settings".
-- **Choosing another effect: built 2026-12-30,** not tried on the pedal yet (`REVIEW.md` has the test).
+- **Choosing another effect: built 2026-12-30,** tried on the pedal with one DST effect (`REVIEW.md` has the rest of the test).
   - The developer missed it when using the app (2026-12-30). They said: scrolling is fine; the buttons
     must be big enough not to press the wrong one, or two at once; the settings should stay in view;
     and suggested a popup with a normal close in the top right corner. Then: "Build it".
   - As built (after `mockups/choose-effect.html`): the effect's name in the settings section opens the
-    list, which covers all but the settings. Buttons are 66 px high, 10 px apart, 5, 3 or 2 to a row. It
+    list. Buttons are 66 px high, 10 px apart, 4, 3 or 2 to a row. It
     chooses on letting go, so scrolling chooses nothing, and stays open for comparing. Each effect
     shows what it's based on, where known (AMP, DST, most of PRE and MOD; hardly any others).
     Empty SnapTone and IR places are hidden.
+  - The first version filled everything but the settings, and the developer found it "a new window", not a
+    popup: they expected "a dialog that pops up in a window over top", like a file chooser. So it's
+    now a smaller window with a title bar; the live screen shows through, dimmed, around it and can't be
+    touched. The settings stay free, as they had preferred.
   - "The patch's own" is what the patch had when it was read, with its settings as they were when it
     was left. It's still known after a drop. An effect that had tempo sync comes back without it,
     and the page says so.

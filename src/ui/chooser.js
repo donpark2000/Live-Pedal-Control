@@ -1,12 +1,12 @@
-// The popup to choose another effect from, for the module whose settings are shown. It covers
-// everything but those settings, so they can be changed while comparing, and the patch can't
-// be changed by accident.
+// The window to choose another effect from, for the module whose settings are shown. It floats over
+// the live screen, which stays visible behind it but can't be touched, so the patch can't be
+// changed by accident. The settings stay free, to change them while comparing.
 
 import { nameOf } from "../core/gp50.js";
 import { el } from "./touch.js";
 
 export class Chooser {
-  /** @param at the page's elements: {name, chooser, title, said, own, done, list, play} */
+  /** @param at the page's elements: {name, shade, title, said, own, done, list} */
   constructor({ at, live, selection, redraw }) {
     Object.assign(this, { at, live, selection, redraw });
     this.isOpen = false;
@@ -29,8 +29,7 @@ export class Chooser {
   draw() {
     const { at, live, selection: { bit } } = this;
     if (!live.ready || bit === null) this.isOpen = false; // another patch, or the connection went
-    at.chooser.hidden = !this.isOpen;
-    at.play.classList.toggle("choosing", this.isOpen);
+    at.shade.hidden = !this.isOpen;
     if (!live.ready || bit === null) return;
     const choices = live.choices(bit);
     at.name.disabled = !this.isOpen && choices.length < 2;

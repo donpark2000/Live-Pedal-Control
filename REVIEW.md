@@ -5,8 +5,7 @@ by itself. Answer only the ones you'd change. What you agreed before is in
 [`HANDOFF.md`](HANDOFF.md), "The live-control screen".
 
 Settings, volume and patch changes work on your GP-50 (your test of 2026-12-29). **Choosing an
-effect has never been sent to it.** The message is a published one, tested by its author on a GP-50 by
-USB. The page can't save to a patch: it refuses to send anything but the reads and the five live
+effect worked too, tried once with DST (2026-12-30).** The page can't save to a patch: it refuses to send anything but the reads and the five live
 changes, and only effects that belong to the module.
 
 ## Part 1: the test on the pedal
@@ -114,11 +113,12 @@ You'll see: an orange note that says so. Leaving the patch and coming back resto
 Why: the page doesn't change Sync (item 1), and choosing an effect turns it off.
 Alternative: goes with item 1.
 
-**13. Patch changes, volume and ☰ are covered while the list is open.**
-You'll see: the popup covers everything but the settings section. A patch changed on the pedal, or a lost
+**13. Patch changes, modules, volume and ☰ can't be touched while the list is open.**
+You'll see: a window over the live screen, which is dimmed around it. Touching the dimmed part does nothing;
+✕ closes the window. A patch changed on the pedal, or a lost
 connection, closes it.
-Why: you can't leave the patch by accident while comparing, and there's more room for large buttons.
-Alternative: a smaller popup that leaves the top row free, with one row of effects less.
+Why: you can't leave the patch by accident while comparing.
+Alternative: touching the dimmed part closes the window.
 
 **14. Notes appear over the bottom of the list.**
 You'll see: for example "AMP effect didn't change. Try it again." The list doesn't move.

@@ -67,7 +67,7 @@ const panel = new Panel({
   live, selection, hold, redraw: () => draw(),
 });
 const chooser = new Chooser({
-  at: { name: $("name"), chooser: $("chooser"), title: $("title"), said: $("said"), own: $("own"), done: $("done"), list: $("list"), play: $("play") },
+  at: { name: $("name"), shade: $("shade"), title: $("title"), said: $("said"), own: $("own"), done: $("done"), list: $("list") },
   live, selection, redraw: () => draw(),
 });
 const volume = new Slider({ name: "Volume", min: 0, max: VOLUME_MAX, step: 1, text: String, change: (v) => live.changeVolume(v), hold: (held) => hold("volume", held) });
