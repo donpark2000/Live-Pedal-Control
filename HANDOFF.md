@@ -52,8 +52,9 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   Bluetooth for web pages. All the usual iPhone browsers use Apple's engine, which leaves it out
   ([WebKit bug 101034](https://bugs.webkit.org/show_bug.cgi?id=101034), "won't fix"). [Bluefy](https://apps.apple.com/app/id1492822055)
   is a browser app that adds it; [WebBLE](https://apps.apple.com/de/app/ioswebble/id6761301368), a Safari
-  extension (iOS 26 or later), says it does too, not tried. To check in Bluefy: whether the
-  screen stays on, and whether the page opens without internet.
+  extension (iOS 26 or later), says it does too, not tried. With Wi-Fi off it works
+  fine there (developer, 2026-12-30; whether mobile data was off too wasn't said), so it's a good
+  backup. To check: whether the connection and the screen stay on.
 - **Next:** step 8 of the test in
   [`REVIEW.md`](REVIEW.md), which also has what Claude decided while building. Move the answers
   here, then delete that file.
@@ -337,7 +338,9 @@ settings, the most any effect has, so the buttons don't move from one module to 
 
 **Later versions, proposed by Claude, not decided.** The developer asked (2026-12-29) whether
 effects and their settings can be reached too. They can; see "Effects and their settings".
-- Choosing another effect. It's the nearest to patch creation, which was left out
+- Choosing another effect. **The developer missed it when using the app (2026-12-30);** how it should
+  look is under discussion. To choose from: AMP 32, PRE 12, MOD 11, DST, DLY and RVB 10 each, EQ 5,
+  NR 1, CAB 21 and 20 user IRs, N->S up to 80. It's the nearest to patch creation, which was left out
   on purpose (2026-12-21), and it puts that module's settings back to their defaults.
 
 **Effects and their settings (checked 2026-12-29):**
