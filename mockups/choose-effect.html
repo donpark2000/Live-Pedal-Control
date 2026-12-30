@@ -134,7 +134,14 @@ dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabul
 .choose[aria-pressed="true"] small { color: inherit; }
 [data-based="no"] .choose small { display: none; }
 #play.choosing #modules { display: none; }
-#play.choosing.whole #panel { display: none; }
+#done svg { display: none; width: 26px; height: 26px; stroke: currentColor; stroke-width: 3; fill: none; }
+/* the popup: over everything but the settings, which stay in use */
+.popup #chooser { position: relative; z-index: 1; margin-top: -60px; grid-template: 46px minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; padding: 8px; border: 2px solid var(--sel); border-radius: 12px; background: var(--panel); box-shadow: 0 0 0 100px #000a; clip-path: inset(-100px -100px 0 -100px); }
+.popup #side { grid-template: 46px / minmax(0, 1fr) minmax(0, 260px) 64px; gap: 10px; align-items: stretch; }
+.popup #title { display: block !important; align-self: center; text-align: left; font-size: 20px; padding-left: 4px; white-space: nowrap; overflow: hidden; }
+.popup #done { display: grid; place-items: center; background: var(--btn); border-color: var(--line); }
+.popup #done span { display: none; } .popup #done svg { display: block; }
+.popup #list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @container (max-width: 700px) {
   #who { grid-template-columns: 72px minmax(0, 1fr) 72px; }
   #name { flex-direction: row; gap: 8px; align-items: baseline; padding-top: 8px; }
@@ -143,7 +150,8 @@ dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabul
   #title { display: none; }
   #list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@container (max-width: 480px) { #list { grid-template-columns: repeat(2, minmax(0, 1fr)); } #side { grid-template-columns: minmax(0, 1fr) 100px; } .choose b { font-size: 16px; } }
+@container (max-width: 700px) { .popup #chooser { margin-top: -116px; } .popup #list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@container (max-width: 480px) { .popup #side { grid-template-columns: minmax(0, 1fr) 150px 56px; } #title span { display: none; } .popup #list { grid-template-columns: repeat(2, minmax(0, 1fr)); } #list { grid-template-columns: repeat(2, minmax(0, 1fr)); } #side { grid-template-columns: minmax(0, 1fr) 100px; } .choose b { font-size: 16px; } }
 
 /* the mockup's own controls, not part of the design */
 html, body { background: #0a0b0d; }
@@ -161,8 +169,8 @@ body { display: flex; flex-direction: column; }
 <body>
 <div id="about">
   <b>Mockup.</b> Touch the effect's name, bottom left.
-  <span>While choosing:</span><button data-way="stay">settings stay</button><button data-way="whole">list only</button>
-  <span>Based on:</span><button data-based="yes">shown</button><button data-based="no">hidden</button>
+  <span>List:</span><button data-way="popup">popup (your idea)</button><button data-way="stay">as before</button>
+  <span>Based on (AMP, DST, MOD, PRE):</span><button data-based="yes">shown</button><button data-based="no">hidden</button>
   <span>Size:</span><button data-size="961x433">tablet, wide</button><button data-size="601x820">tablet, tall</button><button data-size="360x690">phone</button><button data-size="fill">this screen</button>
 </div>
 <div id="stage"><div id="screen">
@@ -180,7 +188,7 @@ body { display: flex; flex-direction: column; }
       <div id="side">
         <p id="title"></p>
         <button id="own"><small>Back to the patch's own</small><b></b></button>
-        <button id="done" class="main">Close</button>
+        <button id="done" class="main" aria-label="Close"><span>Close</span><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
       </div>
       <div id="list"></div>
     </section>
@@ -774,7 +782,7 @@ const chooser = {
     if (!open) return;
     for (const { code, tile } of this.tiles) tile.setAttribute("aria-pressed", String(code === live.p.codes[this.bit]));
     const o = live.p.own[this.bit]?.code ?? live.p.codes[this.bit];
-    $("title").textContent = nameOf(this.bit);
+    $("title").replaceChildren(nameOf(this.bit), el("span", { textContent: " effects" }));
     $("own").querySelector("b").textContent = titleOf(o);
     $("own").disabled = o === live.p.codes[this.bit];
   },
@@ -804,15 +812,23 @@ function draw() {
 // ---- the mockup's own controls
 function pick(key, value) {
   for (const b of document.querySelectorAll("#about [data-" + key + "]")) b.setAttribute("aria-pressed", String(b.dataset[key] === value));
-  if (key === "way") $("play").classList.toggle("whole", value === "whole");
+  if (key === "way") { $("play").classList.toggle("popup", value === "popup"); draw(); }
   if (key === "based") $("app").dataset.based = value;
   if (key === "size") {
     $("stage").classList.toggle("fill", value === "fill");
     if (value !== "fill") [$("screen").style.width, $("screen").style.height] = value.split("x").map((n) => n + "px");
   }
 }
-for (const key of ["way", "based", "size"]) for (const b of document.querySelectorAll("#about [data-" + key + "]")) b.onclick = () => pick(key, b.dataset[key]);
-pick("way", "stay"); pick("based", "yes"); pick("size", matchMedia("(pointer: coarse)").matches ? "fill" : "961x433");
+for (const key of ["way", "based", "size"]) for (const b of document.querySelectorAll("#about [data-" + key + "]")) b.onclick = () => {
+  pick(key, b.dataset[key]);
+  if (key === "based" && (chooser.bit === null || !CHOICES[nameOf(chooser.bit)].some((c) => c[1]))) { // where there's something to see
+    if (!live.p.on.has("AMP")) live.press(bitOf("AMP"));
+    if (live.p.on.has("N->S")) live.press(bitOf("N->S"));
+    while (selection.bit !== bitOf("AMP")) selection.move(1);
+    chooser.open();
+  }
+};
+pick("way", "popup"); pick("based", "yes"); pick("size", matchMedia("(pointer: coarse)").matches ? "fill" : "961x433");
 draw();
 selection.move(2); draw(); // AMP
 </script>

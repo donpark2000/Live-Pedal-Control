@@ -343,8 +343,11 @@ effects and their settings can be reached too. They can; see "Effects and their 
   big enough not to press the wrong one, or two at once (developer). In the mockup (Claude): the
   effect's name in the settings section opens the list; 66 px high buttons, 10 px apart; it chooses on
   letting go, so scrolling chooses nothing; it stays open for comparing; the patch's own effect comes back with its
-  settings as they were; empty SnapTone and IR places are hidden. To decide: whether the settings
-  stay in view, and whether to show what each effect is based on. `11 47` is still to be tried on the pedal. To choose from: AMP 32, PRE 12, MOD 11, DST, DLY and RVB 10 each, EQ 5,
+  settings as they were; empty SnapTone and IR places are hidden. The developer (2026-12-30): "quite
+  functional", probably prefers the settings in view, and suggested a popup with a normal close in the
+  top right corner. The mockup now has that, covering all but the settings: 5 effects
+  to a row for 4 on the tablet held wide. To decide: the popup or not, and whether to show what each
+  effect is based on (known for AMP, DST, most of PRE and MOD; hardly any others). `11 47` is still to be tried on the pedal. To choose from: AMP 32, PRE 12, MOD 11, DST, DLY and RVB 10 each, EQ 5,
   NR 1, CAB 21 and 20 user IRs, N->S up to 80. It's the nearest to patch creation, which was left out
   on purpose (2026-12-21), and it puts that module's settings back to their defaults.
 
