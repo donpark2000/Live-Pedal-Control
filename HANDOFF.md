@@ -384,6 +384,22 @@ effects and their settings can be reached too. They can; see "Effects and their 
 - **To check:** whether changed settings are lost on a patch change, as modules are; how
   fast a slider may send; whether choosing an effect interrupts the sound.
 
+**Tuner and drums (asked by the developer, 2026-12-30; looked up, nothing built or tried):**
+- **By cable, documented:** CC58 and CC92-96 (table below). Bluetooth takes no such codes (published
+  by two projects, not tried by us).
+- **By Bluetooth, no message is published,** neither to switch them nor to show the tuner's reading.
+  Searched: rvalladares.com, Editor_GP-5_GP-50, and the editors of drewmerc302, jctux and lucanenni.
+- **Not to be used:** `11 15 00 04`, "Tuner" on rvalladares.com. It's one of five footswitch modes
+  (0-99, 0-9, A-Z, CTL, Tuner), so it changes a setting of the pedal and doesn't open the tuner.
+- **The drums can be reached somehow:** the manual (firmware 1.0.5) says the Valeton Suite mobile app has a
+  drum machine, with more patterns than the pedal's 10, over the wireless link. Whether it sends
+  messages or plays the drums as Bluetooth sound isn't said.
+- **On the pedal:** the tuner is A and B together, any button closes it; it mutes by default. DRUM
+  starts and stops; held, it opens pattern, tempo, volume and sync.
+- **To try first, sending nothing:** use the tuner and the drums on the pedal while the page is
+  connected, then save the log. Every message the page doesn't know is in it as "The pedal says".
+  Sending a form learned that way isn't "published", so it needs the developer's OK.
+
 **The GP-5, only an idea; no work on it yet (developer, 2026-12-29).** It has Bluetooth too, and jadebeer, a
 GP-5 owner, may be willing to test it. The page refuses a GP-5 now, by its name and by its
 patch, which is 45 bytes shorter: no expression pedal and no CTRL states (the Patch Manager's
@@ -416,11 +432,11 @@ codes: 0-63 is off, 64-127 is on.
 | CC24, CC25 | patch down, patch up |
 | CC28 | patch mode / stomp mode |
 | CC48-57 | modules on/off, in order: NR, PRE, DST, N->S, AMP, CAB, EQ, MOD, DLY, RVB |
-| CC58 | tuner |
+| CC58 | tuner: 0-63 off, 64-127 on |
 | CC59, 60, 62, 65-67 | looper |
 | CC69, CC70 | CTRL 1, CTRL 2 |
 | CC73-75 | tempo and tap |
-| CC92-96 | drum machine |
+| CC92-96 | drum machine: play/stop, pattern (0-9), volume (0-100), sync on/off; one opens its menu (the PDF's text doesn't line up, so check the page for which is which) |
 
 - There are no codes for effect knobs.
 - The manual names only the MIDI jack and USB as MIDI sources.
@@ -428,7 +444,8 @@ codes: 0-63 is off, 64-127 is on.
 **Bluetooth takes SysEx, not these codes** (published, rvalladares.com
 GP-50 guide). SysEx is therefore the way to go for wireless:
 - **Modules on/off, patch select, patch volume:** codes listed at
-  <https://rvalladares.com/gp5/sysex.php>. None for the looper or tuner.
+  <https://rvalladares.com/gp5/sysex.php>. None for the looper or drums. Its "Tuner" is a
+  footswitch mode, see "Tuner and drums".
 - **Effect settings:** `gp5-wc` has a change-parameter message. It's for
   the GP-5. Editor_GP-5_GP-50 says the live commands work the same on a GP-50
   (its author's test, by USB); its README lists them.
