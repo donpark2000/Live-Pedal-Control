@@ -47,11 +47,13 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   worked well,** and it "seems quite intuitive and usable". So settings, volume and patch
   changes now work on our GP-50. The 15 minutes of playing (step 8) isn't done, and there's no
   log yet, so how fast a slider sends, and whether anything was missed, isn't known.
-- **It doesn't work on an iPhone (developer, 2026-12-29):** Safari and Edge there have no
+- **On an iPhone it works in the Bluefy app: "works great" (developer, 2026-12-30),** but
+  Bluefy shows no way to install it. Not in the usual browsers: Safari and Edge there have no
   Bluetooth for web pages. All the usual iPhone browsers use Apple's engine, which leaves it out
-  ([WebKit bug 101034](https://bugs.webkit.org/show_bug.cgi?id=101034), "won't fix"). Two apps say
-  they add it, neither tried: [WebBLE](https://apps.apple.com/de/app/ioswebble/id6761301368), a Safari
-  extension (iOS 26 or later), and [Bluefy](https://apps.apple.com/app/id1492822055), a browser.
+  ([WebKit bug 101034](https://bugs.webkit.org/show_bug.cgi?id=101034), "won't fix"). [Bluefy](https://apps.apple.com/app/id1492822055)
+  is a browser app that adds it; [WebBLE](https://apps.apple.com/de/app/ioswebble/id6761301368), a Safari
+  extension (iOS 26 or later), says it does too, not tried. To check in Bluefy: whether the
+  screen stays on, and whether the page opens without internet.
 - **Next:** step 8 of the test in
   [`REVIEW.md`](REVIEW.md), which also has what Claude decided while building. Move the answers
   here, then delete that file.
