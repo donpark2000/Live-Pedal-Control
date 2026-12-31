@@ -12,11 +12,11 @@ at your own risk.
 
 **Open it at <https://donpark2000.github.io/Live-Pedal-Control/>**
 
-| On | Use | Tested with a GP-50 |
+| On | Use | Tested to work with a GP-50 |
 |---|---|---|
-| Android tablet or phone | Chrome or Edge | Yes, on a tablet, with a half-hour test of the module buttons |
-| iPhone | The [Bluefy](https://apps.apple.com/app/id1492822055) app | **Yes, it works,** held upright and sideways |
-| Windows PC | Chrome or Edge | Edge: it connects |
+| Android tablet or phone | Chrome or Edge | Yes, on a tablet |
+| iPhone | The [Bluefy](https://apps.apple.com/app/id1492822055) app | Yes |
+| Windows PC | Chrome or Edge | Connecting, in Edge |
 
 On an iPhone, Safari, Chrome and Edge can't be used: they have no Bluetooth for web pages. Bluefy is a
 browser app that does; open the address above in it.
