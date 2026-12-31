@@ -63,7 +63,8 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   pretend pedal only. Published by the
   developer's OK (2026-12-30), version d2acfaf, with the Save log fix for the iPhone.
   **Its message (`11 47`) works on our pedal:** "Changing the DST effect worked" (developer,
-  2026-12-30). The rest of the test isn't done.
+  2026-12-30). The rest of the test isn't done. The list as a floating window: published by the
+  developer's OK (2026-12-31), version c2259d9.
   See "Later versions".
 - **Next:** the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers

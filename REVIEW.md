@@ -23,7 +23,7 @@ Start on a patch you wouldn't mind losing. **If a step does something odd, stop 
 then ☰ and **Save log**.
 
 1. **Checks: do you have the new version?** Close the app and open it again with internet. ☰ should show
-   version d2acfaf.
+   version c2259d9.
 2. **Checks: choosing one effect.** Turn DST on. Touch its effect's name in the settings section, and
    choose another. Does the pedal show the same effect, and the same numbers? Is there a gap in the sound?
 3. **Checks: the way back.** Move one of its settings, then press **Back to the patch's own**. Are the
