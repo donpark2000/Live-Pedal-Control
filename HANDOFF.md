@@ -92,8 +92,10 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   line says whether the pedal is connected, as the header that said so is covered. Not published yet.
 - **Help and a version number are built (2026-12-31), to be reviewed by the developer first and then published
   together with the Settings page** (developer: "review the help first and then publish both at the same
-  time"). Help is one short page, from Settings and from the first screen: connecting, playing, the signs,
-  reporting a problem, about. Reporting is two buttons, Save log and Open GitHub's form (filled in by
+  time"). Help is one short page, from Settings and from the first screen: connecting, playing, visual indicators,
+  reporting a problem, about. Reviewed by the developer (2026-12-31): likes it; asked for the pedal's own save, the
+  title "Visual indicators", a clearer line about the orange message, and no dashed edges (never noticed).
+  That saving on the pedal keeps the app's changes is expected, not tried yet. Reporting is two buttons, Save log and Open GitHub's form (filled in by
   `src/ui/report.js`): not one as in the Managers, as on an iPhone the share sheet comes in between.
   Not tried: GitHub's form from Bluefy or the installed app.
   The version (`src/ui/version.js`) is raised by hand with each publish, as in the Managers: Settings and Help
