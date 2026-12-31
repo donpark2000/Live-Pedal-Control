@@ -86,7 +86,13 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **The three lines are now a gear, and ✕ while its panel is open (2026-12-31):** three lines usually mean a
   menu, and ours isn't one (developer). A gear was their idea, over Claude's "Info", as it covers
   Disconnect too. The Close button is gone: ✕ is in the gear's place. Tried on the pretend pedal.
-  Published by the developer's OK (2026-12-31), version eb4809f; not tried on their phone yet.
+  Published by the developer's OK (2026-12-31), version eb4809f.
+  Then the patch arrows and Volume still showed above it: no use there, and confusing (developer,
+  2026-12-31). So the gear now opens a page of its own, headed "Settings", with ✕ at the right; its first
+  line says whether the pedal is connected, as the header that said so is covered. Not published yet.
+- **Version numbers for people: to consider soon (developer, 2026-12-31).** Claude's proposal, not decided:
+  as in the two Managers (1.0.0 and so on, raised by hand with each publish, the commit behind it for
+  the log), from 0.9.0, and 1.0.0 once the log of the playing test is read.
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
   here, then delete that file.

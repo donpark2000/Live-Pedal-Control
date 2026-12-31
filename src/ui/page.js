@@ -132,14 +132,11 @@ function draw() {
   if (live.ready) volume.show(live.volume);
   panel.draw();
   chooser.draw();
-  const open = !$("menu").hidden;
-  $("more").setAttribute("aria-expanded", String(open));
-  $("more").setAttribute("aria-label", open ? "Close" : "Connection, counts and log");
-  if (open) drawCounts();
+  if (!$("menu").hidden) drawCounts();
 }
 
 function drawCounts() {
-  $("counts").replaceChildren(...resultRows(live.results()).map(([name, value]) => {
+  $("counts").replaceChildren(...[["Connection", stateText()], ...resultRows(live.results())].map(([name, value]) => {
     const row = document.createElement("div");
     row.append(Object.assign(document.createElement("dt"), { textContent: name }), Object.assign(document.createElement("dd"), { textContent: value }));
     return row;
@@ -157,7 +154,8 @@ window.visualViewport?.addEventListener("resize", () => {
   draw();
 });
 setInterval(() => { if (!$("menu").hidden) drawCounts(); }, 1000);
-$("more").onclick = () => { $("menu").hidden = !$("menu").hidden; draw(); };
+$("more").onclick = () => { $("menu").hidden = false; draw(); };
+$("shut").onclick = () => { $("menu").hidden = true; };
 $("disconnect").onclick = () => { link.disconnect(); $("menu").hidden = true; draw(); };
 
 // Counts and log, over stopping Chrome. This site's address, and its storage, are shared with the

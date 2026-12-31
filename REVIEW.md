@@ -88,8 +88,8 @@ Only the volume: the settings' slider has − and +, and keeps them (you like th
 Why: it leaves room for the patch name and a longer bar.
 Alternative: add − and +, and shorten the bar.
 
-**8. The counts, Save log and Disconnect are behind ⚙, and cover the buttons while open.**
-You'll see: ⚙ turns into ✕ while it's open, and ✕ brings the buttons back. The patch arrows and volume stay.
+**8. The counts, Save log and Disconnect are behind ⚙, on a page called Settings.**
+You'll see: the page covers everything, the patch arrows and volume too (your wish, 2026-12-31). ✕ closes it.
 Why: you asked for them out of the way but kept.
 Alternative: a separate page, which would take longer to reach.
 
