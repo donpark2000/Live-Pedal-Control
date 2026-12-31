@@ -26,17 +26,11 @@ test("the counts in words", () => {
   assert.equal(clockText(59999), "0:59");
 });
 
-test("no Bluetooth: advice that can work where you are", () => {
-  const on = (userAgent, maxTouchPoints = 0) => noBluetooth({ userAgent, maxTouchPoints });
-  const chrome = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36";
-  for (const apple of [on("Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)"), on("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5)]) {
-    assert.match(apple, /Bluefy/);
-    assert.doesNotMatch(apple, /Chrome/);
-  }
-  assert.match(on(`Mozilla/5.0 (X11; Linux x86_64) ${chrome}`), /chrome:\/\/flags.*hasn't been tested/);
-  for (const other of ["Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0", `Mozilla/5.0 (Linux; Android 10; K) ${chrome}`, "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Firefox/140.0"]) {
-    assert.match(on(other), /Use Chrome or Edge/, other);
-  }
+test("no Bluetooth: says what was tested to work, and on Linux which setting may help", () => {
+  const linux = "Mozilla/5.0 (X11; Linux x86_64) Chrome/146.0.0.0", others = ["Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)", "Mozilla/5.0 (Linux; Android 10; K) Chrome/146.0.0.0", "Mozilla/5.0 (Windows NT 10.0) Firefox/140.0"];
+  for (const userAgent of [linux, ...others]) assert.match(noBluetooth({ userAgent }), /Chrome on Android, Edge on a Windows PC, and the Bluefy browser on an iPhone\. Others may work too\./);
+  assert.match(noBluetooth({ userAgent: linux }), /hasn't been tested.*chrome:\/\/flags/);
+  for (const userAgent of others) assert.doesNotMatch(noBluetooth({ userAgent }), /flags/, userAgent);
 });
 
 test("the slider moves by how far the finger does, over its whole width from end to end", () => {

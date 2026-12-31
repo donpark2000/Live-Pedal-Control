@@ -1,12 +1,9 @@
-// What to do when the browser has no Bluetooth for web pages: it depends on where you are.
+// What to say when the browser has no Bluetooth for web pages: what has been tested to work, as
+// an example, and not as the only way (developer, 2026-12-31).
 
-import { isApple } from "./save.js";
+const TESTED = "This browser doesn't offer Bluetooth to web pages. Tested to work: Chrome on Android, Edge on a Windows PC, and the Bluefy browser on an iPhone. Others may work too.";
+const LINUX = " On Linux, which hasn't been tested, Chrome may need “Experimental Web Platform features” turned on in chrome://flags.";
 
-export function noBluetooth(navigator) {
-  const { userAgent = "" } = navigator;
-  if (isApple(navigator)) return "This browser can't use Bluetooth: on an iPhone or iPad, none of the usual ones can. Open this page in the Bluefy app instead.";
-  if (/Linux/.test(userAgent) && !/Android/.test(userAgent) && /Chrome\//.test(userAgent)) {
-    return "On Linux, this browser has Bluetooth for web pages switched off. To try it, turn on “Experimental Web Platform features” in chrome://flags, and restart the browser. This app hasn't been tested on Linux.";
-  }
-  return "This browser can't use Bluetooth. Use Chrome or Edge, on Android or a Windows computer.";
+export function noBluetooth({ userAgent = "" }) {
+  return TESTED + (/Linux/.test(userAgent) && !/Android/.test(userAgent) ? LINUX : "");
 }

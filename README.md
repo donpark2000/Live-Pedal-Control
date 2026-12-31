@@ -19,8 +19,8 @@ at your own risk.
 | Windows PC | Chrome or Edge | Connecting, in Edge |
 | Linux or Mac | | Not tested |
 
-On an iPhone, Safari, Chrome and Edge can't be used: they have no Bluetooth for web pages. Bluefy is a
-browser app that does; open the address above in it.
+Other browsers may work too, if they offer Bluetooth to web pages. On an iPhone, Safari, Chrome and Edge
+don't. Bluefy is a browser app that does, and the one we tested; open the address above in it.
 
 On Android or a computer it can be installed from Chrome's or Edge's menu, and then opens full screen, also
 without internet. Bluefy has no way to install it, so open the address there each time.
