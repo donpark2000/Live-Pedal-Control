@@ -2839,7 +2839,7 @@ addEventListener("unhandledrejection", (e) => log.error(`Unhandled: ${e.reason?.
 $("version").textContent = `Version ${RELEASE}`;
 log.info(`Started: ${VERSION}`);
 log.info(screenText());
-const offline = startOffline(log, BUILD);
+const offline = () => "mockup"; // no offline copy here
 if (!bluetooth) problem = noBluetooth(navigator);
 $("connect").disabled = !bluetooth;
 draw();
