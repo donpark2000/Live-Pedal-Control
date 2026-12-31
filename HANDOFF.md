@@ -69,9 +69,11 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **"It works" (developer, 2026-12-31),** of the test in `REVIEW.md`; which steps wasn't said, and no log
   has come yet. The pedal's values change while sliding, "that is good"; they like − and + at the ends
   of the settings' slider. Two changes came from it, tried on the pretend pedal at 320 to 1180 px wide and
-  published by the developer's OK (2026-12-31), version cf445e8: the way back is called "Restore patch's original effect" (their words; it was "Back to
-  the patch's own"), and its button grows with its words. On their phone, held upright, the effect's name was
+  published by the developer's OK (2026-12-31), version cf445e8: the way back
+  is called "Restore patch's original effect" (their words; it was "Back to the patch's own"), and its
+  button grows with its words. **"It all works and looks good" (developer, 2026-12-31).** Before, on their phone, held upright, the effect's name was
   half out of the button: probably the small line took two lines there (on the PC it just fits on one).
+  Still open: the log of a longer time playing, for the counts.
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
   here, then delete that file.
