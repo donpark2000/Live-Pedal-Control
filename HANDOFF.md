@@ -59,6 +59,11 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   page offered a download, which such apps can ignore. It now opens the share sheet on an iPhone or iPad,
   or copies the log if that fails (`src/ui/save.js`). Not tried in Bluefy yet.
 - **It connects from Edge on the Windows PC too,** on the first try in 1.4 s (log of 2026-12-30).
+- **Linux: not tested, and we don't claim it** (developer, 2026-12-31). In Chrome in a VMware machine the page
+  got no Bluetooth from the browser at all, which fits Chrome's own setting being off (Google's docs:
+  "Experimental Web Platform features"); it says nothing about the VM's adapter or a real computer. More
+  testing is too much hassle. The message then told a Chrome user to use Chrome, and would tell
+  an iPhone user the same; it now depends on where you are (`src/ui/advice.js`). Not published yet.
 - **Choosing an effect is built (2026-12-30; developer: "Build it"),** as a popup, and tried on the
   pretend pedal only. Published by the
   developer's OK (2026-12-30), version d2acfaf, with the Save log fix for the iPhone.

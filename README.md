@@ -17,6 +17,7 @@ at your own risk.
 | Android tablet or phone | Chrome or Edge | Yes, on a tablet |
 | iPhone | The [Bluefy](https://apps.apple.com/app/id1492822055) app | Yes |
 | Windows PC | Chrome or Edge | Connecting, in Edge |
+| Linux or Mac | | Not tested |
 
 On an iPhone, Safari, Chrome and Edge can't be used: they have no Bluetooth for web pages. Bluefy is a
 browser app that does; open the address above in it.

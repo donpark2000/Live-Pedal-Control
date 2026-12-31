@@ -89,7 +89,7 @@ export class BleLink {
   /** Lets the user choose the pedal in the browser's own window. Call it straight from a click. */
   async connect() {
     if (this.state !== "off") return;
-    if (!this.bluetooth) throw new Error("This browser can't use Bluetooth. Use Chrome or Edge, on Android or a computer.");
+    if (!this.bluetooth) throw new Error("This browser can't use Bluetooth.");
     const run = ++this.run;
     this.stuck = false;
     this._set("connecting");

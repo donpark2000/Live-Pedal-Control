@@ -3,6 +3,7 @@ import { realClock as clock } from "../core/clock.js";
 import { blockerOf, MODULES, nameOf, VOLUME_MAX } from "../core/gp50.js";
 import { Live } from "../core/live.js";
 import { Logger } from "../core/log.js";
+import { noBluetooth } from "./advice.js";
 import { Chooser } from "./chooser.js";
 import { saveText } from "./save.js";
 import { startOffline } from "./offline.js";
@@ -192,7 +193,7 @@ $("connect").onclick = async () => {
   try {
     await link.connect();
   } catch (e) {
-    problem = e.message;
+    problem = bluetooth ? e.message : noBluetooth(navigator);
   }
   draw();
 };
@@ -252,7 +253,7 @@ $("version").textContent = `Version: ${VERSION}.`;
 log.info(`Started: ${VERSION}`);
 log.info(screenText());
 const offline = startOffline(log, VERSION);
-if (!bluetooth) problem = "This browser can't use Bluetooth. Use Chrome or Edge, on Android or a computer.";
+if (!bluetooth) problem = noBluetooth(navigator);
 $("connect").disabled = !bluetooth;
 draw();
 window.appStarted = true;
