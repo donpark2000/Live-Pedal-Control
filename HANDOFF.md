@@ -66,7 +66,13 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   2026-12-30). The rest of the test isn't done. The list as a floating window: published by the
   developer's OK (2026-12-31), version c2259d9.
   See "Later versions".
-- **Next:** the test in
+- **"It works" (developer, 2026-12-31),** of the test in `REVIEW.md`; which steps wasn't said, and no log
+  has come yet. The pedal's values change while sliding, "that is good"; they like − and + at the ends
+  of the settings' slider. Two changes came from it, tried on the pretend pedal at 320 to 1180 px wide and
+  not published yet: the way back is called "Restore patch's original effect" (their words; it was "Back to
+  the patch's own"), and its button grows with its words. On their phone, held upright, the effect's name was
+  half out of the button: probably the small line took two lines there (on the PC it just fits on one).
+- **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
   here, then delete that file.
 
@@ -363,8 +369,9 @@ effects and their settings can be reached too. They can; see "Effects and their 
     popup: they expected "a dialog that pops up in a window over top", like a file chooser. So it's
     now a smaller window with a title bar; the live screen shows through, dimmed, around it and can't be
     touched. The settings stay free, as they had preferred.
-  - "The patch's own" is what the patch had when it was read, with its settings as they were when it
-    was left. It's still known after a drop. An effect that had tempo sync comes back without it,
+  - "Restore patch's original effect" brings back the effect the patch had when it was read, and all its
+    settings as they were when it was left (so with changes made before choosing another, not as
+    saved). It's still known after a drop. An effect that had tempo sync comes back without it,
     and the page says so.
   - If the message is lost, the effect is sent again, then the settings changed after it.
   - To choose from: AMP 32, PRE 12, MOD 11, DST, DLY and RVB 10 each, EQ 5, NR 1, CAB 21 and 20 user

@@ -26,8 +26,9 @@ then ☰ and **Save log**.
    version c2259d9.
 2. **Checks: choosing one effect.** Turn DST on. Touch its effect's name in the settings section, and
    choose another. Does the pedal show the same effect, and the same numbers? Is there a gap in the sound?
-3. **Checks: the way back.** Move one of its settings, then press **Back to the patch's own**. Are the
-   first effect and its numbers back, on the pedal too?
+3. **Checks: the way back.** Move one of its settings, then press **Restore patch's original effect**
+   (called "Back to the patch's own" in version c2259d9). Are the first effect and its numbers back, on
+   the pedal too?
 4. **Checks: is it gone after a patch change?** Choose another effect, press ✕, then **▶** and **◀**.
    The patch should have its own effect again.
 5. **Checks: the long lists.** Do the same with AMP, then CAB, then N->S. Are your own SnapTones and
@@ -55,7 +56,8 @@ Alternative: record what Valeton Suite sends for it, then add it.
 You'll see: the number follows your finger at once. The pedal gets about 5 steps a second.
 Why: the pedal answers each message in about 0.2 s. Sending faster would build up a queue, and the
 sound would lag behind your finger.
-Alternative: don't wait for the answers. Smoother, if Bluetooth keeps up. Step 2 tells.
+Alternative: don't wait for the answers. Smoother, if Bluetooth keeps up.
+**Tried (developer, 2026-12-31):** the pedal's values change while sliding, "that is good".
 
 **3. Settings are checked after you let go, not while you slide.**
 You'll see: nothing, normally. If a change doesn't arrive in 3 tries, the number goes back to the
@@ -82,6 +84,7 @@ Alternative: switch to the new module as soon as you let go.
 
 **7. Volume is a slider only, without − and +.**
 You'll see: a bar at the top that moves by how far your finger moves. Touching it changes nothing.
+Only the volume: the settings' slider has − and +, and keeps them (you like them, 2026-12-31).
 Why: it leaves room for the patch name and a longer bar.
 Alternative: add − and +, and shorten the bar.
 
@@ -102,7 +105,7 @@ renamed on the pedal shows after the next Connect.
 Why: reading them each time would slow down patch changes.
 Alternative: a "read names again" button in ☰.
 
-**11. Choosing an effect resets that module's settings, and "Back to the patch's own" undoes it.**
+**11. Choosing an effect resets that module's settings, and "Restore patch's original effect" undoes it.**
 You'll see: the new effect with its standard numbers. Going back gives the patch's effect with its
 numbers as you last had them.
 Why: the pedal itself resets them. Without a way back, one wrong touch would cost your settings.
