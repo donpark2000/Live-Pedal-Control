@@ -62,7 +62,7 @@ test("the published site: all code in the version's folder, every file asked for
   follow(APP);
   assert.ok(imports >= 10, `${imports} imports followed`);
   assert.ok(stored.includes("tests/fixtures/real.json"));
-  assert.match(read(out, "v-abc1234/src/ui/version.js"), /"abc1234"/);
+  assert.match(read(out, "v-abc1234/src/ui/version.js"), /RELEASE = "\d+\.\d+\.\d+";\n.*BUILD = "abc1234"/);
   assert.throws(() => makeSite(out, "again"), /isn't empty/);
   assert.throws(() => makeSite(join(out, "x"), "../up"), /Not usable/);
   assert.throws(() => makeSite(join(out, "x")), /Not usable/);
@@ -197,7 +197,7 @@ test("a new version waits, and meanwhile each page gets its own version's files 
 test("the log says why there's no offline copy, what's stored, and where the page came from", () => {
   const ok = { build: "abc1234", hasWorker: true, secure: true };
   assert.equal(noOfflineCopy(ok), null);
-  assert.match(noOfflineCopy({ ...ok, build: /VERSION = "(.*)"/.exec(read(root, "src/ui/version.js"))[1] }), /development copy/);
+  assert.match(noOfflineCopy({ ...ok, build: /BUILD = "(.*)"/.exec(read(root, "src/ui/version.js"))[1] }), /development copy/);
   for (const no of [{ hasWorker: false }, { secure: false }]) assert.ok(noOfflineCopy({ ...ok, ...no }));
   assert.equal(copyText({ cache: "c", files: 3, stored: 3 }), "c, 3 of 3 files");
   assert.match(copyText({ cache: "c", files: 3, stored: 1 }), /incomplete/);

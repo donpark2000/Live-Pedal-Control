@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { slideTo } from "../src/ui/slider.js";
 import { noBluetooth } from "../src/ui/advice.js";
+import { issueUrl } from "../src/ui/report.js";
 import { clockText, median, moreRows, resultRows } from "../src/ui/results.js";
 
 const root = new URL("../", import.meta.url);
@@ -31,6 +32,15 @@ test("no Bluetooth: says what was tested to work, and on Linux which setting may
   for (const userAgent of [linux, ...others]) assert.match(noBluetooth({ userAgent }), /Chrome on Android, Edge on a Windows PC, and the Bluefy browser on an iPhone\. Others may work too\./);
   assert.match(noBluetooth({ userAgent: linux }), /hasn't been tested.*chrome:\/\/flags/);
   for (const userAgent of others) assert.doesNotMatch(noBluetooth({ userAgent }), /flags/, userAgent);
+});
+
+test("the link to GitHub's form: filled in, and short enough whatever went wrong", () => {
+  const url = (lastError) => new URL(issueUrl({ version: "0.9.0 (abc)", browser: "A browser & more", lastError }));
+  const { origin, pathname, searchParams } = url("It broke\nat line 3");
+  assert.equal(origin + pathname, "https://github.com/donpark2000/Live-Pedal-Control/issues/new");
+  assert.match(searchParams.get("body"), /public[^]*Version: 0\.9\.0 \(abc\)\n- Browser: A browser & more\n- Last error: It broke\n/);
+  assert.match(url(null).searchParams.get("body"), /Last error: none/);
+  assert.ok(url("ü&".repeat(9000)).href.length < 8000);
 });
 
 test("the slider moves by how far the finger does, over its whole width from end to end", () => {

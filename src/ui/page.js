@@ -8,11 +8,12 @@ import { Chooser } from "./chooser.js";
 import { saveText } from "./save.js";
 import { startOffline } from "./offline.js";
 import { Panel } from "./panel.js";
+import { issueUrl, PROJECT } from "./report.js";
 import { moreRows, resultRows } from "./results.js";
 import { Selection } from "./selection.js";
 import { Slider } from "./slider.js";
 import { el, onTouch } from "./touch.js";
-import { VERSION } from "./version.js";
+import { BUILD, RELEASE, VERSION } from "./version.js";
 
 const $ = (id) => document.getElementById(id);
 const log = new Logger();
@@ -113,6 +114,7 @@ function draw() {
   $("card").hidden = connected && live.patch !== null;
   $("connect").textContent = link.state === "off" ? "Connect" : "Stop";
   $("connect").classList.toggle("main", link.state === "off");
+  $("how").hidden = link.state !== "off";
   $("hint").hidden = link.state !== "off" || link.stuck || !bluetooth;
   $("note").textContent = link.stuck ? STUCK : link.state === "off" ? problem : stateText();
   $("disconnect").disabled = link.state === "off";
@@ -198,18 +200,30 @@ $("connect").onclick = async () => {
 
 $("over").onclick = () => live.startOver();
 
-$("save").onclick = async () => {
+async function saveLog(said) {
   const now = new Date();
   const text = log.text([
     "Live Pedal Control", `Version: ${VERSION}${pretend === null ? "" : ", pretend pedal"}`, `Saved: ${now.toISOString()}`,
     `Browser: ${navigator.userAgent}`, screenText(), `Opened as: ${offline()}`, "",
     ...[...resultRows(live.results()), ...moreRows(live.results())].map(([name, value]) => `${name}: ${value}`),
   ]);
-  $("saved").textContent = "";
+  said.textContent = "";
   const { note, why } = await saveText(`live-pedal-log_${now.toISOString().slice(0, 19).replace("T", "_").replaceAll(":", "")}.txt`, text, { navigator, download });
-  $("saved").textContent = note;
+  said.textContent = note;
   for (const line of why) log.warn(line);
+}
+$("save").onclick = () => saveLog($("saved"));
+$("keep").onclick = () => saveLog($("kept"));
+
+// Help: from Settings, and from the first screen. Closed, it's back where it was opened.
+$("help").onclick = $("how").onclick = () => {
+  $("report").href = issueUrl({ version: VERSION, browser: navigator.userAgent, lastError: log.lastError });
+  $("helping").hidden = false;
 };
+$("helped").onclick = () => { $("helping").hidden = true; };
+$("project").href = PROJECT;
+$("release").textContent = RELEASE;
+
 function download(name, text) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
@@ -247,10 +261,10 @@ link.onState = (state) => {
 addEventListener("error", (e) => log.error(`${e.message} (${e.filename}:${e.lineno})`));
 addEventListener("unhandledrejection", (e) => log.error(`Unhandled: ${e.reason?.message ?? e.reason}`));
 
-$("version").textContent = `Version: ${VERSION}.`;
+$("version").textContent = `Version ${RELEASE}`;
 log.info(`Started: ${VERSION}`);
 log.info(screenText());
-const offline = startOffline(log, VERSION);
+const offline = startOffline(log, BUILD);
 if (!bluetooth) problem = noBluetooth(navigator);
 $("connect").disabled = !bluetooth;
 draw();

@@ -28,7 +28,7 @@ export function makeSite(to, version) {
   mkdirSync(to, { recursive: true });
   for (const f of AT_ROOT) cpSync(join(ROOT, f), join(to, f), { recursive: true });
   cpSync(join(ROOT, "src"), join(to, code, "src"), { recursive: true });
-  writeFileSync(join(to, code, "src/ui/version.js"), `export const VERSION = ${JSON.stringify(version)};\n`);
+  edit(join(to, code, "src/ui/version.js"), 'BUILD = "development copy"', `BUILD = "${version}"`);
   edit(join(to, "index.html"), '"src/ui/', `"${code}/src/ui/`, 2);
 
   const named = [...readFileSync(join(to, "index.html"), "utf8").matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]);

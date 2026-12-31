@@ -80,10 +80,10 @@ header { display: flex; gap: 8px; height: 52px; margin-top: 8px !important; }
 #own small { font-size: 12px; font-weight: 400; color: var(--soft); }
 #own b { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #done { grid-column: 3; display: grid; place-items: center; }
-#done svg, #shut svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 3; fill: none; }
+#done svg, .bar svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 3; fill: none; }
 #said { position: absolute; inset: auto 8px 8px; z-index: 1; padding: 8px 10px; border-radius: 8px; background: #3a2c10; color: var(--warn); font-weight: 600; text-align: center; } /* over the list, so nothing moves under a finger */
-#said:empty, #saved:empty { display: none; }
-#saved { color: var(--warn); font-weight: 600; }
+#said:empty, #saved:empty, #kept:empty { display: none; }
+#saved, #kept { color: var(--warn); font-weight: 600; }
 #said:not(:empty) + #list { padding-bottom: 52px; } /* so the last row can come out from under it */
 #list { position: relative; grid-column: 1 / -1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 66px; gap: 10px; align-content: start; padding: 2px 6px 2px 2px; scrollbar-color: var(--line) transparent; }
 #list, #list * { touch-action: pan-y; }
@@ -98,12 +98,24 @@ header { display: flex; gap: 8px; height: 52px; margin-top: 8px !important; }
 #card { position: absolute; inset: 0; z-index: 1; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 5px var(--bg); /* over the shown module's outline */ }
 #card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; text-align: center; }
 #card #connect { min-width: 220px; min-height: 72px; font-size: 24px; }
-#menu { position: absolute; inset: 0; z-index: 2; margin: 0 !important; display: flex; flex-direction: column; background: var(--panel); } /* a page of its own: nothing here changes the sound */
-#bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; background: var(--selbg); }
-#bar h1 { margin: 0; font-size: 24px; line-height: 1.2; }
-#shut { width: 64px; height: 52px; display: grid; place-items: center; }
-#about { flex: 1; min-height: 0; padding: 14px 16px; overflow-y: auto; }
-#about, #about * { touch-action: pan-y; }
+.page { position: absolute; inset: 0; z-index: 2; margin: 0 !important; display: flex; flex-direction: column; background: var(--panel); } /* Settings and Help: nothing here changes the sound */
+.bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; background: var(--selbg); }
+.bar h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+.bar button { width: 64px; height: 52px; display: grid; place-items: center; }
+.body { flex: 1; min-height: 0; padding: 14px 16px; overflow-y: auto; }
+.body, .body * { touch-action: pan-y; }
+.text > * { max-width: 720px; margin: 0 auto 12px; }
+.text h2 { margin-top: 26px; font-size: 20px; color: var(--sel); }
+.text h2:first-child { margin-top: 0; }
+.text ol { padding-left: 26px; }
+.text li { margin-bottom: 8px; }
+.text a { color: var(--sel); }
+.text .button { margin-top: 6px; }
+.text button, .text .button, #how { display: inline-block; min-height: 48px; padding: 0 18px; border: 2px solid var(--line); border-radius: 10px; background: var(--btn); color: var(--text); font-weight: 600; line-height: 44px; text-decoration: none; }
+.signs { display: block; }
+.signs div { display: block; padding: 8px 0; }
+.signs dt { color: var(--text); font-weight: 600; }
+.signs dd { font-weight: 400; text-align: left; color: var(--soft); }
 #note { max-width: 640px; color: var(--warn); }
 #hint { color: var(--soft); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; }

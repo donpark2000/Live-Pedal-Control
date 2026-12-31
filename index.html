@@ -39,21 +39,61 @@
     <section id="card">
       <p id="note" role="alert"></p>
       <button id="connect" class="main" disabled>Connect</button>
-      <p id="hint">Put the GP-50 in pairing mode first, and close Valeton Suite.</p>
+      <p id="hint">First close Valeton Suite, and hold EXIT/BT on the GP-50 until its Bluetooth sign blinks.</p>
+      <button id="how">Help</button>
     </section>
   </div>
-  <section id="menu" role="dialog" aria-labelledby="settings-title" hidden>
-    <div id="bar"><h1 id="settings-title">Settings</h1><button id="shut" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
-    <div id="about">
+  <section id="menu" class="page" role="dialog" aria-labelledby="settings-title" hidden>
+    <div class="bar"><h1 id="settings-title">Settings</h1><button id="shut" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
+    <div class="body">
       <div class="row">
         <button id="save">Save log</button>
         <button id="over">Start counts over</button>
         <button id="disconnect">Disconnect</button>
+        <button id="help">Help</button>
       </div>
       <p id="saved" role="status"></p>
       <dl id="counts"></dl>
-      <p class="small">This app changes the current sound only, like the pedal's own knobs and switches. It can't save to a patch, and changes are gone once the patch changes.
-        <span id="version"></span></p>
+      <p id="version" class="small"></p>
+    </div>
+  </section>
+  <section id="helping" class="page" role="dialog" aria-labelledby="help-title" hidden>
+    <div class="bar"><h1 id="help-title">Help</h1><button id="helped" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
+    <div class="body text">
+      <h2>Connecting</h2>
+      <ol>
+        <li>Close Valeton Suite on all your devices.</li>
+        <li>On the GP-50, hold <b>EXIT/BT</b> until the Bluetooth sign on its screen blinks.</li>
+        <li>Press <b>Connect</b> here, and choose <b>GP-50 BLE</b>.</li>
+      </ol>
+      <p><b>The pedal isn't in the list, or won't connect:</b> do step 2 again. On a Windows PC, also remove the GP-50 from Windows' own Bluetooth devices if it's there.</p>
+      <p><b>The connection drops:</b> the app connects again by itself. If the pedal was turned off, do step 2 again.</p>
+      <p><b>Browsers:</b> tested to work are Chrome on Android, Edge on a Windows PC, and the Bluefy browser on an iPhone. Others may work too, if they offer Bluetooth to web pages.</p>
+
+      <h2>Playing</h2>
+      <p>Touch a module to turn it on or off. The settings of the one you turned on last are below; <b>‹</b> and <b>›</b> go to the others that are on.</p>
+      <p>Touch a setting, then move the slider, or use <b>−</b> and <b>+</b>. Touch the effect's name to choose another effect.</p>
+      <p><b>Nothing is saved to your patches.</b> The app changes the current sound only, like the pedal's own knobs and switches, and changes are gone once the patch changes.</p>
+
+      <h2>What the signs mean</h2>
+      <dl class="signs">
+        <div><dt>Red crossed circle</dt><dd>The module makes no sound: while <b>N-&gt;S</b> is on, the pedal silences AMP and CAB.</dd></div>
+        <div><dt>Module with a dashed edge</dt><dd>Your change is on its way. The app checks that the pedal did it.</dd></div>
+        <div><dt>Setting with a dashed edge</dt><dd>It has a few choices, and goes to the next one at each touch.</dd></div>
+        <div><dt>“synced”</dt><dd>This setting follows the patch's tempo, because the effect's <b>Sync</b> is on. Sync can only be changed on the pedal.</dd></div>
+        <div><dt>Orange line at the top</dt><dd>Something didn't work, such as a change the pedal didn't take. It says what.</dd></div>
+      </dl>
+
+      <h2>Reporting a problem</h2>
+      <p>Problems and questions go to the project's page on GitHub, as an “issue”. You need a free GitHub account, and issues are public: anyone can read them.</p>
+      <ol>
+        <li>Save the log: <button id="keep">Save log</button><p id="kept" role="status"></p></li>
+        <li>Say what you were doing and what happened, and add the log file: <a id="report" class="button" target="_blank" rel="noopener">Open GitHub's form</a></li>
+      </ol>
+      <p>The log shows what the app and the pedal said to each other, with the names of your patches, SnapTones and IRs, and which browser you use. The app never sends it anywhere.</p>
+
+      <h2>About</h2>
+      <p>Live Pedal Control <span id="release"></span>. For the Valeton GP-50. Free software (GPL-3.0), used at your own risk: <a id="project" target="_blank" rel="noopener">the project on GitHub</a>. It's an independent project, not made or supported by Valeton.</p>
     </div>
   </section>
 </div>

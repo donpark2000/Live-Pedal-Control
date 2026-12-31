@@ -90,9 +90,16 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   Then the patch arrows and Volume still showed above it: no use there, and confusing (developer,
   2026-12-31). So the gear now opens a page of its own, headed "Settings", with ✕ at the right; its first
   line says whether the pedal is connected, as the header that said so is covered. Not published yet.
-- **Version numbers for people: to consider soon (developer, 2026-12-31).** Claude's proposal, not decided:
-  as in the two Managers (1.0.0 and so on, raised by hand with each publish, the commit behind it for
-  the log), from 0.9.0, and 1.0.0 once the log of the playing test is read.
+- **Help and a version number are built (2026-12-31), to be reviewed by the developer first and then published
+  together with the Settings page** (developer: "review the help first and then publish both at the same
+  time"). Help is one short page, from Settings and from the first screen: connecting, playing, the signs,
+  reporting a problem, about. Reporting is two buttons, Save log and Open GitHub's form (filled in by
+  `src/ui/report.js`): not one as in the Managers, as on an iPhone the share sheet comes in between.
+  Not tried: GitHub's form from Bluefy or the installed app.
+  The version (`src/ui/version.js`) is raised by hand with each publish, as in the Managers: Settings and Help
+  show "0.9.0", the log also the commit. Claude's proposal: 1.0.0 once the log of the playing test is read.
+- **The pedal's pairing mode** (GP-50 manual): hold EXIT/BT; the sign on its screen blinks while searching,
+  and stays on when connected.
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
   here, then delete that file.
