@@ -1,0 +1,2959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: choosing patches</title>
+<meta name="claude:search" content="A clickable mockup of a guitar pedal's touch-screen controller: a screen of ten patches with module switches, and a second screen for adjusting the sound. Works with a pretend pedal, with a list of things to try beside it.">
+<!-- A mockup (2026-12-31), not the app: nothing here talks to a pedal. It is the app's own code of version 0.9.0 with its
+     pretend pedal, put in one file so it opens anywhere, and a Patches screen laid over it (at the end). -->
+<style>
+:root { color-scheme: dark; --bg: #14161a; --panel: #1f232a; --btn: #2c323c; --deep: #10141a; --line: #6b7482; --text: #f1f3f6; --soft: #b4bcc8; --on: #35c46a; --warn: #ffb84d; --stop: #ff4b4b; --sel: #5aa9ff; --selbg: #17304f; --fill: #3c5f8a; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font: 16px/1.35 system-ui, sans-serif; touch-action: none; /* a finger presses or slides, and never scrolls or zooms */ }
+.zoomed, .zoomed * { touch-action: auto !important; /* but never stand in the way of zooming out */ }
+p { margin: 0; }
+button { padding: 0; border: 2px solid var(--line); border-radius: 10px; background: var(--btn); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+button:active { transform: translateY(2px); }
+button:disabled { opacity: .4; cursor: default; transform: none; }
+button:focus-visible, .slider:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.main { background: #2563c9; border-color: #7fb0ff; }
+
+#app { container-type: size; height: 100vh; height: 100dvh; }
+#app > * { margin: 0 8px; }
+header { display: flex; gap: 8px; height: 52px; margin-top: 8px !important; }
+.step { width: 64px; font-size: 22px; }
+#where { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+#patch { font-size: 24px; line-height: 1.2; font-weight: 700; white-space: nowrap; overflow: hidden; }
+#state { font-size: 13px; line-height: 1.2; color: var(--soft); }
+#state.warn { color: var(--warn); font-weight: 600; }
+#volume { flex: 1 1 160px; display: flex; }
+#more { width: 58px; display: grid; place-items: center; }
+#more svg { width: 30px; height: 30px; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; fill: none; }
+
+#play { --panel-height: 130px; position: relative; height: calc(100% - 76px); margin-top: 8px !important; display: flex; flex-direction: column; gap: 8px; }
+#modules { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+.module { position: relative; isolation: isolate; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.module b { font-size: 24px; line-height: 1.15; }
+.module span { max-width: 100%; padding: 0 4px; font-size: 15px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.module[aria-pressed="true"] { background: var(--on); border-color: #c9ffdc; color: #06210f; }
+.module.waiting { border-style: dashed; }
+.module.blocked { background: #23272e; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 5px #000, 0 0 8px #000; } /* on or not, it makes no sound */
+.module.blocked[aria-pressed="true"] { background: #1d4a30; border-color: var(--on); }
+.module.shown { box-shadow: 0 0 0 4px var(--sel); }
+.sign { display: none; position: absolute; z-index: -1; /* behind the words */ inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); fill: none; stroke: var(--stop); stroke-width: 4; pointer-events: none; }
+.blocked .sign { display: block; }
+
+/* the settings of one module; always room for 8, so the buttons above never move */
+#panel { position: relative; flex: none; height: var(--panel-height); display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 8px; padding: 8px; border: 2px solid var(--sel); border-radius: 10px; background: var(--selbg); }
+#panel.away { opacity: .5; pointer-events: none; }
+#none { display: none; position: absolute; inset: 0; place-items: center; color: var(--soft); }
+#panel.empty > * { visibility: hidden; }
+#panel.empty #none { visibility: visible; display: grid; }
+#who { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 4px; text-align: center; }
+#who b { font-size: 22px; line-height: 1.15; }
+#who small { font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
+#name { min-width: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-color: var(--sel); } /* opens the list of effects */
+#name small::after { content: " ▾"; color: var(--sel); }
+#name:disabled { opacity: 1; border-color: transparent; background: none; }
+#name:disabled small::after { content: ""; }
+#who > :not(#name) { border-color: var(--sel); background: var(--deep); color: var(--sel); font-size: 30px; line-height: 1; }
+#settings { display: grid; grid-template: 48px 56px / repeat(8, minmax(0, 1fr)); gap: 6px; }
+.tile { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; background: var(--deep); line-height: 1.1; }
+.tile small { font-size: 13px; color: var(--soft); white-space: nowrap; }
+.tile b { font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile.focus { background: var(--sel); border-color: var(--sel); color: #04182e; }
+.tile.focus small { color: inherit; }
+.tile.choice { border-style: dashed; } /* touch it to change it; the slider stays where it is */
+.tile.choice b { font-size: 16px; }
+.tile.choice.set { background: var(--fill); }
+.tile.locked { border-color: transparent; opacity: .65; }
+.tile.locked b { font-size: 16px; }
+#big { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 6px; }
+#big button { width: 64px; font-size: 26px; border-color: var(--sel); background: var(--deep); }
+.slider { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--deep); overflow: hidden; touch-action: none; user-select: none; cursor: ew-resize; font-weight: 600; }
+#big .slider { border-color: var(--sel); font-size: 18px; }
+.slider[aria-disabled="true"] { opacity: .4; }
+.slider i { position: absolute; top: 0; bottom: 0; background: var(--fill); border-right: 3px solid #cfe4ff; }
+.slider i.down { border-right: 0; border-left: 3px solid #cfe4ff; }
+.slider span { position: relative; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* the popup with the effects: over everything but the settings */
+#shade { position: absolute; z-index: 1; inset: -68px -8px calc(var(--panel-height) + 8px); padding: 22px 64px 10px; background: rgb(0 0 0 / .55); } /* the live screen shows through, and can't be touched */
+#chooser { position: relative; height: 100%; max-width: 860px; margin: 0 auto; display: grid; grid-template: minmax(46px, auto) minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 260px) 64px; gap: 14px 10px; padding: 6px 8px 8px; border: 2px solid var(--sel); border-radius: 12px; background: var(--panel); box-shadow: 0 10px 36px 6px #000; }
+#chooser::before { content: ""; grid-area: 1 / 1 / 2 / -1; margin: -6px -8px; border-radius: 10px 10px 0 0; background: var(--selbg); } /* the title bar: as high as the words in it need */
+#title, #own, #done { position: relative; grid-row: 1; }
+#title { grid-column: 1; align-self: center; padding-left: 4px; font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+#own { grid-column: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 6px; line-height: 1.2; }
+#own small { font-size: 12px; font-weight: 400; color: var(--soft); }
+#own b { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#done { grid-column: 3; display: grid; place-items: center; }
+#done svg, .bar svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 3; fill: none; }
+#said { position: absolute; inset: auto 8px 8px; z-index: 1; padding: 8px 10px; border-radius: 8px; background: #3a2c10; color: var(--warn); font-weight: 600; text-align: center; } /* over the list, so nothing moves under a finger */
+#said:empty, #saved:empty, #kept:empty { display: none; }
+#saved, #kept { color: var(--warn); font-weight: 600; }
+#said:not(:empty) + #list { padding-bottom: 52px; } /* so the last row can come out from under it */
+#list { position: relative; grid-column: 1 / -1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 66px; gap: 10px; align-content: start; padding: 2px 6px 2px 2px; scrollbar-color: var(--line) transparent; }
+#list, #list * { touch-action: pan-y; }
+#list h2 { grid-column: 1 / -1; align-self: end; margin: 0; font-size: 15px; color: var(--soft); }
+.choose { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px 8px; line-height: 1.15; overflow: hidden; }
+.choose:active { transform: none; border-color: var(--sel); }
+.choose b { max-width: 100%; font-size: 18px; overflow-wrap: anywhere; }
+.choose small { max-width: 100%; font-size: 12px; font-weight: 400; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.choose[aria-pressed="true"] { background: var(--sel); border-color: #cfe4ff; color: #04182e; }
+.choose[aria-pressed="true"] small { color: inherit; }
+
+#card { position: absolute; inset: 0; z-index: 1; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 5px var(--bg); /* over the shown module's outline */ }
+#card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; text-align: center; }
+#card #connect { min-width: 220px; min-height: 72px; font-size: 24px; }
+.page { position: absolute; inset: 0; z-index: 2; margin: 0 !important; display: flex; flex-direction: column; background: var(--panel); } /* Settings and Help: nothing here changes the sound */
+.bar { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; background: var(--selbg); }
+.bar h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+.bar button { width: 64px; height: 52px; display: grid; place-items: center; }
+.body { flex: 1; min-height: 0; padding: 14px 16px; overflow-y: auto; }
+.body, .body * { touch-action: pan-y; }
+.text > * { max-width: 720px; margin: 0 auto 12px; }
+.text h2 { margin-top: 26px; font-size: 20px; color: var(--sel); }
+.text h2:first-child { margin-top: 0; }
+.text ol { padding-left: 26px; }
+.text li { margin-bottom: 8px; }
+.text a { color: var(--sel); }
+.text .button { margin-top: 6px; }
+.text button, .text .button, #how { display: inline-block; min-height: 48px; padding: 0 18px; border: 2px solid var(--line); border-radius: 10px; background: var(--btn); color: var(--text); font-weight: 600; line-height: 44px; text-decoration: none; }
+.signs { display: block; }
+.signs div { display: block; padding: 8px 0; }
+.signs dt { color: var(--text); font-weight: 600; }
+.signs dd { font-weight: 400; text-align: left; color: var(--soft); }
+#note { max-width: 640px; color: var(--warn); }
+#hint { color: var(--soft); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row button { min-height: 48px; padding: 0 18px; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2px 28px; margin: 12px 0; }
+dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid #39404c; padding: 4px 0; }
+dt { color: var(--soft); }
+dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.small { font-size: 14px; color: var(--soft); }
+
+@container (max-width: 700px) {
+  header { flex-wrap: wrap; height: 108px; }
+  header > * { height: 50px; }
+  #where { flex: 1 1 calc(100% - 160px); order: 1; }
+  #up { order: 2; } #volume { order: 3; } #more { order: 4; }
+  #play { --panel-height: 236px; height: calc(100% - 132px); }
+  #shade { inset-block-start: -124px; padding: 60px 32px 22px; }
+  #list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #panel { grid-template-columns: minmax(0, 1fr); }
+  #who { grid-template-columns: 72px minmax(0, 1fr) 72px; min-height: 44px; }
+  #name { flex-direction: row; align-items: center; gap: 8px; }
+  #settings { grid-template: 48px 48px 56px / repeat(4, minmax(0, 1fr)); }
+  #big { grid-row: 3; }
+}
+@container (max-width: 480px) {
+  #play { --panel-height: 220px; }
+  #shade { padding: 56px 18px 16px; }
+  #chooser { grid-template-columns: minmax(0, 1fr) min(150px, 40cqw) 56px; }
+  #title span { display: none; }
+  #list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .choose b { font-size: 16px; }
+  #modules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .module b { font-size: 19px; } .module span { font-size: 13px; -webkit-line-clamp: 1; }
+  #settings { grid-template-rows: 42px 42px 52px; }
+  #big button { width: 52px; }
+}
+
+/* ---- the mockup: two screens */
+#app { height: 100%; }
+#app.patching :is(#down, #where, #up), #app:not(.patching) :is(#tensdown, #range, #tensup, #patches) { display: none; }
+#range { flex: 1 1 120px; min-width: 0; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+#range b { font-size: 23px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#range small { font-size: 13px; line-height: 1.4; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#range small.warn { color: var(--warn); font-weight: 600; }
+.tens { width: 64px; font-size: 30px; line-height: 1; border-style: dashed; }
+#go { width: 108px; border-color: var(--sel); background: var(--selbg); font-size: 18px; }
+#patches { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; gap: 14px; background: var(--bg); box-shadow: 0 0 0 5px var(--bg); }
+#ten { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+.pat { min-width: 0; min-height: 0; padding: 2px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; overflow: hidden; }
+.pat small { font-size: 15px; font-weight: 400; color: var(--soft); }
+.pat b { max-width: 100%; font-size: 22px; overflow-wrap: anywhere; }
+.pat[aria-pressed="true"] { background: var(--sel); border-color: #cfe4ff; color: #04182e; }
+.pat[aria-pressed="true"] small { color: inherit; }
+#quick { flex: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: 54px; gap: 6px; padding-top: 14px; border-top: 2px solid #39404c; }
+.quick { min-width: 0; font-size: 16px; border-radius: 27px; }
+.quick[aria-pressed="true"] { background: var(--on); border-color: #c9ffdc; color: #06210f; }
+.quick.blocked { background: #23272e; color: var(--soft); text-decoration: line-through; border-color: var(--stop); }
+@container (max-width: 700px) {
+  #range { flex: 1 1 calc(100% - 160px); order: 1; }
+  #tensup { order: 2; } #go { order: 4; width: 92px; font-size: 17px; } #app #more { order: 5; }
+  #ten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pat b { font-size: 19px; }
+  #quick { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 42px; }
+  .quick { font-size: 15px; border-radius: 21px; }
+}
+/* ---- around it: what to try, not part of the design */
+html, body { background: #0a0b0d; }
+body { display: flex; }
+#guide { flex: none; width: 380px; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; overflow-y: auto; background: #fff3d6; color: #2a2110; font-size: 16px; }
+#guide * { touch-action: pan-y; }
+#guide h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+#tries { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+#tries li { padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+#tries li b { display: block; }
+#tries li span { display: none; margin-top: 3px; }
+#tries li.at { background: #fff; }
+#tries li.at span { display: block; }
+#tries li.done b::after { content: " ✓"; color: #1c7a3a; }
+#guide button { min-height: 44px; padding: 0 14px; background: #fff; color: #2a2110; border: 1px solid #b59a55; font-size: 15px; }
+#guide button[aria-pressed="true"] { background: #2a2110; color: #fff; }
+#steps, #sizes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#stage { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 12px; }
+#screen { background: var(--bg); border: 1px solid #39404c; overflow: hidden; }
+#stage.fill { padding: 0; place-items: stretch; }
+#stage.fill #screen { border: 0; width: 100% !important; height: 100% !important; }
+@media (max-width: 1000px), (max-height: 520px) {
+  body { flex-direction: column; }
+  #guide { width: auto; padding: 8px 12px; gap: 6px; font-size: 14px; line-height: 1.3; }
+  #guide h1, #sizes, #tries li:not(.at) { display: none; }
+  #tries li { padding: 4px 8px; }
+  #guide.small #tries { display: none; }
+  #steps button { min-height: 38px; }
+  #guide:not(.foot) #foot { display: none; }
+}
+@media (min-width: 1001px) and (min-height: 521px) { #hide { display: none; } }
+</style>
+</head>
+<body>
+<aside id="guide" aria-label="What to try">
+  <h1>Mockup: choosing patches</h1>
+  <ol id="tries"></ol>
+  <div id="steps"><button id="prior">‹ Back</button><button id="next">Next ›</button><button id="foot">Pedal: next patch</button><button id="hide">Hide text</button></div>
+  <div id="sizes"><span>Size:</span><button data-size="961x433">tablet, wide</button><button data-size="601x820">tablet, tall</button><button data-size="375x740">phone</button><button data-size="fill">all</button></div>
+</aside>
+<div id="stage"><div id="screen">
+<div id="app">
+  <header>
+    <button id="down" class="step" aria-label="Patch down" disabled>◀</button>
+    <div id="where"><p id="patch"></p><p id="state" role="status">Loading…</p></div>
+    <button id="up" class="step" aria-label="Patch up" disabled>▶</button>
+    <div id="volume"></div>
+    <button id="more" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M10.3 5.0L10.3 1.9L13.7 1.9L13.7 5.0L15.7 5.8L17.9 3.7L20.3 6.1L18.2 8.3L19.0 10.3L22.1 10.3L22.1 13.7L19.0 13.7L18.2 15.7L20.3 17.9L17.9 20.3L15.7 18.2L13.7 19.0L13.7 22.1L10.3 22.1L10.3 19.0L8.3 18.2L6.1 20.3L3.7 17.9L5.8 15.7L5.0 13.7L1.9 13.7L1.9 10.3L5.0 10.3L5.8 8.3L3.7 6.1L6.1 3.7L8.3 5.8Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
+  </header>
+  <div id="play">
+    <main id="modules" aria-label="Modules"></main>
+    <section id="panel" aria-label="The module's settings">
+      <div id="who">
+        <button id="before" aria-label="Previous module that is on">‹</button>
+        <button id="name" aria-haspopup="dialog"><b id="which"></b><small id="effect"></small></button>
+        <button id="after" aria-label="Next module that is on">›</button>
+      </div>
+      <div id="settings"></div>
+      <p id="none">Turn a module on to change its settings.</p>
+    </section>
+    <div id="shade" hidden><section id="chooser" role="dialog" aria-labelledby="title">
+      <p id="title"></p>
+      <button id="own"><small>Restore patch's original effect</small><b></b></button>
+      <button id="done" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
+      <p id="said" role="status"></p>
+      <div id="list"></div>
+    </section></div>
+    <section id="card">
+      <p id="note" role="alert"></p>
+      <button id="connect" class="main" disabled>Connect</button>
+      <p id="hint">First close Valeton Suite, and hold EXIT/BT on the GP-50 until its Bluetooth sign blinks.</p>
+      <button id="how">Help</button>
+    </section>
+  </div>
+  <section id="menu" class="page" role="dialog" aria-labelledby="settings-title" hidden>
+    <div class="bar"><h1 id="settings-title">Settings</h1><button id="shut" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
+    <div class="body">
+      <div class="row">
+        <button id="save">Save log</button>
+        <button id="over">Start counts over</button>
+        <button id="disconnect">Disconnect</button>
+        <button id="help">Help</button>
+      </div>
+      <p id="saved" role="status"></p>
+      <dl id="counts"></dl>
+      <p id="version" class="small"></p>
+    </div>
+  </section>
+  <section id="helping" class="page" role="dialog" aria-labelledby="help-title" hidden>
+    <div class="bar"><h1 id="help-title">Help</h1><button id="helped" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
+    <div class="body text">
+      <h2>Connecting</h2>
+      <ol>
+        <li>Close Valeton Suite on all your devices.</li>
+        <li>On the GP-50, hold <b>EXIT/BT</b> until the Bluetooth sign on its screen blinks.</li>
+        <li>Press <b>Connect</b> here, and choose <b>GP-50 BLE</b>.</li>
+      </ol>
+      <p><b>The pedal isn't in the list, or won't connect:</b> do step 2 again. On a Windows PC, also remove the GP-50 from Windows' own Bluetooth devices if it's there.</p>
+      <p><b>The connection drops:</b> the app connects again by itself. If the pedal was turned off, do step 2 again.</p>
+      <p><b>Browsers:</b> tested to work are Chrome on Android, Edge on a Windows PC, and the Bluefy browser on an iPhone. Others may work too, if they offer Bluetooth to web pages.</p>
+
+      <h2>Playing</h2>
+      <p>Touch a module to turn it on or off. The settings of the one you turned on last are below; <b>‹</b> and <b>›</b> go to the others that are on.</p>
+      <p>Touch a setting, then move the slider, or use <b>−</b> and <b>+</b>. A setting with only a few choices, such as Bright, changes at each touch instead.</p>
+      <p>Touch the effect's name to choose another effect.</p>
+      <p><b>Nothing is saved to your patches.</b> The app changes the current sound only, like the pedal's own knobs and switches, and changes are gone once the patch changes. To keep them, save the patch on the pedal first, with its own <b>SAVE</b> button.</p>
+
+      <h2>Visual indicators</h2>
+      <dl class="signs">
+        <div><dt>Red crossed circle</dt><dd>The module makes no sound: while <b>N-&gt;S</b> is on, the pedal silences AMP and CAB.</dd></div>
+        <div><dt>“synced”</dt><dd>This setting follows the patch's tempo, because the effect's <b>Sync</b> is on. Sync can only be changed on the pedal.</dd></div>
+        <div><dt>Orange message</dt><dd>Something went wrong. The message tells you what, and what to do, for example “AMP didn't turn on. Press it again.”</dd></div>
+      </dl>
+
+      <h2>Reporting a problem</h2>
+      <p>Problems and questions go to the project's page on GitHub, as an “issue”. You need a free GitHub account, and issues are public: anyone can read them.</p>
+      <ol>
+        <li>Save the log: <button id="keep">Save log</button><p id="kept" role="status"></p></li>
+        <li>Say what you were doing and what happened, and add the log file: <a id="report" class="button" target="_blank" rel="noopener">Open GitHub's form</a></li>
+      </ol>
+      <p>The log shows what the app and the pedal said to each other, with the names of your patches, SnapTones and IRs, and which browser you use. The app never sends it anywhere.</p>
+
+      <h2>About</h2>
+      <p>Live Pedal Control <span id="release"></span>. For the Valeton GP-50. Free software (GPL-3.0), used at your own risk: <a id="project" target="_blank" rel="noopener">the project on GitHub</a>. It's an independent project, not made or supported by Valeton.</p>
+    </div>
+  </section>
+</div>
+</div></div>
+<template id="blocked-sign"><svg class="sign" viewBox="0 0 40 40" role="img"><circle cx="20" cy="20" r="17"/><path d="M8 8 32 32M32 8 8 32"/></svg></template>
+<script>
+"use strict";
+const M = {};
+// ======== src/core/clock.js
+M["core/clock.js"] = (() => {
+// The app's only source of time, so the tests can use one that moves by fixed amounts.
+const realClock = Object.freeze({
+  now: () => performance.now(),
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (t) => clearTimeout(t),
+});
+const sleep = (clock, ms) => new Promise((r) => clock.setTimeout(r, ms));
+
+/** `job`, or an error after `ms`. The job itself can't be stopped, only left. */
+function within(clock, ms, job) {
+  let timer;
+  const late = new Promise((_, reject) => { timer = clock.setTimeout(() => reject(new Error(`no answer within ${ms / 1000} s`)), ms); });
+  return Promise.race([job, late]).finally(() => clock.clearTimeout(timer));
+}
+
+return { realClock, sleep, within };
+})();
+// ======== src/core/effect-list.js
+M["core/effect-list.js"] = (() => {
+// Made by tools/make-effect-list.js from the Patch Manager's effect map. Don't edit by hand.
+// code: [name, module, what it is based on, ...settings], a setting being
+// [place, name, min, max, step, default, choices, place of the switch that syncs it]
+const EFFECT_LIST = {
+  0x00000000: ["COMP",1,"Ross Compressor",[0,"Sustain",0,100,1,20],[1,"VOL",0,100,1,50]],
+  0x00000001: ["COMP4",1,"Keeley Compressor",[0,"Sustain",0,100,1,20],[1,"Attack",0,100,1,60],[2,"VOL",0,100,1,50],[3,"Clip",0,100,1,10]],
+  0x0000000B: ["B-Boost",1,"Xotic BB Preamp",[0,"Gain",0,100,1,20],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Treble",0,100,1,50]],
+  0x00000014: ["Micro Boost",1,"MXR M133 Micro Amp",[0,"Gain",0,100,1,50]],
+  0x0000001A: ["Boost",1,"Xotic EP Booster",[0,"Gain",0,100,1,20],[1,"+3dB",0,1,1,1,["Off","On"]],[2,"Bright",0,1,1,1,["Off","On"]]],
+  0x0000001B: ["Gate",0,"ISP Decimator",[0,"THRE",0,100,1,50]],
+  0x01000001: ["AC Sim",1,"Boss AC-2",[0,"Body",0,100,1,50],[1,"Top",0,100,1,50],[2,"Volume",0,100,1,50],[3,"Mode",0,3,1,2,["Standard","Jumbo","Enhanced","Piezo"]]],
+  0x0100000F: ["Toucher",1,"Toucher (Ampero)",[0,"Sense",0,100,1,50],[1,"Range",0,100,1,50],[2,"Q",0,100,1,50],[3,"Mix",0,100,1,50],[4,"Mode",0,1,1,0,["Guitar","Bass"]]],
+  0x01000015: ["Crier",1,"Crier (Ampero)",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,6],[2,"VOL",0,100,1,50],[3,"Low",0,100,1,25],[4,"Q",0,100,1,70],[5,"High",0,100,1,60],[6,"Sync",0,1,1,0,["Off","On"]]],
+  0x01000021: ["OCTA",1,"Ampero",[0,"Low",0,100,1,50],[1,"High",0,100,1,50],[2,"Dry",0,100,1,50]],
+  0x01000023: ["Pitch",1,"Ampero",[0,"High",0,24,1,12],[1,"Low",-24,0,1,-12],[2,"Dry",0,100,1,50],[3,"H-VOL",0,100,1,50],[4,"L-VOL",0,100,1,50]],
+  0x01000029: ["Detune",1,"",[0,"Detune",-50,50,1,-25],[1,"Wet",0,100,1,50],[2,"Dry",0,100,1,50]],
+  0x01000035: ["Guitar EQ 1",5,"",[0,"125Hz",-50,50,1,0],[1,"400Hz",-50,50,1,0],[2,"800Hz",-50,50,1,0],[3,"1.6kHz",-50,50,1,0],[4,"4kHz",-50,50,1,0],[5,"VOL",0,100,1,50]],
+  0x01000036: ["Guitar EQ 2",5,"",[0,"100Hz",-50,50,1,0],[1,"500Hz",-50,50,1,0],[2,"1kHz",-50,50,1,0],[3,"3kHz",-50,50,1,0],[4,"6kHz",-50,50,1,0],[5,"VOL",0,100,1,50]],
+  0x01000039: ["Bass EQ 1",5,"",[0,"33Hz",-50,50,1,0],[1,"150Hz",-50,50,1,0],[2,"600Hz",-50,50,1,0],[3,"2kHz",-50,50,1,0],[4,"8kHz",-50,50,1,0],[5,"VOL",0,100,1,50]],
+  0x0100003A: ["Bass EQ 2",5,"",[0,"50Hz",-50,50,1,0],[1,"120Hz",-50,50,1,0],[2,"400Hz",-50,50,1,0],[3,"800Hz",-50,50,1,0],[4,"4.5kHz",-50,50,1,0],[5,"VOL",0,100,1,50]],
+  0x0100003C: ["Mess EQ",5,"Mesa Boogie 5-band EQ",[0,"80Hz",-50,50,1,0],[1,"240Hz",-50,50,1,0],[2,"750Hz",-50,50,1,0],[3,"2.2kHz",-50,50,1,0],[4,"6.6kHz",-50,50,1,0]],
+  0x03000000: ["Green OD",2,"Ibanez TS808",[0,"Gain",0,100,1,40],[1,"Tone",0,100,1,70],[2,"VOL",0,100,1,50]],
+  0x03000002: ["Yellow OD",2,"Boss OD-1",[0,"Gain",0,100,1,40],[1,"VOL",0,100,1,50]],
+  0x03000006: ["Super OD",2,"Boss SD-1 (MIJ)",[0,"Gain",0,100,1,50],[1,"Tone",0,100,1,50],[2,"VOL",0,100,1,50]],
+  0x03000022: ["Sora Fuzz",2,"Sola Sound Tone Bender Mk II",[0,"Fuzz",0,100,1,50],[1,"VOL",0,100,1,50]],
+  0x03000024: ["Red Haze",2,"Dallas-Arbiter Fuzz Face (Germanium)",[0,"Fuzz",0,100,1,50],[1,"VOL",0,100,1,50]],
+  0x03000029: ["Plustortion",2,"MXR M104 Distortion+",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50]],
+  0x0300002A: ["SM Dist",2,"Boss DS-1 (MIJ)",[0,"Gain",0,100,1,50],[1,"Tone",0,100,1,50],[2,"VOL",0,100,1,50]],
+  0x0300002B: ["Darktale",2,"ProCo The Rat (LM308 Ver. )",[0,"Gain",0,100,1,50],[1,"Filter",0,100,1,50],[2,"VOL",0,100,1,50]],
+  0x03000030: ["La Charger",2,"MI Audio Crunch Box",[0,"Gain",0,100,1,50],[1,"Tone",0,100,1,50],[2,"VOL",0,100,1,50]],
+  0x03000040: ["Bass OD",2,"Boss ODB-3",[0,"Gain",0,100,1,50],[1,"Blend",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x04000000: ["A-Chorus",6,"Arion SCH-1",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,3],[2,"Tone",0,100,1,50],[3,"Sync",0,1,1,0,["Off","On"]]],
+  0x04000008: ["B-Chorus",6,"Boss CE-2B",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,3],[2,"VOL",0,100,1,50],[3,"Sync",0,1,1,0,["Off","On"]]],
+  0x04000011: ["Jet",6,"",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,4],[2,"P.Delay",0,100,1,50],[3,"F.Back",0,100,1,50],[4,"Sync",0,1,1,0,["Off","On"]]],
+  0x04000013: ["N-Jet",6,"",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,4],[2,"P.Delay",0,100,1,50],[3,"F.Back",0,100,1,50],[4,"Sync",0,1,1,0,["Off","On"]]],
+  0x04000015: ["V-Roto",6,"Boss VB-2",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,2],[2,"Sync",0,1,1,0,["Off","On"]]],
+  0x04000017: ["Vibrato",6,"",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,3],[2,"VOL",0,100,1,50],[3,"Sync",0,1,1,0,["Off","On"]]],
+  0x04000019: ["O-Phase",6,"MXR Phase 90",[0,"Rate",0.1,10,0.1,0.5,null,1],[1,"Sync",0,1,1,0,["Off","On"]]],
+  0x0400001F: ["M-Vibe",6,"Voodoo Lab Micro Vibe",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,2],[2,"Sync",0,1,1,0,["Off","On"]]],
+  0x04000021: ["O-Trem",6,"Demeter Tremulator",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,2],[2,"Sync",0,1,1,0,["Off","On"]]],
+  0x04000026: ["Sine Trem",6,"GP-100",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,3],[2,"VOL",0,100,1,50],[3,"Sync",0,1,1,0,["Off","On"]]],
+  0x04000028: ["Bias Trem",6,"GP-100",[0,"Depth",0,100,1,50],[1,"Rate",0.1,10,0.1,0.5,null,3],[2,"VOL",0,100,1,50],[3,"Sync",0,1,1,0,["Off","On"]],[4,"Bias",0,100,1,50]],
+  0x05000008: ["C-Wah",1,"Dunlop Cry Baby",[0,"Range",0,100,1,50],[1,"Q",0,100,1,50],[2,"Volume",0,100,1,50],[3,"Position",0,100,1,50]],
+  0x07000001: ["Tweedy",3,"Fender Tweed Deluxe 5E3",[0,"Gain",0,100,1,30],[1,"Tone",0,100,1,50],[2,"VOL",0,100,1,50]],
+  0x07000003: ["Bellman 59N",3,"Fender 5F6-A Tweed bassman Norm input",[0,"Gain",0,100,1,30],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x07000004: ["Dark Twin",3,"Fender '65 Blackface Twin Reverb",[0,"Gain",0,100,1,35],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,40],[4,"Treble",0,100,1,60],[5,"Bright",0,1,1,1,["Off","On"]]],
+  0x07000011: ["Foxy 30N",3,"VOX AC30",[0,"Gain",0,100,1,30],[1,"Tone Cut",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bright",0,1,1,0,["Off","On"]]],
+  0x07000014: ["J-120 CL",3,"Roland JC120",[0,"VOL",0,100,1,50],[1,"Bass",0,100,1,50],[2,"Middle",0,100,1,50],[3,"Treble",0,100,1,50],[4,"Bright",0,1,1,0,["Off","On"]]],
+  0x07000015: ["Match CL",3,"Matchless Chieftain",[0,"Gain",0,100,1,25],[1,"PRES",0,100,1,65],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,45],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,65]],
+  0x07000019: ["L-Star CL",3,"Mesa/Boogie Lone Star CH1",[0,"Gain",0,100,1,25],[1,"PRES",0,100,1,65],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,45],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,65]],
+  0x07000024: ["Bellman 59B",3,"Fender 5F6-A Tweed bassman Bright input",[0,"Gain",0,100,1,35],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x07000027: ["Foxy 30TB",3,"VOX AC30",[0,"Gain",0,100,1,30],[1,"Tone Cut",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Treble",0,100,1,50],[5,"Char",0,1,1,0,["Cool","Hot"]]],
+  0x07000028: ["SUPDual OD",3,"Supro Dual-Tone 1624T (1+2)",[0,"Gain 1",0,100,1,30],[1,"Tone 1",0,100,1,50],[2,"Gain 2",0,100,1,50],[3,"Tone 2",0,100,1,50],[4,"VOL",0,100,1,50]],
+  0x0700002A: ["UK 45",3,"Marshall JTM45 Norm",[0,"Gain",0,100,1,25],[1,"PRES",0,100,1,65],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,45],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,65]],
+  0x0700002F: ["UK 50JP",3,"Marshall JMP50 Jump",[0,"Gain 1",0,100,1,40],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50],[6,"Gain 2",0,100,1,50]],
+  0x07000035: ["UK 800",3,"Marshall JCM800",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x07000047: ["Solo100 OD",3,"Soldano SLO100",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x07000049: ["Z38 OD",3,"Dr. Z Maz 38 (hi input)",[0,"Gain",0,100,1,50],[1,"Tone Cut",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x0700004B: ["Bad-KT OD",3,"Badcat Hot Cat",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Edge",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x07000053: ["Juice R100",3,"Orange Rockerverb 100",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x07000059: ["Solo100 LD",3,"Soldano SLO100 OD ch",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x0700005A: ["EV 51",3,"Peavey 5150",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50],[6,"PRES",0,100,1,50]],
+  0x0700005D: ["Flagman+",3,"Friedman BE100 (HBE ch)",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x0700005F: ["Eagle 120",3,"ENGL Savage 120 CH4",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x07000063: ["Power LD",3,"ENGL Powerball CH4",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x07000065: ["Dizz VH",3,"Diezel VH4 CH3 (blue panel)",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x07000068: ["Mess DualV",3,"Mesa/Boogie Dual Rectifier (CH3, vintage)",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x07000069: ["Mess DualM",3,"Mesa/Boogie Dual Rectifier (CH3, modern)",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x0700006A: ["Dizz VH+",3,"Diezel VH4 CH4 (blue panel)",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x0700006D: ["Bog RedV",3,"Bogner XTC red CH (vintage)",[0,"Gain",0,100,1,50],[1,"PRES",0,100,1,50],[2,"VOL",0,100,1,50],[3,"Bass",0,100,1,50],[4,"Middle",0,100,1,50],[5,"Treble",0,100,1,50]],
+  0x07000073: ["Classic Bass",3,"Ampeg SVT",[0,"Gain",0,100,1,50],[1,"Bass",0,100,1,50],[2,"Middle",0,100,1,50],[3,"MidFreq",0,4,1,1,["220Hz","450Hz","800Hz","1.6kHz","3kHz"]],[4,"Treble",0,100,1,50],[5,"VOL",0,100,1,50]],
+  0x07000075: ["Foxy Bass",3,"VOX AC100",[0,"VOL",0,100,1,50],[1,"Bass",0,100,1,50],[2,"Treble",0,100,1,50]],
+  0x07000077: ["Mess Bass",3,"Mesa/Boogie Bass 400+",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0800007A: ["AC Pre1",3,"AER Colourizer (EQ f1)",[0,"Volume",0,100,1,50],[1,"Tone",0,100,1,50],[2,"Balance",0,100,1,50],[3,"EQ Freq",0,100,1,50],[4,"EQ Q",0,100,1,50],[5,"EQ Gain",0,100,1,50]],
+  0x0800007B: ["AC Pre2",3,"AER Colourizer (EQ f2)",[0,"Volume",0,100,1,50],[1,"Tone",0,100,1,50],[2,"Balance",0,100,1,50],[3,"EQ Freq",0,100,1,50],[4,"EQ Q",0,100,1,50],[5,"EQ Gain",0,100,1,50]],
+  0x0A000001: ["TWD CP 1x8",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000004: ["Dark VIT 1x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000008: ["Foxy 1x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000009: ["L-Star 1x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A00000F: ["Foxy 2x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000011: ["J-120 2x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000012: ["Dark Twin 2x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000013: ["UK GRN 2x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000016: ["Bellman 2x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000019: ["SUP Star 2x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A00001B: ["Dark CS 2x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000020: ["EV 4x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000022: ["UK GRN 4x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000024: ["Mess 4x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000025: ["Bog 4x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000026: ["Eagle 4x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000028: ["Solo 4x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000029: ["Juice 4x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A00002E: ["Dizz 4x12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A000038: ["AMPG 4x10",4,"",[0,"VOL",0,100,1,50]],
+  0x0A00003C: ["AC",4,"",[1,"Volume",0,100,1,50]],
+  0x0A100000: ["User IR 1",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100001: ["User IR 2",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100002: ["User IR 3",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100003: ["User IR 4",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100004: ["User IR 5",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100005: ["User IR 6",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100006: ["User IR 7",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100007: ["User IR 8",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100008: ["User IR 9",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100009: ["User IR 10",4,"",[0,"VOL",0,100,1,50]],
+  0x0A10000A: ["User IR 11",4,"",[0,"VOL",0,100,1,50]],
+  0x0A10000B: ["User IR 12",4,"",[0,"VOL",0,100,1,50]],
+  0x0A10000C: ["User IR 13",4,"",[0,"VOL",0,100,1,50]],
+  0x0A10000D: ["User IR 14",4,"",[0,"VOL",0,100,1,50]],
+  0x0A10000E: ["User IR 15",4,"",[0,"VOL",0,100,1,50]],
+  0x0A10000F: ["User IR 16",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100010: ["User IR 17",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100011: ["User IR 18",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100012: ["User IR 19",4,"",[0,"VOL",0,100,1,50]],
+  0x0A100013: ["User IR 20",4,"",[0,"VOL",0,100,1,50]],
+  0x0B000000: ["Pure",7,"",[0,"Mix",0,100,1,20],[1,"Time",20,1000,1,500,null,3],[2,"F.Back",0,100,1,30],[3,"Sync",0,1,1,0,["Off","On"]],[4,"Trail",0,1,1,0,["Off","On"]]],
+  0x0B000001: ["Analog",7,"",[0,"Mix",0,100,1,20],[1,"Time",20,4000,1,500,null,3],[2,"Feedback",0,100,1,50],[3,"Sync",0,1,1,0,["Off","On"]],[4,"Trail",0,1,1,0,["Off","On"]]],
+  0x0B000002: ["Tape",7,"",[0,"Mix",0,100,1,20],[1,"Time",20,1000,1,500,null,3],[2,"F.Back",0,100,1,30],[3,"Sync",0,1,1,0,["Off","On"]],[4,"Trail",0,1,1,0,["Off","On"]]],
+  0x0B000004: ["Ping Pong",7,"",[0,"Mix",0,100,1,20],[1,"Time",20,500,1,500,null,3],[2,"F.Back",0,100,1,30],[3,"Sync",0,1,1,0,["Off","On"]],[4,"Trail",0,1,1,0,["Off","On"]]],
+  0x0B000005: ["Slapback",7,"",[0,"Mix",0,100,1,20],[1,"Time",20,300,1,150],[2,"F.Back",0,100,1,30],[4,"Trail",0,1,1,0,["Off","On"]]],
+  0x0B000006: ["Sweep Echo",7,"",[0,"Mix",0,100,1,20],[1,"Time",20,1000,1,500,null,6],[2,"F.Back",0,100,1,30],[3,"S-Depth",0,100,1,50],[4,"S-Rate",0,100,1,50,null,5],[5,"S-Sync",0,1,1,0,["Off","On"]],[6,"D-Sync",0,1,1,0,["Off","On"]],[7,"Trail",0,1,1,0,["Off","On"]]],
+  0x0B000009: ["Ring Echo",7,"",[0,"Mix",0,100,1,20],[1,"Time",20,1000,1,500,null,6],[2,"F.Back",0,100,1,30],[3,"R-Mix",0,100,1,50],[4,"Freq",0,100,1,50],[5,"Tone",0,100,1,50],[6,"Sync",0,1,1,0,["Off","On"]],[7,"Trail",0,1,1,0,["Off","On"]]],
+  0x0B00000B: ["Tube",7,"",[0,"Mix",0,100,1,20],[1,"Time",20,1000,1,500,null,3],[2,"F.Back",0,100,1,30],[3,"Sync",0,1,1,0,["Off","On"]],[4,"Trail",0,1,1,0,["Off","On"]]],
+  0x0B00000D: ["Sweet Echo",7,"Boss DM-2",[0,"Mix",0,100,1,20],[1,"Time",20,1000,1,500,null,3],[2,"F.Back",0,100,1,30],[3,"Sync",0,1,1,0,["Off","On"]],[4,"Trail",0,1,1,0,["Off","On"]]],
+  0x0B000013: ["Rev Echo",7,"",[0,"Mix",0,100,1,20],[1,"Time",20,780,1,500,null,3],[2,"F.Back",0,100,1,30],[3,"Sync",0,1,1,0,["Off","On"]],[4,"Trail",0,1,1,0,["Off","On"]]],
+  0x0C000000: ["Room",8,"",[0,"Mix",0,100,1,30],[2,"Decay",0,100,1,50],[3,"Trail",0,1,1,0,["Off","On"]]],
+  0x0C000001: ["Hall",8,"",[0,"Mix",0,100,1,30],[2,"Decay",0,100,1,50],[3,"Trail",0,1,1,0,["Off","On"]]],
+  0x0C000002: ["Church",8,"",[0,"Mix",0,100,1,30],[2,"Decay",0,100,1,50],[3,"Trail",0,1,1,0,["Off","On"]]],
+  0x0C000004: ["Spring",8,"",[0,"Mix",0,100,1,30],[1,"Decay",0,100,1,50],[3,"Trail",0,1,1,0,["Off","On"]]],
+  0x0C000006: ["N-Star",8,"",[0,"Mix",0,100,1,30],[1,"Decay",0,100,1,50],[2,"Trail",0,1,1,0,["Off","On"]]],
+  0x0C000007: ["Deepsea",8,"",[0,"Mix",0,100,1,30],[1,"Decay",0,100,1,50],[2,"Trail",0,1,1,0,["Off","On"]]],
+  0x0C00000B: ["Air",8,"",[0,"Mix",0,100,1,30],[2,"Decay",0,100,1,50],[4,"Damp",0,100,1,0],[6,"Trail",0,1,1,0,["Off","On"]]],
+  0x0C00000F: ["Plate",8,"",[0,"Mix",0,100,1,30],[2,"Decay",0,100,1,50],[4,"Damp",0,100,1,50],[6,"Trail",0,1,1,0,["Off","On"]]],
+  0x0C000010: ["Plate L",8,"",[0,"Mix",0,100,1,30],[2,"Decay",0,100,1,50],[6,"Trail",0,1,1,0,["Off","On"]]],
+  0x0C000015: ["Sweet Space",8,"",[0,"Mix",0,100,1,30],[2,"Decay",0,100,1,50],[4,"Damp",0,100,1,0],[5,"Mod",0,100,1,50],[6,"Trail",0,1,1,0,["Off","On"]]],
+  0x0F000000: ["SnapTone 1",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000001: ["SnapTone 2",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000002: ["SnapTone 3",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000003: ["SnapTone 4",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000004: ["SnapTone 5",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000005: ["SnapTone 6",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000006: ["SnapTone 7",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000007: ["SnapTone 8",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000008: ["SnapTone 9",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000009: ["SnapTone 10",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00000A: ["SnapTone 11",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00000B: ["SnapTone 12",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00000C: ["SnapTone 13",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00000D: ["SnapTone 14",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00000E: ["SnapTone 15",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00000F: ["SnapTone 16",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000010: ["SnapTone 17",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000011: ["SnapTone 18",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000012: ["SnapTone 19",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000013: ["SnapTone 20",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000014: ["SnapTone 21",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000015: ["SnapTone 22",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000016: ["SnapTone 23",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000017: ["SnapTone 24",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000018: ["SnapTone 25",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000019: ["SnapTone 26",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00001A: ["SnapTone 27",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00001B: ["SnapTone 28",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00001C: ["SnapTone 29",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00001D: ["SnapTone 30",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00001E: ["SnapTone 31",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00001F: ["SnapTone 32",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000020: ["SnapTone 33",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000021: ["SnapTone 34",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000022: ["SnapTone 35",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000023: ["SnapTone 36",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000024: ["SnapTone 37",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000025: ["SnapTone 38",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000026: ["SnapTone 39",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000027: ["SnapTone 40",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000028: ["SnapTone 41",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000029: ["SnapTone 42",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00002A: ["SnapTone 43",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00002B: ["SnapTone 44",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00002C: ["SnapTone 45",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00002D: ["SnapTone 46",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00002E: ["SnapTone 47",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00002F: ["SnapTone 48",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000030: ["SnapTone 49",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000031: ["SnapTone 50",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000032: ["SnapTone 51",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000033: ["SnapTone 52",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000034: ["SnapTone 53",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000035: ["SnapTone 54",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000036: ["SnapTone 55",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000037: ["SnapTone 56",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000038: ["SnapTone 57",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000039: ["SnapTone 58",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00003A: ["SnapTone 59",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00003B: ["SnapTone 60",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00003C: ["SnapTone 61",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00003D: ["SnapTone 62",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00003E: ["SnapTone 63",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00003F: ["SnapTone 64",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000040: ["SnapTone 65",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000041: ["SnapTone 66",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000042: ["SnapTone 67",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000043: ["SnapTone 68",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000044: ["SnapTone 69",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000045: ["SnapTone 70",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000046: ["SnapTone 71",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000047: ["SnapTone 72",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000048: ["SnapTone 73",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F000049: ["SnapTone 74",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00004A: ["SnapTone 75",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00004B: ["SnapTone 76",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00004C: ["SnapTone 77",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00004D: ["SnapTone 78",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00004E: ["SnapTone 79",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+  0x0F00004F: ["SnapTone 80",9,"",[0,"Gain",0,100,1,50],[1,"VOL",0,100,1,50],[2,"Bass",0,100,1,50],[3,"Middle",0,100,1,50],[4,"Treble",0,100,1,50]],
+};
+
+return { EFFECT_LIST };
+})();
+// ======== src/core/effects.js
+M["core/effects.js"] = (() => {
+// What each effect is called, which settings it has, and which effects a module can have.
+
+const { EFFECT_LIST } = M["core/effect-list.js"];
+
+const SNAPTONES = 0x0f000000, SNAPTONE_COUNT = 80;
+const USER_IRS = 0x0a100000, IR_COUNT = 20;
+
+/** The effect's place in the pedal's own list of names, for a SnapTone or a user IR. */
+function placeOf(code) {
+  if (code >= SNAPTONES && code < SNAPTONES + SNAPTONE_COUNT) return { list: "snapTones", index: code - SNAPTONES };
+  if (code >= USER_IRS && code < USER_IRS + IR_COUNT) return { list: "irs", index: code - USER_IRS };
+  return null;
+}
+
+const made = new Map();
+
+/** @returns {{name: string, basedOn: string, settings: {pos, name, min, max, step, def, choices, syncedBy, isSync}[]}} no settings for an effect we don't know */
+function effectOf(code) {
+  if (!made.has(code)) {
+    const [name, , basedOn = "", ...rows] = EFFECT_LIST[code] ?? ["Unknown effect"];
+    const syncs = rows.map((r) => r[7]).filter((p) => p !== undefined);
+    made.set(code, Object.freeze({
+      name, basedOn,
+      settings: Object.freeze(rows.map(([pos, name, min, max, step, def, choices, syncedBy]) =>
+        Object.freeze({ pos, name, min, max, step, def, choices: choices ?? null, syncedBy: syncedBy ?? null, isSync: syncs.includes(pos) }))),
+    }));
+  }
+  return made.get(code);
+}
+
+const byModule = new Map();
+/** The codes of every effect a module can have, in the pedal's order. */
+function effectsFor(bit) {
+  if (!byModule.has(bit)) byModule.set(bit, Object.freeze(Object.keys(EFFECT_LIST).map(Number).filter((code) => EFFECT_LIST[code][1] === bit)));
+  return byModule.get(bit);
+}
+
+/** The 8 numbers a module has just after this effect was chosen. */
+function defaultsOf(code) {
+  const values = Array(8).fill(0);
+  for (const s of effectOf(code).settings) values[s.pos] = s.def;
+  return values;
+}
+
+const FACTORY_SNAPTONES = 50; // the other 30 places are the user's
+/**
+ * The effects to choose from: Valeton's, and the user's own SnapTones and IRs. Empty places are
+ * left out, except the one in use.
+ * @param {{snapTones: {name, loaded}[], irs: {name, loaded}[]}} lists as read from the pedal; empty if that failed
+ * @returns {{code, name, basedOn, own: boolean}[]}
+ */
+function choicesFor(bit, lists, now) {
+  return effectsFor(bit).flatMap((code) => {
+    const place = placeOf(code);
+    const { name, basedOn } = effectOf(code);
+    if (!place) return [{ code, name, basedOn, own: false }];
+    const there = lists[place.list]?.[place.index];
+    const factory = place.list === "snapTones" && place.index < FACTORY_SNAPTONES;
+    if (!factory && !there?.loaded && code !== now) return [];
+    return [{ code, name: there?.name || name, basedOn, own: !factory }];
+  });
+}
+
+/**
+ * Tempo sync is left to the pedal: with it on, a time or rate holds a note length instead, and
+ * what the pedal does with the number when sync is switched by a message isn't known.
+ */
+const isLocked = (setting, values) => setting.isSync || (setting.syncedBy !== null && values[setting.syncedBy] >= 0.5);
+
+/** The nearest value the setting can have. */
+function fit(setting, value) {
+  const steps = Math.round((value - setting.min) / setting.step);
+  const v = Math.min(setting.max, Math.max(setting.min, setting.min + steps * setting.step));
+  return setting.step < 1 ? Math.round(v * 10) / 10 : Math.round(v);
+}
+
+/** As the screen shows it. */
+function valueText(setting, value) {
+  if (setting.choices) return setting.choices[Math.round(value)] ?? "?";
+  return setting.step < 1 ? value.toFixed(1) : String(Math.round(value));
+}
+
+return { placeOf, effectOf, effectsFor, defaultsOf, choicesFor, isLocked, fit, valueText };
+})();
+// ======== src/core/gp50.js
+M["core/gp50.js"] = (() => {
+// The GP-50's messages that live control needs, and the only ones the app can send.
+//
+//   frame   = [crc, total, index, length, ...payload]
+//   on wire = F0, each byte as two nibbles (high first), F7
+//   payload = 12 43            read: which patch is selected
+//             12 41            read: the current patch, with unsaved changes; no name
+//             12 40            read: the names of all 100 patches
+//             12 24, 12 20     read: the names of the SnapTones, of the user IRs
+//             11 49 u32 u32    turn a module on or off
+//             11 48 u32 u32 f32   module, setting: change a setting
+//             11 47 u32 u32 u32   module, module, effect: choose an effect; its settings go to their defaults
+//             11 42 01 20 00 00 u32   change the patch volume
+//             11 43 u32        go to a patch
+//
+// The changes are to the pedal's working memory, like its own knobs: nothing is saved.
+// Frames, reads and the patch layout: confirmed on our pedal by the Patch Manager. The
+// on/off message is published by davidfalcaoneto/Editor_GP-5_GP-50 (MIT); it worked on our
+// pedal by Bluetooth 35 times out of 35 on 2026-12-29. The other changes are published by
+// the same project, tested by its author on a GP-50 by USB; all but 11 47 worked on our pedal the
+// same day. It announces its own knobs in the form of 11 48. The names of SnapTones and IRs: confirmed on our pedal by the IR & NAM
+// Manager. There is deliberately no save message here (4A or 1D).
+
+const { effectsFor } = M["core/effects.js"];
+
+const READ = 0x12;
+const LIVE = 0x11;
+const FN = Object.freeze({ patch: 0x41, slot: 0x43, names: 0x40, snapTones: 0x24, irs: 0x20, module: 0x49, setting: 0x48, effect: 0x47, volume: 0x42, edited: 0x45, listOrPatch: 0x1b });
+
+const SLOTS = 100;
+const BODY_LEN = 511;
+const NAME_LEN = 16;
+/** Where the body holds what we use: [place, the tag and length found there]; the value comes 4 bytes on. */
+const VOLUME = [44, "01 20 01 00"], MASK = [107, "01 30 04 00"], CODES = [129, "03 30 28 00"], VALUES = [173, "04 30 40 01"];
+const SETTINGS = 8; // places for settings, for each module
+const VOLUME_MAX = 100;
+
+/** In the order the pedal shows them; `bit` is the pedal's own number for each. */
+const MODULES = Object.freeze([["NR", 0], ["PRE", 1], ["DST", 2], ["N->S", 9], ["AMP", 3], ["CAB", 4], ["EQ", 5], ["MOD", 6], ["DLY", 7], ["RVB", 8]]
+  .map(([name, bit]) => Object.freeze({ name, bit })));
+/**
+ * While N->S (a SnapTone) is on, these make no sound, whatever their own setting; it is kept,
+ * can still be changed, and counts again once N->S is off (seen on our pedal, 2026-12-29).
+ */
+const N_S = 9;
+const BLOCKED_BY_N_S = [3, 4]; // AMP, CAB
+/** @returns {number | null} the module that silences this one whenever it is on */
+const blockerOf = (bit) => (BLOCKED_BY_N_S.includes(bit) ? N_S : null);
+const nameOf = (bit) => MODULES.find((m) => m.bit === bit)?.name ?? `module ${bit}`;
+
+const toHex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join(" ");
+const u32 = (b, i) => (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
+const u32Bytes = (v) => [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff];
+
+function crc8(bytes) {
+  let c = 0;
+  for (const b of bytes) {
+    c ^= b;
+    for (let i = 0; i < 8; i++) c = (c & 0x80 ? (c << 1) ^ 0x07 : c << 1) & 0xff;
+  }
+  return c;
+}
+
+function buildFrame(total, index, payload) {
+  const rest = [total, index, payload.length, ...payload];
+  return Uint8Array.from([0xf0, ...[crc8(rest), ...rest].flatMap((b) => [b >> 4, b & 0x0f]), 0xf7]);
+}
+
+/** @returns {{total, index, payload}} throws, saying what's wrong, on anything damaged */
+function parseFrame(msg) {
+  const nib = Array.from(msg).slice(1, -1);
+  if (msg[0] !== 0xf0 || msg[msg.length - 1] !== 0xf7) throw new Error("not a complete F0...F7 message");
+  if (nib.length < 8 || nib.length % 2 || nib.some((n) => n > 0x0f)) throw new Error("not split into nibbles");
+  const f = Array.from({ length: nib.length / 2 }, (_, i) => (nib[2 * i] << 4) | nib[2 * i + 1]);
+  if (f[0] !== crc8(f.slice(1))) throw new Error("its check byte is wrong");
+  const [, total, index, length, ...payload] = f;
+  if (payload.length !== length) throw new Error(`${payload.length} bytes, but it says ${length}`);
+  if (index >= total) throw new Error(`piece ${index} of ${total}`);
+  return { total, index, payload };
+}
+
+const f32Bytes = (v) => Array.from(new Uint8Array(new Float32Array([v]).buffer)); // every browser is little-endian
+const f32 = (b, i) => new DataView(Uint8Array.from(b.slice(i, i + 4)).buffer).getFloat32(0, true);
+
+/** @param {"slot" | "patch" | "names" | "snapTones" | "irs"} what */
+const readMessage = (what) => buildFrame(1, 0, [READ, FN[what]]);
+const moduleMessage = (bit, on) => buildFrame(1, 0, [LIVE, FN.module, ...u32Bytes(bit), ...u32Bytes(on ? 1 : 0)]);
+
+const patchMessage = (slot) => buildFrame(1, 0, [LIVE, FN.slot, ...u32Bytes(slot)]);
+const volumeMessage = (volume) => buildFrame(1, 0, [LIVE, FN.volume, 0x01, 0x20, 0, 0, ...u32Bytes(volume)]);
+const settingMessage = (bit, pos, value) => buildFrame(1, 0, [LIVE, FN.setting, ...u32Bytes(bit), ...u32Bytes(pos), ...f32Bytes(value)]);
+
+const effectMessage = (bit, code) => buildFrame(1, 0, [LIVE, FN.effect, ...u32Bytes(bit), ...u32Bytes(bit), ...u32Bytes(code)]);
+
+/** Everything the app may ever send, byte for byte. A read and a change differ by one byte, so nothing else gets out. */
+const ALLOWED = new Set([
+  ...["slot", "patch", "names", "snapTones", "irs"].map(readMessage),
+  ...MODULES.flatMap(({ bit }) => [moduleMessage(bit, true), moduleMessage(bit, false)]),
+  ...MODULES.flatMap(({ bit }) => effectsFor(bit).map((code) => effectMessage(bit, code))),
+  ...Array.from({ length: SLOTS }, (_, slot) => patchMessage(slot)),
+  ...Array.from({ length: VOLUME_MAX + 1 }, (_, volume) => volumeMessage(volume)),
+].map(toHex));
+
+/** The lowest and highest value of any setting of any effect. */
+const LOWEST = -50, HIGHEST = 4000;
+
+/** A setting has too many values to list: it must be exactly what settingMessage makes, within bounds. */
+function isSetting(msg) {
+  let p;
+  try {
+    p = parseFrame(msg).payload;
+  } catch {
+    return false;
+  }
+  if (p.length !== 14 || p[0] !== LIVE || p[1] !== FN.setting) return false;
+  const [bit, pos, value] = [u32(p, 2), u32(p, 6), f32(p, 10)];
+  return bit < MODULES.length && pos < SETTINGS && value >= LOWEST && value <= HIGHEST && toHex(settingMessage(bit, pos, value)) === toHex(msg);
+}
+const mayBeSent = (msg) => ALLOWED.has(toHex(msg)) || isSetting(msg);
+
+/** Collects one reply, which may come in several pieces and in any order. */
+class Reply {
+  constructor(what) {
+    this.what = what;
+    this.total = null;
+    this.parts = [];
+  }
+
+  /** @returns {boolean} whether this frame belongs to the reply */
+  takes({ total, index, payload }) {
+    if (index === 0) return payload[0] === READ && payload[1] === FN[this.what];
+    return total === this.total || this.total === null; // a later piece may come first
+  }
+
+  /** @returns {number[] | null} what follows the 2-byte echo, once every piece is here */
+  push({ total, index, payload }) {
+    this.total ??= total;
+    if (total !== this.total) throw new Error(`a piece says ${total} in all, earlier ones ${this.total}`);
+    this.parts[index] = payload;
+    return this.whole();
+  }
+
+  whole() { return this.total === null || this.missing().length ? null : this.parts.flat().slice(2); }
+
+  missing() { return Array.from({ length: this.total ?? 0 }, (_, i) => i).filter((i) => !this.parts[i]); }
+
+  progress() { return this.total === null ? "no answer" : `piece ${this.missing().join(", ")} of ${this.total} missing (counted from 0)`; }
+}
+
+function decodeSlot(data) {
+  const slot = data[0] | ((data[1] ?? 0) << 8);
+  if (data.length < 2 || slot >= SLOTS) throw new Error(`not a patch number: ${toHex(data)}`);
+  return slot;
+}
+
+/** 100 x [u32, 16 bytes of name]. By place in the list: other projects saw the number be wrong. */
+function decodeNames(data) {
+  const size = 4 + NAME_LEN;
+  if (data.length !== SLOTS * size) throw new Error(`the names are ${data.length} bytes, expected ${SLOTS * size}`);
+  return Array.from({ length: SLOTS }, (_, i) => nameText(data.slice(i * size + 4, (i + 1) * size)));
+}
+
+function nameText(bytes) {
+  const end = bytes.indexOf(0);
+  return String.fromCharCode(...(end < 0 ? bytes : bytes.slice(0, end))).trim();
+}
+
+/** The SnapTones or user IRs: a flag for each place (0: loaded by the user, 1: Valeton's or empty), then a name for each. */
+const decodePlaces = (count) => (data) => {
+  if (data.length !== count * (1 + NAME_LEN)) throw new Error(`the names are ${data.length} bytes, expected ${count * (1 + NAME_LEN)}`);
+  return Array.from({ length: count }, (_, i) => ({ loaded: data[i] === 0, name: nameText(data.slice(count + i * NAME_LEN, count + (i + 1) * NAME_LEN)) }));
+};
+
+/**
+ * What we use of a patch. `mask` has a bit per module, 1 = on; `effects` a code and `values`
+ * 8 numbers per module, by the module's bit.
+ * @returns {{volume: number, mask: number, effects: number[], values: number[][]}}
+ */
+function decodePatch(body) {
+  if (body.length !== BODY_LEN) throw new Error(`the patch is ${body.length} bytes, expected ${BODY_LEN}`);
+  for (const [at, tag] of [VOLUME, MASK, CODES, VALUES]) {
+    if (toHex(body.slice(at, at + 4)) !== tag) throw new Error(`a GP-50 patch has ${tag} at ${at}, this one ${toHex(body.slice(at, at + 4))}`);
+  }
+  const each = (n, fn) => Array.from({ length: n }, (_, i) => fn(i));
+  return {
+    volume: body[VOLUME[0] + 4],
+    mask: u32(body, MASK[0] + 4),
+    effects: each(MODULES.length, (bit) => u32(body, CODES[0] + 4 + bit * 4)),
+    values: each(MODULES.length, (bit) => each(SETTINGS, (pos) => f32(body, valueAt(bit, pos)))),
+  };
+}
+const valueAt = (bit, pos) => VALUES[0] + 4 + (bit * SETTINGS + pos) * 4;
+
+/** The same patch with something else in it: for the pretend pedal. */
+function withBytes(body, at, bytes) {
+  const out = Array.from(body);
+  out.splice(at, bytes.length, ...bytes);
+  return out;
+}
+const withModules = (body, mask) => withBytes(body, MASK[0] + 4, u32Bytes(mask));
+const withVolume = (body, volume) => withBytes(body, VOLUME[0] + 4, [volume]);
+const withEffect = (body, bit, code) => withBytes(body, CODES[0] + 4 + bit * 4, u32Bytes(code));
+const withSetting = (body, bit, pos, value) => withBytes(body, valueAt(bit, pos), f32Bytes(value));
+
+/**
+ * What a message that answers no read means; `other` is left for the log.
+ * 12 45 01 and 00: the patch has changes that aren't saved, or has none. In our pedal's log of
+ * 2026-12-29 01 came with the first change to a patch and 00 with every new patch.
+ */
+function meaningOf(payload) {
+  if (payload[0] === 0x14) return { kind: "ack" };
+  if (payload[1] === FN.module && payload.length >= 10 && u32(payload, 2) < 10) return { kind: "module", bit: u32(payload, 2), on: u32(payload, 6) !== 0 };
+  if (payload[0] !== READ) return { kind: "other" };
+  if (payload[1] === FN.setting && payload.length === 14 && u32(payload, 2) < MODULES.length && u32(payload, 6) < SETTINGS) {
+    return { kind: "setting", bit: u32(payload, 2), pos: u32(payload, 6), value: f32(payload, 10) };
+  }
+  if (payload[1] === FN.effect) { // another effect in a module: published, not seen yet
+    return payload.length === 14 && u32(payload, 2) < MODULES.length ? { kind: "effect", bit: u32(payload, 2), code: u32(payload, 10) } : { kind: "effect", bit: null, code: null };
+  }
+  if (payload[1] === FN.volume) return { kind: "volume" }; //                               the same
+  if (payload[1] === FN.edited && payload.length === 3) return { kind: "edited", edited: payload[2] !== 0 };
+  if (payload[1] === FN.slot && payload.length >= 4 && payload[2] < SLOTS) return { kind: "patch", slot: payload[2] };
+  if (payload[1] === FN.listOrPatch) return { kind: "patch", slot: null }; // by USB; seen while patches are stepped through, and after a save
+  return { kind: "other" };
+}
+
+return { FN, SLOTS, BODY_LEN, NAME_LEN, SETTINGS, VOLUME_MAX, MODULES, blockerOf, nameOf, toHex, u32, crc8, buildFrame, parseFrame, readMessage, moduleMessage, patchMessage, volumeMessage, settingMessage, effectMessage, LOWEST, mayBeSent, Reply, decodeSlot, decodeNames, decodePlaces, decodePatch, withModules, withVolume, withEffect, withSetting, meaningOf };
+})();
+// ======== src/core/ble-link.js
+M["core/ble-link.js"] = (() => {
+// A Bluetooth link to the GP-50 that mends itself: whole MIDI messages in and out, through
+// Web Bluetooth. Knows nothing of what the messages mean.
+//
+//   packet = header, then for each message: time stamp, the message
+//   A long SysEx goes on in the next packet: header, more data. Header and time stamps are
+//   0x80-0xFF; data is below 0x80. Our pedal sends each message whole, up to 212 bytes.
+//
+// "connected" means that the pedal has answered, not that the browser says so. On Android,
+// when Bluetooth is turned off and on, Chrome isn't told that the connection is gone: it
+// reports no loss, opens the dead connection again in 15 ms, even after disconnecting, and
+// only sending fails (our log of 2026-12-29; Chromium's BluetoothDeviceAndroid keeps its
+// gatt_connected_). The page can't mend that, only notice it: see `stuck`.
+//
+// Grown from the IR & NAM Manager's src/core/ble-midi.js, which read names from our pedal
+// on 2026-12-28. New here: reconnecting, and longer messages out (32 bytes for on/off).
+
+const { sleep, within } = M["core/clock.js"];
+const { toHex } = M["core/gp50.js"];
+
+const MIDI_SERVICE = "03b80e5a-ede8-4b33-a751-6ce34ec4c700";
+const MIDI_CHARACTERISTIC = "7772e5db-3868-4112-a1a9-f2669d106bf3";
+/** The most that published code sends the pedal in one packet. */
+const PACKET_MAX = 100;
+const FIRST_TRIES = 3; // connecting fails now and then on our pedal, and works on the next try
+const SEND_TRIES = 2; // the browser refusing twice in a row means the connection is gone
+const STUCK_AFTER = 3; // connections in a row that turn out to be dead
+const TOO_QUICK_MS = 100; // a real connection took 1157 ms to open, a dead one 14 (log of 2026-12-29)
+const LINK_TIMING = Object.freeze({ stepMs: 15000, againMs: 500, againMaxMs: 5000, sendAgainMs: 100 });
+
+function toPacket(msg) {
+  const packet = Uint8Array.from([0x80, 0x80, ...msg]);
+  if (packet.length > PACKET_MAX) throw new Error(`${packet.length} bytes don't fit a packet of ${PACKET_MAX}`);
+  return packet;
+}
+
+/** Puts SysEx messages back together: push(packet) calls onMessage with each whole one. Other MIDI is only reported. */
+function unpacker(onMessage, onOther = () => {}) {
+  let sysex = null; // the one being collected, over several packets
+  const breakOff = () => {
+    if (sysex) onOther(`a message broke off after ${sysex.length} bytes`);
+    sysex = null;
+  };
+  return {
+    push(packet) {
+      if (!(packet[0] >= 0x80)) return onOther(`not a BLE-MIDI packet: ${toHex(packet)}`);
+      for (let i = 1; i < packet.length; i++) {
+        let b = packet[i];
+        if (b < 0x80) {
+          sysex?.push(b);
+          continue;
+        }
+        const ends = sysex && b === 0xf7; // some senders leave out the time stamp before F7
+        const stamped = packet[i + 1] >= 0x80 && !(ends && packet[i + 1] !== 0xf7);
+        if (stamped) b = packet[++i];
+        if (b === 0xf0) {
+          breakOff();
+          sysex = [b];
+        } else if (b === 0xf7) {
+          if (sysex) onMessage(Uint8Array.from([...sysex, b]));
+          sysex = null;
+        } else if (stamped && b < 0xf0) {
+          breakOff();
+          onOther(`ordinary MIDI: ${toHex(packet.slice(i, i + 3))}`);
+        }
+      }
+    },
+  };
+}
+
+/** States: "off", "connecting" (first time), "connected", "reconnecting". */
+class BleLink {
+  constructor({ bluetooth, log, clock, timing = LINK_TIMING }) {
+    Object.assign(this, { bluetooth, log, clock, timing });
+    this.state = "off";
+    this.onState = () => {};
+    this.onMessage = () => {};
+    this.probe = async () => {}; // must reject unless the pedal answers
+    this.stuck = false; // the browser keeps handing out a dead connection
+    this.device = null;
+    this.port = null;
+    this.run = 0; // goes up whenever what was under way no longer counts
+    bluetooth?.addEventListener?.("availabilitychanged", ({ value }) => {
+      log.info(`Bluetooth on this device is ${value ? "on" : "off"}`);
+      if (!value && this.state === "connected") this._lost("Bluetooth was turned off on this device", true);
+    });
+    this._gone = () => { if (this.state === "connected") this._lost("the connection was lost"); };
+  }
+
+  /** Lets the user choose the pedal in the browser's own window. Call it straight from a click. */
+  async connect() {
+    if (this.state !== "off") return;
+    if (!this.bluetooth) throw new Error("This browser can't use Bluetooth.");
+    const run = ++this.run;
+    this.stuck = false;
+    this._set("connecting");
+    try {
+      const device = await this.bluetooth.requestDevice({ filters: [{ services: [MIDI_SERVICE] }, { namePrefix: "GP-50" }], optionalServices: [MIDI_SERVICE] });
+      if (run !== this.run) return;
+      this.log.info(`Bluetooth: "${device.name}" chosen`);
+      if (!/GP-50(?!\d)/i.test(device.name ?? "")) throw new Error(`“${device.name ?? "That device"}” isn't a GP-50. Choose “GP-50 BLE”.`);
+      this.device = device;
+      device.addEventListener("gattserverdisconnected", this._gone);
+      await this._openUntil(run, FIRST_TRIES);
+    } catch (e) {
+      if (run !== this.run) return;
+      this.log.error(`Connecting: ${e.name}: ${e.message}`);
+      this.disconnect();
+      if (e.name === "NotFoundError") throw new Error("No pedal was chosen. If GP-50 BLE wasn't listed, put the pedal in pairing mode.");
+      throw e;
+    }
+  }
+
+  disconnect() {
+    this.run++;
+    this.port = null;
+    const device = this.device;
+    this.device = null;
+    this._set("off");
+    device?.removeEventListener("gattserverdisconnected", this._gone);
+    device?.gatt.disconnect();
+  }
+
+  /** For a link that looks alive but isn't: the pedal has stopped answering. */
+  restart(why) {
+    if (this.state !== "connected") return;
+    this._lost(why, true);
+  }
+
+  /** Resolves once the browser has taken it, which doesn't prove the pedal got it. If it can't be sent, the connection is taken for lost. */
+  async send(msg) {
+    const { port, run } = this;
+    if (!port) throw new Error("not connected");
+    const packet = toPacket(msg);
+    this.log.debug(`-> ${toHex(packet)}`);
+    const stillOurs = () => { if (run !== this.run) throw new Error("the connection was lost"); };
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await (port.properties.writeWithoutResponse ? port.writeValueWithoutResponse(packet) : port.writeValueWithResponse(packet));
+        return stillOurs();
+      } catch (e) {
+        stillOurs();
+        this.log.warn(`Sending, try ${attempt} of ${SEND_TRIES}: ${e.message}`);
+        if (attempt === SEND_TRIES) {
+          if (this.state === "connected") this._lost("the browser can't send any more", true);
+          throw Object.assign(new Error(`couldn't send: ${e.message}`), { unsent: true });
+        }
+        await sleep(this.clock, this.timing.sendAgainMs);
+        stillOurs();
+      }
+    }
+  }
+
+  _set(state) {
+    if (state === this.state) return;
+    this.log.info(`Bluetooth: ${this.state} -> ${state}`);
+    this.state = state;
+    this.onState(state);
+  }
+
+  _lost(why, stillOpen = false) {
+    this.log.warn(`Bluetooth: ${why}`);
+    this.port = null;
+    const run = ++this.run;
+    this._set("reconnecting");
+    if (stillOpen) this.device?.gatt.disconnect(); // before the new connection is asked for
+    // After the state is out, so a listener that disconnects at once is respected.
+    if (run === this.run) this._openUntil(run, Infinity);
+  }
+
+  async _openUntil(run, tries) {
+    let dead = 0; // connections in a row that opened, but were dead
+    for (let attempt = 1; run === this.run; attempt++) {
+      const t0 = this.clock.now();
+      const { device } = this;
+      try {
+        const port = await this._open(run);
+        if (run !== this.run) return;
+        this.log.info(`Bluetooth: open on try ${attempt}, in ${Math.round(this.clock.now() - t0)} ms`);
+        this.port = port;
+        await this.probe();
+        if (run !== this.run) return;
+        this.stuck = false;
+        this._set("connected");
+        return;
+      } catch (e) {
+        if (run !== this.run) return;
+        this.port = null;
+        this.log.warn(`Bluetooth, try ${attempt}: ${e.step ?? "asking"}: ${e.name}: ${e.message}`);
+        dead = e.unsent || e.dead ? dead + 1 : 0;
+        if (this.stuck !== dead >= STUCK_AFTER) {
+          this.stuck = !this.stuck;
+          if (this.stuck) this.log.warn("The browser keeps handing out a dead connection: the browser has to be stopped");
+          this.onState(this.state);
+        }
+        device.gatt.disconnect(); // also gives up a try that's still under way
+        if (attempt >= tries) throw new Error(this.stuck ? "The browser is holding on to an old, dead connection." : `Couldn't connect to the pedal (${e.step ? `${e.step}: ` : ""}${e.message}). Put it in pairing mode and try again.`);
+        await sleep(this.clock, Math.min(this.timing.againMs * attempt, this.timing.againMaxMs));
+      }
+    }
+  }
+
+  async _open(run) {
+    // A dead connection "opens" at once, then fails: at the first message if the page has listened
+    // on it before, but already at listening if the page is new.
+    let quick = false;
+    const step = async (name, job) => {
+      try {
+        return await within(this.clock, this.timing.stepMs, job);
+      } catch (e) {
+        throw Object.assign(new Error(e.message), { name: e.name, step: name, dead: quick });
+      }
+    };
+    const t0 = this.clock.now();
+    const server = await step("connecting", this.device.gatt.connect());
+    const ms = Math.round(this.clock.now() - t0);
+    quick = ms < TOO_QUICK_MS;
+    this.log.info(`Bluetooth: the browser says connected, after ${ms} ms`);
+    const service = await step("finding MIDI", server.getPrimaryService(MIDI_SERVICE));
+    const port = await step("finding MIDI", service.getCharacteristic(MIDI_CHARACTERISTIC));
+    const messages = unpacker((msg) => this.onMessage(msg), (text) => this.log.info(`Bluetooth: ${text}`));
+    const listener = this.listener = {}; // the browser may give the same port again, with the listeners of earlier tries still on it
+    port.addEventListener("characteristicvaluechanged", ({ target: { value } }) => {
+      if (run !== this.run || listener !== this.listener) return; // from a connection, or a try, that's gone
+      const packet = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+      this.log.debug(`<- ${toHex(packet)}`);
+      messages.push(packet);
+    });
+    await step("listening", port.startNotifications());
+    return port;
+  }
+}
+
+return { MIDI_SERVICE, MIDI_CHARACTERISTIC, LINK_TIMING, toPacket, unpacker, BleLink };
+})();
+// ======== src/core/live.js
+M["core/live.js"] = (() => {
+// Live control of one GP-50: keeps the modules' state, sends each press, checks that the
+// pedal did it, and counts how that goes.
+//
+// A press is sent at once. When no more presses come for a moment, the patch is read back
+// and compared: that read, not the pedal's short answer, is what proves a press. A press
+// the pedal didn't do is sent again; that is safe, as the message says "on" or "off", not
+// "switch". Changes made on the pedal are taken over, never fought.
+//
+// Settings and the volume work the same way, but only the newest value goes out: a slider
+// makes more of them than the pedal can take. A patch change is proven by asking the pedal
+// which patch it is on. Choosing an effect puts its settings to their defaults, so if that has
+// to be sent again, so do the settings changed after it.
+//
+// One message at a time: other projects report that the pedal locks up if they outrun it.
+
+const { sleep } = M["core/clock.js"];
+const { choicesFor, defaultsOf, effectOf, effectsFor, fit, isLocked, placeOf, valueText } = M["core/effects.js"];
+const { blockerOf, decodeNames, decodePatch, decodePlaces, decodeSlot, effectMessage, mayBeSent, meaningOf, moduleMessage, MODULES, nameOf, parseFrame, patchMessage, readMessage, Reply, settingMessage, SLOTS, toHex, VOLUME_MAX, volumeMessage } = M["core/gp50.js"];
+
+const TIMING = Object.freeze({
+  answerMs: 300, //      for the pedal's short answer to a press
+  checkAfterMs: 400, //  after the last press, before reading back
+  checkSettingsMs: 1200, // after the last slider move: longer, as a read holds up the next move
+  echoMs: 2000, //       for the pedal to repeat a change of ours; it isn't one made on the pedal
+  firstPieceMs: 1500, // for a reply to begin
+  nextPieceMs: 600, //   and for each further piece: 100 ms apart as a rule, 336 at most (log of 2026-12-29)
+  lateMs: 100, //        for a piece still missing when the last has come
+  quietMs: 300, //       before asking again
+  settleMs: 150, //      after the pedal says its patch changed; it may still be stepping
+  slotEveryMs: 3000, //  is it there, and on the same patch?
+  patchEveryMs: 20000, // has anything changed without a word?
+});
+const TRIES = 3;
+const DECODE = { slot: decodeSlot, patch: decodePatch, names: decodeNames, snapTones: decodePlaces(80), irs: decodePlaces(20) };
+const VOLUME = "volume";
+const keyOf = (bit, pos) => `${bit}:${pos}`;
+const effectKey = (bit) => keyOf(bit, "effect");
+const same = (a, b) => Math.abs(a - b) < 0.01;
+
+const newStats = () => ({
+  presses: 0, confirmed: 0, missed: 0, failed: 0, notChecked: 0,
+  noAnswer: 0, delays: [], drops: [], rereads: 0, unannounced: 0, connectedMs: 0,
+  patches: 0, patchesMissed: 0, patchesFailed: 0, //    patch changes made here
+  settings: 0, settingsMissed: 0, settingsFailed: 0, // messages sent for settings, effects and volume
+});
+
+class Live {
+  constructor({ link, log, clock, timing = TIMING }) {
+    Object.assign(this, { link, log, clock, timing });
+    this.onChange = () => {};
+    this.note = ""; // the last thing the player should know
+    this.stats = newStats();
+    this.names = null; // of all patches, once read
+    this.lists = {}; //   the pedal's SnapTones and user IRs: {name, loaded}[]
+    this.own = null; //   {slot, effects: {code, values}[]}: what the patch had, by module
+    this.holding = false; // a finger is on a slider
+    this._forget();
+    this.since = null; // connected since
+    this.dropped = false; // whether the last drop in the counts is still going on
+    this.waiter = null; // who gets the next frames
+    this.run = 0;
+    link.onMessage = (msg) => this._message(msg);
+    link.onState = (state) => this._linkState(state);
+    link.probe = () => this._ask("slot");
+    this.was = link.state;
+  }
+
+  /** The patch the pedal is on, or is being sent to. */
+  get shownSlot() { return this.wantSlot?.slot ?? this.slot; }
+
+  /** Its name, once the names have been read. */
+  get name() { return this.names?.[this.shownSlot] ?? ""; }
+
+  /**
+   * `on` is the module's own setting; `blocked` means it makes no sound even so.
+   * @returns {{on: boolean, waiting: boolean, blocked: boolean} | null} null while it isn't known
+   */
+  module(bit) {
+    if (!this.ready) return null;
+    const want = this.toSend.get(bit) ?? this.unchecked.get(bit);
+    const blocker = blockerOf(bit);
+    return {
+      on: want ? want.on : ((this.patch.mask >>> bit) & 1) === 1,
+      waiting: Boolean(want),
+      blocked: blocker !== null && this.module(blocker).on,
+    };
+  }
+
+  /** The effect in a module. @returns {{code: number, name: string, settings: object[]} | null} */
+  effect(bit) {
+    if (!this.patch) return null;
+    return this._effect(this.wants.get(effectKey(bit))?.value ?? this.patch.effects[bit]);
+  }
+
+  _effect(code) {
+    const place = placeOf(code);
+    const { name, settings } = effectOf(code);
+    return { code, name: (place && this.lists[place.list]?.[place.index]?.name) || name, settings };
+  }
+
+  /** What there is to choose from. @returns {{code, name, basedOn, own}[]} */
+  choices(bit) { return choicesFor(bit, this.lists, this.effect(bit)?.code); }
+
+  /** The effect the patch itself has, which may be the present one. */
+  ownEffect(bit) {
+    const own = this.own?.effects[bit];
+    return own ? this._effect(own.code) : null;
+  }
+
+  /** The 8 numbers of a module, with what is on its way to the pedal. */
+  values(bit) {
+    const wanted = this.wants.get(effectKey(bit));
+    return (wanted ? defaultsOf(wanted.value) : this.patch.values[bit]).map((v, pos) => this.wants.get(keyOf(bit, pos))?.value ?? v);
+  }
+
+  get volume() { return this.wants.get(VOLUME)?.value ?? this.patch?.volume ?? null; }
+
+  press(bit) {
+    const now = this.module(bit);
+    if (!now) return;
+    this.stats.presses++;
+    this.note = "";
+    const before = this.toSend.get(bit); // pressed again before it went out
+    this.toSend.set(bit, { on: !now.on, at: this.clock.now(), tries: 0, presses: (before?.presses ?? 0) + 1 });
+    this.lastPress = this.clock.now();
+    this._wake();
+    this.onChange();
+  }
+
+  /** Changes a setting to the nearest value it can have. */
+  change(bit, pos, value) {
+    const setting = this.effect(bit)?.settings.find((s) => s.pos === pos);
+    if (!this.ready || !setting || !Number.isFinite(value) || isLocked(setting, this.values(bit))) return;
+    const v = fit(setting, value);
+    const { code } = this.effect(bit);
+    this._want(keyOf(bit, pos), v, this.values(bit)[pos], {
+      bit,
+      message: () => settingMessage(bit, pos, v), what: `${nameOf(bit)} ${setting.name}`, text: valueText(setting, v),
+      isIn: (patch) => patch.effects[bit] === code && same(patch.values[bit][pos], v),
+    });
+  }
+
+  /** Puts another effect in a module. Its settings go to their defaults. */
+  chooseEffect(bit, code) {
+    const now = this.effect(bit)?.code;
+    if (!this.ready || code === now || !effectsFor(bit).includes(code)) return;
+    const own = this.own.effects[bit];
+    if (own.code === now) own.values = this.values(bit); // as they are left, to come back to
+    this._forgetWants(bit);
+    this._want(effectKey(bit), code, now, {
+      bit, isEffect: true, message: () => effectMessage(bit, code), what: `${nameOf(bit)} effect`, text: this._effect(code).name,
+      isIn: (patch) => patch.effects[bit] === code,
+    });
+  }
+
+  /** Back to the patch's own effect, with its settings as they were when it was left. */
+  restoreEffect(bit) {
+    const own = this.own?.effects[bit];
+    if (!own || own.code === this.effect(bit)?.code) return;
+    this.chooseEffect(bit, own.code);
+    if (this.effect(bit).code !== own.code) return;
+    const { name, settings } = this.effect(bit);
+    for (const s of settings) if (!isLocked(s, own.values)) this.change(bit, s.pos, own.values[s.pos]);
+    if (settings.some((s) => s.isSync && own.values[s.pos] >= 0.5)) { // not ours to switch
+      this.note = `${name} is back without its tempo sync. Leave the patch and come back to get that too.`;
+      this.onChange();
+    }
+  }
+
+  _forgetWants(bit) {
+    for (const [key, w] of [...this.wants]) if (w.bit === bit) this.wants.delete(key);
+  }
+
+  changeVolume(value) {
+    if (!this.ready || !Number.isFinite(value)) return;
+    const v = Math.min(VOLUME_MAX, Math.max(0, Math.round(value)));
+    this._want(VOLUME, v, this.volume, { message: () => volumeMessage(v), what: "Volume", text: String(v), isIn: (patch) => patch.volume === v });
+  }
+
+  _want(key, value, now, about) {
+    if (same(value, now)) return;
+    this.note = "";
+    this.wants.set(key, { ...about, value, due: true, tries: 0 });
+    this.lastChange = this.clock.now();
+    this._wake();
+    this.onChange();
+  }
+
+  /** While a finger is on a slider nothing long is read, as that would hold up its next move. */
+  hold(holding) {
+    if (this.holding === holding) return;
+    this.holding = holding;
+    this.lastChange = this.clock.now();
+    this._wake();
+  }
+
+  /** Goes to the next patch, or the one before. Again before it's there: one further. */
+  stepPatch(by) {
+    if (this.slot === null || this.link.state !== "connected") return;
+    this.stats.patches++;
+    this.note = "";
+    this.wantSlot = { slot: (this.shownSlot + by + SLOTS) % SLOTS, due: true, tries: 0 };
+    this._giveUp();
+    this.ready = false;
+    this._wake();
+    this.onChange();
+  }
+
+  /** The counts so far; connected time up to now. */
+  results() {
+    return { ...this.stats, connectedMs: this.stats.connectedMs + (this.since === null ? 0 : this.clock.now() - this.since) };
+  }
+
+  /** The counts, for after the page is loaded again; its clock starts from zero then. */
+  carry() {
+    const now = this.clock.now();
+    const stats = this.results();
+    return { stats: { ...stats, drops: stats.drops.map(({ at, backAfterMs }) => ({ ago: now - at, backAfterMs })) }, dropped: this.dropped };
+  }
+
+  takeUp({ stats, dropped }) {
+    const now = this.clock.now();
+    this.stats = { ...newStats(), ...stats, drops: stats.drops.map(({ ago, backAfterMs }) => ({ at: now - ago, backAfterMs })) };
+    this.dropped = dropped;
+  }
+
+  startOver() {
+    if (this.toSend.size + this.unchecked.size) this.staleAt ??= this.clock.now(); // what became of them?
+    this._giveUpPresses();
+    this.stats = newStats();
+    if (this.since !== null) this.since = this.clock.now();
+    this.dropped = false;
+    this.note = "";
+    this.log.info("Counts set back to zero");
+    this.onChange();
+  }
+
+  // ------------------------------------------------------------ the link
+
+  _forget() {
+    this.ready = false;
+    this.slot = null;
+    this.patch = null;
+    this.wantSlot = null; // {slot, due, tries}: a patch change under way
+    this.sentSlots = []; //  {slot, at}, and
+    this.sentValues = []; // {key, value, at}: to know the pedal repeating them
+    this.wants = new Map(); // key -> {value, due, tries, ...}: settings on their way; `due` until sent
+    this.toSend = new Map(); //    bit -> {on, at, tries, presses}
+    this.unchecked = new Map(); // bit -> {on, tries, presses}: sent, not yet read back
+    this.staleAt = null; // when to read everything again
+    this.lastPress = this.lastChange = this.lastSlot = this.lastPatch = 0;
+  }
+
+  _giveUpPresses() {
+    for (const p of [...this.toSend.values(), ...this.unchecked.values()]) this.stats.notChecked += p.presses;
+    this.toSend.clear();
+    this.unchecked.clear();
+  }
+
+  /** Everything under way was meant for the patch that was there. */
+  _giveUp() {
+    this._giveUpPresses();
+    this.wants.clear();
+  }
+
+  _linkState(state) {
+    if (state === this.was) return this.onChange(); // only `stuck` changed
+    this.was = state;
+    const now = this.clock.now();
+    if (state === "connected") {
+      this.since = now;
+      const drop = this.stats.drops.at(-1);
+      if (this.dropped) {
+        this.dropped = false;
+        drop.backAfterMs = now - drop.at;
+        this.log.info(`Back after ${Math.round(drop.backAfterMs)} ms`);
+      }
+      this._work(++this.run);
+    } else {
+      if (this.since !== null) {
+        this.stats.connectedMs += now - this.since;
+        this.since = null;
+        if (state === "reconnecting") this.stats.drops.push({ at: now, backAfterMs: null });
+        this.dropped = state === "reconnecting";
+      }
+      this.run++;
+      this._giveUp();
+      this._forget();
+      if (state === "off") { // they may be edited before the next time
+        this.names = null;
+        this.lists = {};
+        this.own = null;
+      }
+      this.waiter?.fail(new Error("the connection was lost"));
+      this._wake();
+    }
+    this.onChange();
+  }
+
+  // ------------------------------------------------------------ the work, one thing at a time
+
+  async _work(run) {
+    try {
+      this.staleAt = this.clock.now(); // so the first thing done is to read everything
+      while (run === this.run) {
+        const job = this._next();
+        if (job.wait > 0) await this._rest(job.wait);
+        else await job.do();
+        this.onChange();
+      }
+    } catch (e) {
+      if (run !== this.run) return; // the link is gone; it starts this again when it's back
+      this.log.error(e.message);
+      this.link.restart(`starting the connection again: ${e.message}`);
+    }
+  }
+
+  _next() {
+    const now = this.clock.now();
+    if (this.wantSlot?.due) return { wait: 0, do: () => this._sendPatch() };
+    if (this.staleAt !== null) return { wait: this.staleAt - now, do: () => this._readAll() };
+    if (this.toSend.size) return { wait: 0, do: () => this._sendPress() };
+    if ([...this.wants.values()].some((w) => w.due)) return { wait: 0, do: () => this._sendSetting() };
+    const check = (at) => ({ wait: at - now, do: () => this._check() });
+    if (this.unchecked.size) return check(this.lastPress + this.timing.checkAfterMs);
+    const slot = { wait: this.lastSlot + this.timing.slotEveryMs - now, do: () => this._lookAtSlot() };
+    if (this.holding) return slot;
+    const patch = this.wants.size ? check(this.lastChange + this.timing.checkSettingsMs)
+      : { wait: this.lastPatch + this.timing.patchEveryMs - now, do: () => this._readAll() };
+    return patch.wait <= slot.wait ? patch : slot;
+  }
+
+  _rest(ms) {
+    return new Promise((resolve) => {
+      const timer = this.clock.setTimeout(() => this._wake(), ms);
+      this.wakeUp = () => { this.clock.clearTimeout(timer); resolve(); };
+    });
+  }
+
+  _wake() {
+    const wake = this.wakeUp;
+    this.wakeUp = null;
+    wake?.();
+  }
+
+  async _sendPress() {
+    const [bit, press] = this.toSend.entries().next().value;
+    this.toSend.delete(bit);
+    const earlier = this.unchecked.get(bit)?.presses ?? 0;
+    this.unchecked.set(bit, { on: press.on, tries: press.tries + 1, presses: press.presses + earlier });
+    const what = `${nameOf(bit)} ${press.on ? "on" : "off"}${press.tries ? `, sent again (try ${press.tries + 1})` : ""}`;
+    const ok = await this._sendChange(moduleMessage(bit, press.on), what, (m) => m.kind === "module" && m.bit === bit && m.on === press.on);
+    if (ok === null) return;
+    if (!ok) this.stats.noAnswer++;
+    const ms = this.clock.now() - press.at;
+    if (ok && !press.tries) this.stats.delays.push(ms);
+    this.log.info(`${what}: ${ok ? `answered ${Math.round(ms)} ms after the press` : "no answer"}`);
+  }
+
+  /** The newest value of the setting that has waited longest. */
+  async _sendSetting() {
+    const due = [...this.wants].filter(([, w]) => w.due);
+    const [key, want] = due.find(([, w]) => w.isEffect) ?? due[0]; // a setting sent before its effect would be undone
+    want.due = false;
+    want.tries++;
+    this.stats.settings++;
+    this._remember(this.sentValues, { key, value: want.value });
+    const t0 = this.clock.now();
+    const what = `${want.what} ${want.text}${want.tries > 1 ? `, sent again (try ${want.tries})` : ""}`;
+    const ok = await this._sendChange(want.message(), what, () => false);
+    if (ok !== null) this.log.info(`${what}: ${ok ? `answered in ${Math.round(this.clock.now() - t0)} ms` : "no answer"}`);
+  }
+
+  async _sendPatch() {
+    const want = this.wantSlot;
+    want.due = false;
+    want.tries++;
+    this._remember(this.sentSlots, { slot: want.slot });
+    const what = `To patch ${want.slot}${want.tries > 1 ? `, sent again (try ${want.tries})` : ""}`;
+    const ok = await this._sendChange(patchMessage(want.slot), what, (m) => m.kind === "patch" && m.slot === want.slot);
+    if (ok === null) return;
+    this.log.info(`${what}: ${ok ? "answered" : "no answer"}`);
+    this.staleAt = this.clock.now() + this.timing.settleMs;
+  }
+
+  _remember(list, sent) {
+    const now = this.clock.now();
+    while (list.length && now - list[0].at > this.timing.echoMs) list.shift();
+    list.push({ ...sent, at: now });
+  }
+
+  _isEcho(list, matches) {
+    return list.some((x) => this.clock.now() - x.at <= this.timing.echoMs && matches(x));
+  }
+
+  /** @returns {Promise<boolean | null>} whether the pedal answered; null if the connection went meanwhile */
+  async _sendChange(msg, what, matches) {
+    const answered = this._answer(matches);
+    const { run } = this;
+    try {
+      await this._send(msg);
+    } catch (e) {
+      if (run !== this.run) return null;
+      this.log.warn(`${what}: couldn't send: ${e.message}`); // the check will send it again
+      this.waiter?.done(false);
+    }
+    const ok = await answered;
+    if (run !== this.run) return null;
+    if (ok) this.lastSlot = Math.max(this.lastSlot, this.clock.now() - this.timing.slotEveryMs / 2); // it's there: no hurry to ask
+    return ok;
+  }
+
+  _answer(matches) {
+    return new Promise((resolve) => {
+      const done = (ok) => {
+        this.clock.clearTimeout(timer);
+        this.waiter = null;
+        resolve(ok);
+      };
+      const timer = this.clock.setTimeout(() => done(false), this.timing.answerMs);
+      this.waiter = {
+        done, fail: () => done(false),
+        frame: ({ total, payload }) => {
+          if (total !== 1) return false;
+          const m = meaningOf(payload);
+          if (m.kind !== "ack" && !matches(m)) return false;
+          this.log.debug(`The pedal's answer: ${toHex(payload)}`);
+          done(true);
+          return true;
+        },
+      };
+    });
+  }
+
+  /** Reads back the patch, and settles every press and setting sent before it. */
+  async _check() {
+    const patch = await this._read("patch", { giveWay: true });
+    if (patch === null || this.staleAt !== null || this.wantSlot) return; // later, or with everything else
+    const isOn = (bit) => ((patch.mask >>> bit) & 1) === 1;
+    const sent = () => [...this.wants].filter(([, w]) => !w.due); // the others were moved again meanwhile
+    if ([...this.unchecked].some(([bit, p]) => isOn(bit) !== p.on && !this.toSend.has(bit)) || sent().some(([, w]) => !w.isIn(patch))) {
+      // Before sending anything again: is it still the same patch?
+      if (await this._read("slot") !== this.slot) {
+        this.stats.unannounced++;
+        this.log.warn("The patch changed without a word from the pedal");
+        this._patchChanged();
+        return;
+      }
+      if (this.staleAt !== null || this.wantSlot) return;
+    }
+    this._takeOver(patch);
+    for (const [bit, p] of [...this.unchecked]) {
+      if (this.toSend.has(bit)) continue; // pressed again meanwhile: checked with that press
+      this.unchecked.delete(bit);
+      if (isOn(bit) === p.on) {
+        this.stats.confirmed += p.presses;
+        continue;
+      }
+      if (p.tries === 1) this.stats.missed++;
+      this.log.warn(`${nameOf(bit)} isn't ${p.on ? "on" : "off"} after try ${p.tries} of ${TRIES}`);
+      if (p.tries < TRIES) this.toSend.set(bit, { ...p, at: this.clock.now() });
+      else {
+        this.stats.failed += p.presses;
+        this.note = `${nameOf(bit)} didn't turn ${p.on ? "on" : "off"}. Press it again.`;
+      }
+    }
+    for (const [key, w] of sent()) {
+      if (!this.wants.has(key)) continue; // given up with its effect
+      if (w.isIn(patch)) {
+        this.wants.delete(key);
+        continue;
+      }
+      if (w.tries === 1) this.stats.settingsMissed++;
+      this.log.warn(`${w.what} isn't ${w.text} after try ${w.tries} of ${TRIES}`);
+      if (w.tries < TRIES) w.due = true;
+      else {
+        this.wants.delete(key);
+        if (w.isEffect) this._forgetWants(w.bit);
+        this.stats.settingsFailed++;
+        this.note = `${w.what} didn't change. Try it again.`;
+      }
+    }
+    this.lastChange = this.clock.now(); // for what is sent again
+  }
+
+  /** Is the pedal still there, and on the same patch? */
+  async _lookAtSlot() {
+    const slot = await this._read("slot");
+    if (slot === this.slot || this.staleAt !== null || this.wantSlot) return;
+    this.stats.unannounced++;
+    this.log.warn(`The pedal is on another patch (${slot}), and didn't say so`);
+    this._patchChanged();
+  }
+
+  async _readAll() {
+    const told = this.staleAt !== null; // the pedal said that something changed
+    this.staleAt = null;
+    const slot = await this._read("slot");
+    if (this.wantSlot?.due) return; // on to yet another
+    if (this.wantSlot && this.wantSlot.slot !== slot) {
+      const { tries, slot: wanted } = this.wantSlot;
+      if (tries === 1) this.stats.patchesMissed++;
+      this.log.warn(`On patch ${slot}, not ${wanted}, after try ${tries} of ${TRIES}`);
+      if (tries < TRIES) {
+        this.wantSlot.due = true;
+        return;
+      }
+      this.stats.patchesFailed++;
+      this.note = "The patch didn't change. Press it again.";
+    }
+    this.wantSlot = null;
+    if (slot !== this.slot) {
+      if (this.slot !== null) this.log.info(`Patch ${this.slot} -> ${slot}`);
+      this._giveUp(); // it was meant for the other patch
+      this.ready = false;
+      this.slot = slot;
+      this.onChange();
+    }
+    if (!this.names) await this._readNames();
+    if (this.wantSlot) return;
+    const patch = await this._read("patch", { giveWay: this.ready });
+    if (this.wantSlot) return;
+    if (patch === null && told) this.staleAt ??= this.clock.now();
+    if (patch === null || this.staleAt !== null) return;
+    const mine = [...this.toSend.keys(), ...this.unchecked.keys()];
+    const silent = told || !this.ready ? [] : MODULES.filter(({ bit }) => ((this.patch.mask ^ patch.mask) >>> bit) & 1 && !mine.includes(bit));
+    if (silent.length) {
+      this.stats.unannounced += silent.length;
+      this.log.warn(`Changed without a word from the pedal: ${silent.map((m) => m.name).join(", ")}`);
+    }
+    this._takeOver(patch);
+    if (!this.ready && this.own?.slot !== slot) this.own = { slot, effects: patch.effects.map((code, bit) => ({ code, values: patch.values[bit] })) };
+    this.ready = true;
+  }
+
+  /** Once per Connect, before the buttons work, as it takes 4-5 s: after that a name is there at once. */
+  async _readNames() {
+    const { run } = this;
+    const list = async (what) => {
+      try {
+        return await this._read(what, { keep: new Reply(what) });
+      } catch (e) {
+        if (run !== this.run) throw e;
+        this.log.warn(`No ${what}: ${e.message}`); // the modules matter more: carry on without
+        return [];
+      }
+    };
+    const names = await list("names");
+    this.lists = { snapTones: await list("snapTones"), irs: await list("irs") };
+    this.names = names;
+  }
+
+  _takeOver(patch) {
+    this.patch = patch;
+    this.lastPatch = this.clock.now();
+  }
+
+  _patchChanged() {
+    this._giveUp();
+    this.wantSlot = null;
+    this.sentSlots = [];
+    this.ready = false;
+    this.staleAt = this.clock.now() + this.timing.settleMs;
+    this._wake();
+  }
+
+  // ------------------------------------------------------------ messages
+
+  /**
+   * @param giveWay return null if a read fails while a press is waiting to go out
+   * @param {Reply} keep collects the pieces of every try together: for what doesn't change meanwhile
+   */
+  async _read(what, { giveWay = false, keep = null } = {}) {
+    for (let attempt = 1; ; attempt++) {
+      const { run } = this;
+      try {
+        const data = await this._ask(what, keep);
+        const value = DECODE[what](data);
+        this.lastSlot = this.clock.now(); // any answer shows it's there
+        return value;
+      } catch (e) {
+        if (run !== this.run) throw e;
+        this.log.warn(`Reading the ${what}, try ${attempt} of ${TRIES}: ${e.message}`);
+        if (attempt === TRIES) throw new Error(`the pedal didn't answer ${TRIES} times`);
+        this.stats.rereads++;
+        if (giveWay && !this.toSend.size) await this._rest(this.timing.quietMs); // a press ends this rest
+        else if (!giveWay) await sleep(this.clock, this.timing.quietMs); // so what's late isn't taken for the next answer
+        if (run !== this.run) throw e;
+        if (giveWay && this.toSend.size) return null;
+      }
+    }
+  }
+
+  _ask(what, keep = null) {
+    return new Promise((resolve, reject) => {
+      const reply = keep ?? new Reply(what);
+      const t0 = this.clock.now();
+      let timer;
+      const end = (settle, value) => {
+        this.clock.clearTimeout(timer);
+        this.waiter = null;
+        settle(value);
+      };
+      const fail = (e) => end(reject, e);
+      const wait = (ms) => {
+        this.clock.clearTimeout(timer);
+        timer = this.clock.setTimeout(() => (reply.whole() ? end(resolve, reply.whole()) : fail(new Error(reply.progress()))), ms);
+      };
+      this.waiter = {
+        what, fail, done: () => {},
+        frame: (f) => {
+          if (!reply.takes(f)) return false;
+          try {
+            const data = reply.push(f);
+            const last = f.index === f.total - 1;
+            // With pieces kept from before, it may be whole while the pedal is still sending: hear it out.
+            if (!data || (keep && !last)) wait(last ? this.timing.lateMs : this.timing.nextPieceMs);
+            else {
+              this.log.debug(`Read the ${what} in ${Math.round(this.clock.now() - t0)} ms`);
+              end(resolve, data);
+            }
+          } catch (e) {
+            fail(e);
+          }
+          return true;
+        },
+      };
+      wait(this.timing.firstPieceMs);
+      this._send(readMessage(what)).catch(fail);
+    });
+  }
+
+  /** The only way out to the pedal. */
+  async _send(msg) {
+    if (!mayBeSent(msg)) throw new Error(`Refused to send (not on the list): ${toHex(msg)}`);
+    await this.link.send(msg);
+  }
+
+  _message(msg) {
+    let frame;
+    try {
+      frame = parseFrame(msg);
+    } catch (e) {
+      this.log.warn(`A damaged message, left out: ${e.message}`);
+      return;
+    }
+    if (this.waiter?.frame(frame)) return;
+    if (frame.index > 0 || frame.total > 1) return this.log.info(`Part of no answer awaited: ${toHex(frame.payload)}`);
+    this._unasked(frame.payload);
+  }
+
+  /** The pedal says something by itself: something was changed on it. */
+  _unasked(payload) {
+    const m = meaningOf(payload);
+    this.log.info(`The pedal says: ${toHex(payload)}${m.kind === "module" ? ` (${nameOf(m.bit)} ${m.on ? "on" : "off"})` : ""}`);
+    if (m.kind === "patch" && (this.wantSlot || m.slot === this.slot) && (m.slot === null || this._isEcho(this.sentSlots, (x) => x.slot === m.slot))) {
+      return; // our own patch change; it is checked by asking
+    }
+    if (m.kind === "patch" && m.slot === null) {
+      this.staleAt = this.clock.now() + this.timing.settleMs; // perhaps only a save: keep the buttons until the read says otherwise
+      this._wake();
+    } else if (m.kind === "patch") {
+      this._patchChanged();
+    } else if (m.kind === "module") {
+      // A read under way may have been answered before this change: read again.
+      if (!this.ready || this.waiter?.what === "patch") this.staleAt = this.clock.now() + this.timing.settleMs;
+      const sent = this.unchecked.get(m.bit);
+      if (sent && sent.on !== m.on) { // changed on the pedal after our press: that wins
+        this.stats.notChecked += sent.presses;
+        this.unchecked.delete(m.bit);
+      }
+      if (this.patch) this.patch.mask = (m.on ? this.patch.mask | (1 << m.bit) : this.patch.mask & ~(1 << m.bit)) >>> 0;
+    } else if (m.kind === "setting") {
+      const key = keyOf(m.bit, m.pos);
+      if (this._isEcho(this.sentValues, (x) => x.key === key && same(x.value, m.value))) return;
+      if (!this.ready || this.waiter?.what === "patch") this.staleAt = this.clock.now() + this.timing.settleMs;
+      this.wants.delete(key); // turned on the pedal after our change: that wins
+      if (this.patch) this.patch.values[m.bit][m.pos] = m.value;
+    } else if (m.kind === "effect" && this._isEcho(this.sentValues, (x) => x.key === effectKey(m.bit) && x.value === m.code)) {
+      return;
+    } else if (m.kind === "effect" || (m.kind === "volume" && !this._isEcho(this.sentValues, (x) => x.key === VOLUME))) {
+      if (m.kind === "effect" && m.bit !== null) this._forgetWants(m.bit); // chosen on the pedal after ours: that wins
+      if (this.ready) this.staleAt = this.clock.now() + this.timing.settleMs; // what it is now, the patch says
+      this._wake();
+    } else if (m.kind === "edited" && !m.edited) { // a new patch: look soon, as once its own message didn't come (2026-12-29)
+      this.lastSlot = Math.min(this.lastSlot, this.clock.now() + 2 * this.timing.settleMs - this.timing.slotEveryMs);
+      this._wake();
+    }
+    this.onChange();
+  }
+}
+
+return { TIMING, TRIES, Live };
+})();
+// ======== src/core/log.js
+M["core/log.js"] = (() => {
+// The app's debug log (standards section 1). Every line is timestamped
+// relative to when the log started, like the CLI's --debug output. Debug
+// lines (raw MIDI traffic) are only kept while debug is switched on.
+
+class Logger {
+  /**
+   * @param {object} [opts]
+   * @param {() => number} [opts.now] milliseconds clock
+   * @param {(line: string, level: string) => void} [opts.onLine] called for each kept line
+   */
+  constructor({ now = () => performance.now(), onLine = () => {} } = {}) {
+    this.now = now;
+    this.onLine = onLine;
+    this.t0 = now();
+    this.lines = [];
+    this.debugEnabled = false;
+    this.lastError = null; // the last error's message, for "Report a problem"
+  }
+
+  info(msg) { this._add("INFO", msg); }
+  warn(msg) { this._add("WARN", msg); }
+  error(msg) {
+    this.lastError = String(msg);
+    this._add("ERROR", msg);
+  }
+  debug(msg) { if (this.debugEnabled) this._add("DEBUG", msg); }
+
+  _add(level, msg) {
+    const secs = ((this.now() - this.t0) / 1000).toFixed(3).padStart(8);
+    const line = `[+${secs}s] ${level.padEnd(5)} ${msg}`;
+    this.lines.push(line);
+    this.onLine(line, level);
+  }
+
+  clear() {
+    this.lines = [];
+    this.lastError = null;
+  }
+
+  /** Full log text for "save log", with an environment header on top. */
+  text(headerLines = []) {
+    return [...headerLines, "", ...this.lines, ""].join("\n");
+  }
+}
+
+return { Logger };
+})();
+// ======== src/ui/advice.js
+M["ui/advice.js"] = (() => {
+// What to say when the browser has no Bluetooth for web pages: what has been tested to work, as
+// an example, and not as the only way (developer, 2026-12-31).
+
+const TESTED = "This browser doesn't offer Bluetooth to web pages. Tested to work: Chrome on Android, Edge on a Windows PC, and the Bluefy browser on an iPhone. Others may work too.";
+const LINUX = " On Linux, which hasn't been tested, Chrome may need “Experimental Web Platform features” turned on in chrome://flags.";
+
+function noBluetooth({ userAgent = "" }) {
+  return TESTED + (/Linux/.test(userAgent) && !/Android/.test(userAgent) ? LINUX : "");
+}
+
+return { noBluetooth };
+})();
+// ======== src/ui/touch.js
+M["ui/touch.js"] = (() => {
+/** Acts on touching, not on letting go: that's a tenth of a second sooner. */
+function onTouch(button, act) {
+  button.addEventListener("pointerdown", (e) => { if (e.button === 0 && !button.disabled) act(); });
+  button.addEventListener("click", (e) => { if (e.detail === 0) act(); }); // from a keyboard
+  return button;
+}
+
+const el = (tag, props = {}, ...children) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+};
+
+return { onTouch, el };
+})();
+// ======== src/ui/chooser.js
+M["ui/chooser.js"] = (() => {
+// The window to choose another effect from, for the module whose settings are shown. It floats over
+// the live screen, which stays visible behind it but can't be touched, so the patch can't be
+// changed by accident. The settings stay free, to change them while comparing.
+
+const { nameOf } = M["core/gp50.js"];
+const { el } = M["ui/touch.js"];
+
+class Chooser {
+  /** @param at the page's elements: {name, shade, title, said, own, done, list} */
+  constructor({ at, live, selection, redraw }) {
+    Object.assign(this, { at, live, selection, redraw });
+    this.isOpen = false;
+    this.key = "";
+    this.tiles = [];
+    // All on letting go, not on touching: a finger that scrolls the list chooses nothing.
+    at.name.onclick = () => this._open(!this.isOpen);
+    at.done.onclick = () => this._open(false);
+    at.own.onclick = () => live.restoreEffect(selection.bit);
+    // Opened, or the tablet turned: the rows are others, so find the present effect again.
+    new ResizeObserver(() => { if (this.isOpen) this._scrollTo(this.tiles.find((t) => t.tile.ariaPressed === "true")?.tile); }).observe(at.list, { box: "border-box" });
+  }
+
+  _open(open) {
+    this.isOpen = open;
+    this.key = "";
+    this.redraw();
+  }
+
+  draw() {
+    const { at, live, selection: { bit } } = this;
+    if (!live.ready || bit === null) this.isOpen = false; // another patch, or the connection went
+    at.shade.hidden = !this.isOpen;
+    if (!live.ready || bit === null) return;
+    const choices = live.choices(bit);
+    at.name.disabled = !this.isOpen && choices.length < 2;
+    at.name.setAttribute("aria-expanded", String(this.isOpen));
+    if (!this.isOpen) return;
+    const now = live.effect(bit).code;
+    const key = [bit, ...choices.map((c) => c.code)].join();
+    const isNew = key !== this.key;
+    if (isNew) this._build(bit, choices);
+    this.key = key;
+    for (const { code, tile } of this.tiles) tile.setAttribute("aria-pressed", String(code === now));
+    if (isNew) this._scrollTo(this.tiles.find((t) => t.code === now)?.tile);
+    at.said.textContent = live.note;
+    const own = live.ownEffect(bit);
+    at.own.lastElementChild.textContent = own.name;
+    at.own.disabled = own.code === now || !choices.some((c) => c.code === own.code);
+  }
+
+  _build(bit, choices) {
+    this.at.title.replaceChildren(nameOf(bit), el("span", { textContent: " effects" }));
+    this.tiles = choices.map((c) => ({
+      ...c, tile: el("button", { className: "choose", onclick: () => this.live.chooseEffect(bit, c.code) }, el("b", { textContent: c.name }), el("small", { textContent: c.basedOn })),
+    }));
+    const tiles = (own) => this.tiles.filter((t) => t.own === own).map((t) => t.tile);
+    const mine = tiles(true);
+    this.at.list.replaceChildren(...tiles(false), ...(mine.length ? [el("h2", { textContent: "Your own" }), ...mine] : []));
+  }
+
+  _scrollTo(tile) {
+    const { list } = this.at;
+    list.scrollTop = tile ? tile.offsetTop - (list.clientHeight - tile.offsetHeight) / 2 : 0;
+  }
+}
+
+return { Chooser };
+})();
+// ======== src/ui/save.js
+M["ui/save.js"] = (() => {
+// Gets a text out of the page: as a download, or on an iPhone or iPad with the share sheet, as the
+// browser apps there with Bluetooth can ignore a download without a word. Copies it if that fails too.
+
+/** An iPad says it's a Mac, but no Mac has a touch screen. */
+const isApple = ({ userAgent = "", maxTouchPoints = 0 }) => /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+
+/**
+ * @param download (name, text) => starts an ordinary download
+ * @returns {Promise<{note: string, why: string[]}>} what to tell the user, and for the log what didn't work
+ */
+async function saveText(name, text, { navigator, download }) {
+  const why = [];
+  if (!isApple(navigator)) {
+    download(name, text);
+    return { note: "", why };
+  }
+  const file = new File([text], name, { type: "text/plain" });
+  for (const data of [{ files: [file] }, { title: name, text }]) {
+    try {
+      if (!navigator.share || (data.files && !navigator.canShare?.(data))) throw new Error("not offered by this browser");
+      await navigator.share(data);
+      return { note: "", why };
+    } catch (e) {
+      if (e.name === "AbortError") return { note: "", why }; // closed by the user
+      why.push(`Sharing the log as ${data.files ? "a file" : "text"}: ${e.message}`);
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    return { note: "The log is copied. Paste it into a note, or a message to yourself.", why };
+  } catch (e) {
+    why.push(`Copying the log: ${e.message}`);
+    return { note: "This browser can't save, share or copy the log.", why };
+  }
+}
+
+return { isApple, saveText };
+})();
+// ======== src/ui/offline.js
+M["ui/offline.js"] = (() => {
+// The installed app and its offline copy (sw.js), on the page: registers it on a
+// published build, and logs what it does.
+
+/** Why there's no offline copy here, or null. The repo has none, so a change is always seen at once. */
+const noOfflineCopy = ({ build, hasWorker, secure }) => (
+  build === "development copy" ? "this is a development copy"
+    : !hasWorker ? "this browser can't keep one"
+      : !secure ? "the page's address isn't secure" : null);
+
+const copyText = ({ cache, files, stored }) => (files ? `${cache}, ${stored} of ${files} files${stored < files ? " (incomplete)" : ""}` : "none");
+
+const ANSWERS = { network: "came from the network", slow: "came from the offline copy: the network was slow", failed: "came from the offline copy: there was no network" };
+const pageText = (page) => (page ? `The page ${ANSWERS[page.how]} (${page.ms} ms)` : null);
+
+/** Gives a function that says, for the saved log, how the app was opened and what's stored. */
+function startOffline(log, build) {
+  const opened = ["fullscreen", "standalone"].some((m) => matchMedia(`(display-mode: ${m})`).matches) ? "installed app" : "browser tab";
+  const sw = navigator.serviceWorker;
+  let copy = noOfflineCopy({ build, hasWorker: Boolean(sw), secure: isSecureContext });
+  const status = () => `${opened}; offline copy: ${copy ?? "not checked yet"}`;
+  if (copy) {
+    copy = `none, ${copy}`;
+    log.info(`Opened as: ${status()}`);
+    return status;
+  }
+  log.info(`Opened as: ${opened}`);
+  sw.addEventListener("message", ({ data }) => {
+    if (data?.type !== "info") return;
+    copy = copyText(data);
+    log.info(`Offline copy: ${copy}`);
+    if (data.page) log.info(pageText(data.page));
+  });
+  const ask = (worker) => worker?.postMessage({ type: "info" });
+  const waiting = "Offline copy: a newer version is stored. It takes over once every window of the app is closed";
+  sw.register("sw.js").then((reg) => {
+    ask(sw.controller ?? reg.active);
+    if (reg.waiting) log.info(waiting);
+    reg.addEventListener("updatefound", () => {
+      const next = reg.installing;
+      let stored = false;
+      log.info("Offline copy: storing this version");
+      next?.addEventListener("statechange", () => {
+        if (next.state === "installed") {
+          stored = true;
+          if (sw.controller) log.info(waiting);
+        } else if (next.state === "activated") ask(next);
+        else if (next.state === "redundant" && !stored) log.info("Offline copy: not stored; the app works, but not offline");
+      });
+    });
+  }).catch((e) => {
+    copy = `none, ${e.message}`;
+    log.error(`Offline copy: ${copy}`);
+  });
+  return status;
+}
+
+return { noOfflineCopy, copyText, pageText, startOffline };
+})();
+// ======== src/ui/slider.js
+M["ui/slider.js"] = (() => {
+// A slider that is one wide bar. It moves by how far the finger moves, from the number it
+// shows: just touching it changes nothing, so the sound never jumps.
+
+const { el } = M["ui/touch.js"];
+
+/** Where a finger `dx` pixels from where it came down puts the value. */
+const slideTo = (from, dx, width, min, max) => from + (dx / Math.max(1, width)) * (max - min);
+
+class Slider {
+  /** @param about {name, min, max, step, text(value), change(value), hold(held)} */
+  constructor(about) {
+    this.about = about;
+    this.fill = el("i");
+    this.number = el("span");
+    this.element = el("div", { className: "slider", tabIndex: 0 }, this.fill, el("span", { textContent: about.name }), this.number);
+    const set = (k, v) => this.element.setAttribute(k, v);
+    set("role", "slider");
+    set("aria-label", about.name);
+    set("aria-valuemin", about.min);
+    set("aria-valuemax", about.max);
+    this.from = null;
+    this.enable(true);
+    const e = this.element;
+    e.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0 || !this.enabled || this.from) return;
+      this.from = { id: ev.pointerId, x: ev.clientX, value: this.value };
+      try { e.setPointerCapture(ev.pointerId); } catch { /* a made-up event, in a test */ }
+      about.hold(true);
+    });
+    e.addEventListener("pointermove", (ev) => {
+      if (this.from?.id === ev.pointerId) about.change(slideTo(this.from.value, ev.clientX - this.from.x, e.clientWidth, about.min, about.max));
+    });
+    for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) e.addEventListener(end, (ev) => { if (this.from?.id === ev.pointerId) this.letGo(); });
+    e.addEventListener("keydown", (ev) => {
+      const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[ev.key];
+      if (!by) return;
+      ev.preventDefault();
+      this.step(by);
+    });
+  }
+
+  step(by) { if (this.enabled) this.about.change(this.value + by * this.about.step); }
+
+  /** Whatever the finger does next is no longer for this slider. */
+  letGo() {
+    if (!this.from) return;
+    this.from = null;
+    this.about.hold(false);
+  }
+
+  enable(enabled) {
+    if (this.enabled === enabled) return;
+    this.enabled = enabled;
+    this.element.setAttribute("aria-disabled", String(!enabled));
+    if (!enabled) this.letGo();
+  }
+
+  show(value) {
+    if (value === this.value) return;
+    this.value = value;
+    const { min, max, text } = this.about;
+    const place = (v) => (100 * (Math.min(max, Math.max(min, v)) - min)) / (max - min);
+    const zero = place(0); // -50 to 50 fills from the middle
+    this.fill.style.left = `${Math.min(zero, place(value))}%`;
+    this.fill.style.width = `${Math.abs(place(value) - zero)}%`;
+    this.fill.classList.toggle("down", value < 0);
+    this.number.textContent = text(value);
+    this.element.setAttribute("aria-valuenow", value);
+    this.element.setAttribute("aria-valuetext", text(value));
+  }
+}
+
+return { slideTo, Slider };
+})();
+// ======== src/ui/panel.js
+M["ui/panel.js"] = (() => {
+// The settings of one module: a tile with a number for each, and one big slider for the
+// tile in focus. A setting with a few choices changes at a touch, and leaves the slider alone.
+
+const { isLocked, valueText } = M["core/effects.js"];
+const { nameOf } = M["core/gp50.js"];
+const { Slider } = M["ui/slider.js"];
+const { el, onTouch } = M["ui/touch.js"];
+
+class Panel {
+  /** @param at the page's elements: {panel, which, effect, settings, before, after} */
+  constructor({ at, live, selection, hold, redraw }) {
+    Object.assign(this, { at, live, selection, hold, redraw });
+    this.key = "";
+    this.slider = null;
+    this.tiles = [];
+    onTouch(at.before, () => this._move(-1));
+    onTouch(at.after, () => this._move(1));
+  }
+
+  _move(by) {
+    this.slider?.letGo();
+    this.selection.move(by);
+    this.redraw();
+  }
+
+  draw() {
+    const { live, selection: { bit }, at } = this;
+    at.panel.classList.toggle("away", !live.ready);
+    this.slider?.enable(live.ready);
+    if (!live.ready) return; // what was there stays, greyed
+    at.panel.classList.toggle("empty", bit === null);
+    if (bit === null) {
+      this.slider?.letGo();
+      this.key = "";
+      return;
+    }
+    const { code, name, settings } = live.effect(bit);
+    const values = live.values(bit);
+    const locked = settings.map((s) => isLocked(s, values));
+    const key = [live.shownSlot, bit, code, ...locked].join();
+    if (key !== this.key) {
+      this.key = key;
+      this._build(bit, settings, locked);
+    }
+    at.which.textContent = nameOf(bit);
+    at.effect.textContent = name;
+    at.before.disabled = at.after.disabled = this.selection.reachable().length < 2;
+    for (const t of this.tiles) t.show(values);
+    if (this.focus) this.slider.show(values[this.focus.pos]);
+  }
+
+  _build(bit, settings, locked) {
+    this.slider?.letGo();
+    this.slider = this.focus = null;
+    this.big = el("div", { id: "big" });
+    this.tiles = settings.map((s, i) => {
+      const number = el("b");
+      const tile = el("button", { className: "tile" }, el("small", { textContent: s.name }), number);
+      const show = (values) => { number.textContent = valueText(s, values[s.pos]); };
+      if (locked[i]) {
+        tile.disabled = true;
+        tile.classList.add("locked");
+        tile.setAttribute("aria-label", `${s.name}: change it on the pedal`);
+        return { s, tile, show: s.isSync ? show : () => { number.textContent = "synced"; } };
+      }
+      if (s.choices) {
+        tile.classList.add("choice");
+        onTouch(tile, () => this.live.change(bit, s.pos, (Math.round(this.live.values(bit)[s.pos]) + 1) % s.choices.length));
+        return { s, tile, show: (values) => { show(values); tile.classList.toggle("set", values[s.pos] >= 0.5); } };
+      }
+      onTouch(tile, () => { this._take(bit, s); this.redraw(); });
+      return { s, tile, show, slides: true };
+    });
+    const sliding = this.tiles.filter((t) => t.slides);
+    const first = sliding.find((t) => t.s.pos === this.selection.focus.get(bit)) ?? sliding[0];
+    if (first) this._take(bit, first.s);
+    this.at.settings.replaceChildren(...this.tiles.map((t) => t.tile), this.big);
+  }
+
+  /** Gives the slider to a setting. It starts at the setting's present number. */
+  _take(bit, s) {
+    if (this.focus === s) return;
+    this.slider?.letGo();
+    this.focus = s;
+    this.selection.focus.set(bit, s.pos);
+    for (const t of this.tiles) t.tile.classList.toggle("focus", t.s === s);
+    this.slider = new Slider({ name: s.name, min: s.min, max: s.max, step: s.step, text: (v) => valueText(s, v), change: (v) => this.live.change(bit, s.pos, v), hold: (held) => this.hold("setting", held) });
+    const step = (sign, by) => onTouch(el("button", { textContent: sign, ariaLabel: `${s.name} ${by > 0 ? "up" : "down"} one step` }), () => this.slider.step(by));
+    this.big.replaceChildren(step("−", -1), this.slider.element, step("+", 1));
+  }
+}
+
+return { Panel };
+})();
+// ======== src/ui/report.js
+M["ui/report.js"] = (() => {
+// The link to GitHub's form for a new issue, filled in with what the app knows. The user writes the
+// rest, adds the saved log and sends it: the app sends nothing. As in the IR & NAM Manager, made smaller.
+
+const PROJECT = "https://github.com/donpark2000/Live-Pedal-Control";
+
+function issueUrl({ version, browser, lastError }) {
+  const body = [
+    "### What I was doing", "", "", "### What happened", "", "", "### Pedal and firmware", "(for example: GP-50, firmware 1.1.0)", "",
+    "### Log", "Add the log file you saved here. It holds the names of your patches, SnapTones and IRs, and this issue is public.", "",
+    "### Filled in by the app", `- Version: ${version}`, `- Browser: ${browser}`, `- Last error: ${lastError?.split("\n")[0].trim().slice(0, 500) || "none"}`, "",
+  ].join("\n");
+  return `${PROJECT}/issues/new?title=${encodeURIComponent("Problem: ")}&body=${encodeURIComponent(body)}`;
+}
+
+return { PROJECT, issueUrl };
+})();
+// ======== src/ui/results.js
+M["ui/results.js"] = (() => {
+// The counts, in words for the page and the saved log.
+
+const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const seconds = (ms) => `${(ms / 1000).toFixed(ms < 9950 ? 1 : 0)} s`;
+
+function clockText(ms) {
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function median(list) {
+  const sorted = [...list].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+const sent = (n, missed, failed) => `${n}${missed ? ` (${missed} sent again${failed ? `, ${failed} failed` : ""})` : ""}`;
+
+/** @returns {[string, string][]} what is counted, and how it stands */
+function resultRows(s) {
+  const back = s.drops.filter((d) => d.backAfterMs !== null).map((d) => d.backAfterMs);
+  const away = s.drops.length - back.length;
+  const drops = !s.drops.length ? "0" : `${s.drops.length} (${[
+    back.length ? `back after ${back.length > 1 ? "up to " : ""}${seconds(Math.max(...back))}` : "",
+    away ? `${away} not back` : "",
+  ].filter(Boolean).join(", ")})`;
+  return [
+    ["Time connected", clockText(s.connectedMs)],
+    ["Connection drops", drops],
+    ["Module presses", String(s.presses)],
+    ["Missed, then sent again", String(s.missed)],
+    ["Never got through", String(s.failed)],
+    ["Couldn't be checked", String(s.notChecked)],
+    ["Usual delay", s.delays.length ? `${Math.round(median(s.delays))} ms` : "–"],
+    ["Longest delay", s.delays.length ? `${Math.round(Math.max(...s.delays))} ms` : "–"],
+    ["Patch changes", sent(s.patches, s.patchesMissed, s.patchesFailed)],
+    ["Setting, effect and volume messages", sent(s.settings, s.settingsMissed, s.settingsFailed)],
+  ];
+}
+
+/** For the saved log only. */
+const moreRows = (s) => [
+  ["Confirmed by reading back", String(s.confirmed)],
+  ["No short answer to a press", String(s.noAnswer)],
+  ["Read again after a failed read", count(s.rereads, "time")],
+  ["Changed on the pedal without a word", count(s.unannounced, "time")],
+  ["Drops, ms until back", s.drops.map((d) => (d.backAfterMs === null ? "not back" : Math.round(d.backAfterMs))).join(", ") || "none"],
+];
+
+return { clockText, median, resultRows, moreRows };
+})();
+// ======== src/ui/selection.js
+M["ui/selection.js"] = (() => {
+// Which module's settings are shown. The developer's rule (2026-12-29): the one turned on last,
+// here or on the pedal, as settings are changed while listening. Arrows reach the others that
+// are on. Never one that makes no sound, and nothing changes under a finger on the slider.
+
+const heard = (m) => m.on && !m.blocked;
+
+class Selection {
+  constructor() {
+    this.bit = null;
+    this.held = false; // a finger is on the slider
+    this._newPatch(null);
+  }
+
+  _newPatch(slot) {
+    this.slot = slot;
+    this.shown = []; //       modules shown in this patch, the latest last
+    this.focus = new Map(); // module -> the setting its slider was on
+    this.was = null;
+  }
+
+  /** @param {{bit: number, on: boolean, blocked: boolean}[] | null} modules in the screen's order; null while not known */
+  update(slot, modules) {
+    if (!modules) return;
+    const fresh = slot !== this.slot;
+    if (fresh) this._newPatch(slot);
+    this.modules = modules;
+    const turnedOn = this.was ? modules.filter((m) => heard(m) && !this.was.has(m.bit)) : [];
+    this.was = new Set(modules.filter((m) => m.on).map((m) => m.bit));
+    if (this.held && !fresh) return;
+    if (turnedOn.length) this._show(turnedOn.at(-1).bit);
+    else if (!this._isHeard(this.bit)) this.bit = this.shown.findLast((b) => this._isHeard(b)) ?? modules.find(heard)?.bit ?? null;
+  }
+
+  /** To the next module that is on, or the one before. */
+  move(by) {
+    const on = this.reachable();
+    if (on.length) this._show(on[(on.indexOf(this.bit) + by + on.length) % on.length]);
+  }
+
+  reachable() { return (this.modules ?? []).filter(heard).map((m) => m.bit); }
+
+  _isHeard(bit) { return this.modules.some((m) => m.bit === bit && heard(m)); }
+
+  _show(bit) {
+    this.shown = [...this.shown.filter((b) => b !== bit), bit];
+    this.bit = bit;
+  }
+}
+
+return { Selection };
+})();
+// ======== src/ui/version.js
+M["ui/version.js"] = (() => {
+// The version, a number for people: raised by hand with each publish, the last digit for fixes
+// and the middle one for something new. The build is filled in when the site is published, so a
+// saved log says exactly which code ran.
+const RELEASE = "0.9.0";
+const BUILD = "development copy";
+const VERSION = `${RELEASE} (${BUILD})`;
+
+return { RELEASE, BUILD, VERSION };
+})();
+// ======== src/dev/pretend-pedal.js
+M["dev/pretend-pedal.js"] = (() => {
+// A pretend GP-50 on Bluetooth, for the tests and for index.html?pretend. It stands in for
+// navigator.bluetooth. Its packets have the form our pedal's had on 2026-12-28: pieces of
+// 100 bytes, each message whole in one packet, 80 80 F0 ... F7.
+//
+// Seen in our pedal's log of 2026-12-29: it answers a module message with 14 08 00, and
+// announces a module or patch changed on it with 12 49 and 12 43, a knob with 12 48, and
+// whether the patch has unsaved changes with 12 45. That it answers a setting, volume or
+// patch message in the same way is taken from Editor_GP-5_GP-50, not seen yet.
+
+const { defaultsOf, effectsFor } = M["core/effects.js"];
+const { buildFrame, decodePatch, FN, MODULES, parseFrame, u32, withEffect, withModules, withSetting, withVolume } = M["core/gp50.js"];
+const { realClock, sleep } = M["core/clock.js"];
+
+const PIECE = 100;
+const u32Bytes = (v) => [v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff];
+const f32Bytes = (v) => [...new Uint8Array(new Float32Array([v]).buffer)];
+const f32 = (b, i) => new DataView(Uint8Array.from(b.slice(i, i + 4)).buffer).getFloat32(0, true);
+const text = (name) => Array.from({ length: 16 }, (_, i) => name.charCodeAt(i) || 0);
+const FULL = [[7, 0x0b000009, [20, 400, 30, 30, 50, 50, 0, 1]], [3, 0x0700002f, [55, 50, 50, 45, 60, 55, 40, 0]]]; // the fullest effects: Ring Echo, UK 50JP
+const error = (name, text) => Object.assign(new Error(text), { name });
+
+class PretendPedal {
+  constructor({ body, clock = realClock, patchName = "Pretend", name = "GP-50 BLE", answerMs = 20, pieceMs = 100, answers = true, announces = true, interleaves = false, repeats = false }) {
+    Object.assign(this, { clock, name, answerMs, pieceMs, answers, announces, interleaves, repeats }); // repeats: it also announces the app's own changes
+    this.stored = Array.from({ length: 100 }, (_, i) => withModules(body, i ? (0x19f ^ (i * 37)) & 0x3ff : 0x19f));
+    for (let i = 1; i < 100; i += 2) for (const [bit, code, values] of FULL) {
+      this.stored[i] = values.reduce((b, v, pos) => withSetting(b, bit, pos, v), withEffect(this.stored[i], bit, code));
+    }
+    this.snapTones = Array.from({ length: 80 }, (_, i) => (!i ? "My Own SnapTone" : i < 50 ? `Tone ${i + 1}` : i < 54 ? `My Tone ${i - 49}` : `Empty ${i - 49}`));
+    this.irs = Array.from({ length: 20 }, (_, i) => (i < 3 ? `My Cab ${i + 1}` : `User IR ${i + 1}`));
+    this.names = this.stored.map((_, i) => `${patchName} ${i}`);
+    this.slot = 0;
+    this.current = this.stored[0]; // the working memory
+    this.received = []; // payloads of every message that got through
+    this.refused = []; //  and those a real pedal shouldn't be sent
+    this.connected = false;
+    this.zombie = false; // as Chrome on Android after its Bluetooth went off and on: "connected", but nothing gets out;
+    // "new page": the same after loading the page again, when listening fails too
+    this.connects = 0;
+    this.closed = 0; // times the app closed the connection
+    this.reachable = true; // in pairing mode and in range
+    this.choosing = null; // an error for the browser's window to end with
+    this.loseCommand = () => false; // (payload) => whether it never reaches the pedal
+    this.losePacket = () => false; //  (payload) => whether it never reaches the app
+    this.silent = false; // connected, but answers nothing
+    this.busyUntil = 0;
+    this.heard = { port: [], device: [] };
+  }
+
+  get mask() { return decodePatch(this.current).mask; }
+  get volume() { return decodePatch(this.current).volume; }
+  effect(moduleName) { return decodePatch(this.current).effects[MODULES.find((m) => m.name === moduleName).bit]; }
+  setting(moduleName, pos) { return decodePatch(this.current).values[MODULES.find((m) => m.name === moduleName).bit][pos]; }
+  isOn(moduleName) { return ((this.mask >>> MODULES.find((m) => m.name === moduleName).bit) & 1) === 1; }
+
+  // ---------------------------------------------------------- done on the pedal itself
+
+  switchModule(moduleName) {
+    const { bit } = MODULES.find((m) => m.name === moduleName);
+    this._set(bit, !this.isOn(moduleName));
+    if (this.announces) this._announce([0x12, FN.module, ...u32Bytes(bit), ...u32Bytes(this.isOn(moduleName) ? 1 : 0)]);
+  }
+
+  turnKnob(moduleName, pos, value) {
+    const { bit } = MODULES.find((m) => m.name === moduleName);
+    this.current = withSetting(this.current, bit, pos, value);
+    if (this.announces) this._announce([0x12, FN.setting, ...u32Bytes(bit), ...u32Bytes(pos), ...f32Bytes(value)]);
+  }
+
+  chooseEffect(moduleName, code) {
+    const { bit } = MODULES.find((m) => m.name === moduleName);
+    this._putEffect(bit, code);
+    if (this.announces) this._announce([0x12, FN.effect, ...u32Bytes(bit), ...u32Bytes(bit), ...u32Bytes(code)]);
+  }
+
+  choosePatch(slot) {
+    this.slot = slot;
+    this.current = this.stored[slot]; // unsaved changes are gone, as on the real one
+    if (this.announces) this._announce([0x12, FN.slot, slot, 0, 0, 0]);
+  }
+
+  drop() {
+    if (!this.connected || this.zombie) return;
+    this.connected = false;
+    this.heard.port = [];
+    [...this.heard.device].forEach((fn) => fn());
+  }
+
+  // ---------------------------------------------------------- navigator.bluetooth
+
+  async requestDevice(options) {
+    this.asked = options;
+    if (this.choosing) throw this.choosing;
+    const { heard } = this;
+    return {
+      name: this.name,
+      addEventListener: (_, fn) => heard.device.push(fn),
+      removeEventListener: (_, fn) => { heard.device = heard.device.filter((f) => f !== fn); },
+      gatt: { connect: () => this._connect(), disconnect: () => { if (this.connected) this.closed++; this.drop(); } },
+    };
+  }
+
+  async _connect() {
+    this.connects++;
+    if (!this.reachable && !this.zombie) throw error("NetworkError", "Bluetooth Device is no longer in range.");
+    await sleep(this.clock, this.zombie ? 14 : 300);
+    this.connected = true;
+    return { getPrimaryService: async () => ({ getCharacteristic: async () => ({
+      properties: { read: true, writeWithoutResponse: true, notify: true },
+      addEventListener: (_, fn) => this.heard.port.push(fn),
+      startNotifications: async () => {
+        if (this.zombie === "new page") throw error("NotSupportedError", "GATT operation failed for unknown reason.");
+        if (!this.connected) throw error("NetworkError", "GATT Server is disconnected.");
+      },
+      writeValueWithoutResponse: async (packet) => {
+        if (this.zombie) throw error("NotSupportedError", "GATT operation failed for unknown reason.");
+        if (!this.connected) throw error("NetworkError", "GATT Server is disconnected.");
+        this._receive(Array.from(packet));
+      },
+    }) }) };
+  }
+
+  _receive(packet) {
+    if (packet[0] !== 0x80 || packet[1] !== 0x80) return this.refused.push(packet);
+    const { total, payload } = parseFrame(packet.slice(2));
+    if (this.loseCommand(payload)) return;
+    const [kind, fn] = payload;
+    if (total === 1 && kind === 0x12 && payload.length === 2 && fn === FN.slot) this._answer([0x12, fn, this.slot, 0]);
+    else if (total === 1 && kind === 0x12 && payload.length === 2 && fn === FN.patch) this._answer([0x12, fn, ...this.current]);
+    else if (total === 1 && kind === 0x12 && payload.length === 2 && fn === FN.names) {
+      this._answer([0x12, fn, ...this.names.flatMap((name, slot) => [slot, 0, 0, 0, ...text(name)])]);
+    } else if (total === 1 && kind === 0x12 && payload.length === 2 && [FN.snapTones, FN.irs].includes(fn)) {
+      const names = fn === FN.irs ? this.irs : this.snapTones;
+      this._answer([0x12, fn, ...names.map((n) => (n.startsWith("My") ? 0 : 1)), ...names.flatMap(text)]);
+    } else if (total === 1 && kind === 0x11 && payload.length === 6 && fn === FN.slot && u32(payload, 2) < 100) {
+      this.slot = u32(payload, 2);
+      this.current = this.stored[this.slot];
+      this._did(payload);
+    } else if (total === 1 && kind === 0x11 && payload.length === 10 && fn === FN.volume && u32(payload, 2) === 0x2001 && u32(payload, 6) <= 100) {
+      this.current = withVolume(this.current, u32(payload, 6));
+      this._did(payload);
+    } else if (total === 1 && kind === 0x11 && payload.length === 14 && fn === FN.setting && u32(payload, 2) < 10 && u32(payload, 6) < 8) {
+      this.current = withSetting(this.current, u32(payload, 2), u32(payload, 6), f32(payload, 10));
+      this._did(payload);
+    } else if (total === 1 && kind === 0x11 && payload.length === 10 && fn === FN.module && u32(payload, 2) < 10 && u32(payload, 6) < 2) {
+      this._set(u32(payload, 2), u32(payload, 6) === 1);
+      this._did(payload);
+    } else if (total === 1 && kind === 0x11 && payload.length === 14 && fn === FN.effect && u32(payload, 2) === u32(payload, 6) && effectsFor(u32(payload, 2)).includes(u32(payload, 10))) {
+      this._putEffect(u32(payload, 2), u32(payload, 10));
+      this._did(payload);
+    } else return this.refused.push(packet);
+    this.received.push(payload);
+  }
+
+  _set(bit, on) {
+    this.current = withModules(this.current, (on ? this.mask | (1 << bit) : this.mask & ~(1 << bit)) >>> 0);
+  }
+
+  /** Another effect, with its settings at their defaults, as published for the real one. */
+  _putEffect(bit, code) {
+    this.current = defaultsOf(code).reduce((b, v, pos) => withSetting(b, bit, pos, v), withEffect(this.current, bit, code));
+  }
+
+  /** Its answer to a change. */
+  _did(payload) {
+    if (this.answers) this._answer([0x14, 0x08, 0x00]);
+    if (this.repeats) this._answer([0x12, ...payload.slice(1)]);
+  }
+
+  _answer(payload) { if (!this.silent) this._say(payload); }
+
+  /** After what it's saying, or in the middle of it: which the real one does isn't known. */
+  _announce(payload) {
+    if (!this.interleaves) return this._say(payload);
+    const { busyUntil } = this;
+    this.busyUntil = 0;
+    this._say(payload);
+    this.busyUntil = busyUntil;
+  }
+
+  /** One packet after another, about as fast as the real one. */
+  _say(payload) {
+    const total = Math.ceil(payload.length / PIECE);
+    for (let i = 0; i < total; i++) {
+      const piece = payload.slice(i * PIECE, (i + 1) * PIECE);
+      this.busyUntil = Math.max(this.busyUntil + (i ? this.pieceMs : 0), this.clock.now() + this.answerMs);
+      const to = this.heard.port; // whoever listens now, not after a reconnection
+      this.clock.setTimeout(() => {
+        if (!this.connected || to !== this.heard.port || this.losePacket(piece, i)) return;
+        const bytes = new Uint8Array([9, 9, 0x80, 0x80, ...buildFrame(total, i, piece)]); // the browser's view needn't start at the buffer's start
+        to.forEach((fn) => fn({ target: { value: new DataView(bytes.buffer, 2) } }));
+      }, this.busyUntil - this.clock.now());
+    }
+  }
+}
+
+return { PretendPedal };
+})();
+// ======== src/ui/page.js
+M["ui/page.js"] = (() => {
+const { BleLink } = M["core/ble-link.js"];
+const { realClock: clock } = M["core/clock.js"];
+const { blockerOf, MODULES, nameOf, VOLUME_MAX } = M["core/gp50.js"];
+const { Live } = M["core/live.js"];
+const { Logger } = M["core/log.js"];
+const { noBluetooth } = M["ui/advice.js"];
+const { Chooser } = M["ui/chooser.js"];
+const { saveText } = M["ui/save.js"];
+const { startOffline } = M["ui/offline.js"];
+const { Panel } = M["ui/panel.js"];
+const { issueUrl, PROJECT } = M["ui/report.js"];
+const { moreRows, resultRows } = M["ui/results.js"];
+const { Selection } = M["ui/selection.js"];
+const { Slider } = M["ui/slider.js"];
+const { el, onTouch } = M["ui/touch.js"];
+const { BUILD, RELEASE, VERSION } = M["ui/version.js"];
+
+const $ = (id) => document.getElementById(id);
+const log = new Logger();
+log.debugEnabled = true; // still being tried out: keep everything
+
+// ?pretend: no pedal needed. ?pretend=bad: 1 press in 10 is lost, and the link drops every minute.
+const pretend = "";
+let bluetooth = navigator.bluetooth;
+if (pretend !== null) {
+  const { PretendPedal } = M["dev/pretend-pedal.js"];
+  const { patchBody } = {"patchBody":"ff 00 10 00 01 00 04 00 01 00 00 00 02 00 04 00 47 50 35 30 00 00 10 00 01 10 04 00 0a 00 00 00 02 10 04 00 08 00 00 00 01 00 3b 00 01 20 01 00 32 02 20 04 00 78 00 00 00 03 20 01 00 00 04 20 04 00 00 00 00 00 05 20 04 00 64 00 00 00 06 20 01 00 00 07 20 01 00 00 08 20 01 00 64 09 20 01 00 00 0a 20 01 00 00 02 00 86 01 01 30 04 00 9f 01 00 00 02 30 0a 00 00 01 02 09 03 04 05 06 07 08 03 30 28 00 1b 00 00 00 01 00 00 00 2b 00 00 03 04 00 00 07 12 00 00 0a 35 00 00 01 00 00 00 04 00 00 00 0b 01 00 00 0c 00 00 00 0f 04 30 40 01 00 00 c8 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 a0 41 00 00 f0 41 00 00 48 42 00 00 20 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 8c 42 00 00 20 42 00 00 70 42 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 48 42 00 00 48 42 00 00 48 42 00 00 20 42 00 00 70 42 00 00 80 3f 00 00 00 00 00 00 00 00 00 00 48 42 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 b0 41 00 00 70 41 00 00 00 00 00 00 80 41 00 00 80 40 00 00 48 42 00 00 00 00 00 00 00 00 00 00 a0 41 00 00 00 3f 00 00 48 42 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 50 41 00 00 fa 43 00 00 d0 41 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 a0 41 00 00 48 42 00 00 48 42 00 00 00 00 00 00 48 42 00 00 00 00 00 00 00 00 00 00 00 00 00 00 48 42 00 00 48 42 00 00 48 42 00 00 48 42 00 00 48 42 00 00 00 00 00 00 00 00 00 00 00 00 03 00 0a 00 04 00 00 00 80 00 00 00 06 06"};
+  const pedal = new PretendPedal({ body: patchBody.split(" ").map((h) => parseInt(h, 16)) });
+  if (pretend === "bad") {
+    pedal.loseCommand = (p) => p[0] === 0x11 && Math.random() < 0.1;
+    setInterval(() => pedal.drop(), 60000);
+  }
+  bluetooth = pedal;
+  window.pretendPedal = pedal;
+  pedal.names = pedal.names.map((_, i) => ["Clean","Clean chorus","Edge","Crunch","Lead","Big lead","Ambient","Trem","Dry","Tuner quiet","AC rhythm","Plexi","Plexi solo","Brown","Brown solo","Punk","Arena","Wah lead","Doubled","Rock end","Strum","Strum wide","Finger","Capo","Twelve","Nylon","Slide AC","Duet","Stage AC","AC end","Test 1","Test 2","Test 3","Test 4","Test 5","Test 6","Test 7","Test 8","Test 9","Test 10","Blues intro","Blues verse","Slow blues","Blues solo","Shuffle","Slide","Boogie","Minor blues","Big ending","Blues encore","Jazz clean","Jazz warm","Bossa","Swing solo","Ballad","Octaves","Funk","Funk wah","Soul","Last song"][i] ?? `Patch ${i}`);
+  pedal.stored = pedal.stored.map((body, i) => M["core/gp50.js"].withVolume(body, 40 + (i * 7) % 30))
+    .map((body, i) => M["core/gp50.js"].withModules(body, M["core/gp50.js"].decodePatch(body).mask & ~(1 << 9) | (i === 47 ? 1 << 9 : 0) | 0x18)); // N->S on in one patch only
+  pedal.choosePatch(42);
+}
+
+const link = new BleLink({ bluetooth, log, clock });
+const live = window.live = new Live({ link, log, clock });
+let problem = ""; // from connecting
+
+/** The pedal's own sign for a module that another one silences. */
+function blockedSign(by) {
+  const sign = $("blocked-sign").content.firstElementChild.cloneNode(true);
+  sign.setAttribute("aria-label", `blocked by ${by}`);
+  return sign;
+}
+
+const buttons = MODULES.map(({ name, bit }) => {
+  const effect = el("span");
+  const button = onTouch(el("button", { className: "module" }, el("b", { textContent: name }), effect), () => live.press(bit));
+  if (blockerOf(bit) !== null) button.append(blockedSign(nameOf(blockerOf(bit))));
+  $("modules").append(button);
+  return { bit, button, effect };
+});
+
+// A finger on either slider: nothing long is read, and the settings shown don't change.
+const fingers = new Set();
+function hold(what, held) {
+  if (held) fingers.add(what);
+  else fingers.delete(what);
+  selection.held = fingers.has("setting");
+  live.hold(fingers.size > 0);
+  draw();
+}
+
+const selection = new Selection();
+const panel = new Panel({
+  at: { panel: $("panel"), which: $("which"), effect: $("effect"), settings: $("settings"), before: $("before"), after: $("after") },
+  live, selection, hold, redraw: () => draw(),
+});
+const chooser = new Chooser({
+  at: { name: $("name"), shade: $("shade"), title: $("title"), said: $("said"), own: $("own"), done: $("done"), list: $("list") },
+  live, selection, redraw: () => draw(),
+});
+const volume = new Slider({ name: "Volume", min: 0, max: VOLUME_MAX, step: 1, text: String, change: (v) => live.changeVolume(v), hold: (held) => hold("volume", held) });
+$("volume").append(volume.element);
+onTouch($("down"), () => live.stepPatch(-1));
+onTouch($("up"), () => live.stepPatch(1));
+
+const STATES = { off: "Not connected", connecting: "Connecting…", reconnecting: "Connection lost. Reconnecting…" };
+
+const STUCK = "Chrome is still holding an old, dead connection. To clear it: open the device's Settings, Apps, Chrome, Force stop. Then open this page again, put the pedal in pairing mode, and Connect. Your counts and log are kept.";
+const ZOOMED = "Zoomed in: zoom out with two fingers.";
+const zoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
+
+function stateText() {
+  if (link.stuck) return "Not connected";
+  if (link.state !== "connected") return STATES[link.state];
+  if (live.ready) return "Connected";
+  return live.wantSlot ? "Changing the patch…" : live.names ? "Reading the patch…" : "Reading names…";
+}
+
+/** Makes the text as large as fits, up to what the style says. */
+let fitted = "";
+function fitPatch(text) {
+  const p = $("patch");
+  const key = `${text} ${p.clientWidth}`;
+  if (key === fitted) return;
+  p.textContent = text;
+  p.style.fontSize = "";
+  for (let size = 23; size >= 12 && p.scrollWidth > p.clientWidth; size--) p.style.fontSize = `${size}px`;
+  fitted = `${text} ${p.clientWidth}`;
+}
+
+function draw() {
+  const connected = link.state === "connected" && !link.stuck;
+  const warning = (connected && live.note) || (zoomed() ? ZOOMED : "");
+  $("state").textContent = warning || stateText() + (pretend === null ? "" : " (pretend pedal)");
+  $("state").classList.toggle("warn", Boolean(warning));
+  fitPatch(connected && live.shownSlot !== null ? `${String(live.shownSlot).padStart(2, "0")} ${live.name}`.trim() : "Live Pedal Control");
+  document.body.classList.toggle("zoomed", zoomed());
+  $("down").disabled = $("up").disabled = !connected || live.shownSlot === null || !live.names;
+
+  $("card").hidden = connected && live.patch !== null;
+  $("connect").textContent = link.state === "off" ? "Connect" : "Stop";
+  $("connect").classList.toggle("main", link.state === "off");
+  $("how").hidden = link.state !== "off";
+  $("hint").hidden = link.state !== "off" || link.stuck || !bluetooth;
+  $("note").textContent = link.stuck ? STUCK : link.state === "off" ? problem : stateText();
+  $("disconnect").disabled = link.state === "off";
+
+  selection.update(live.shownSlot, live.ready ? MODULES.map(({ bit }) => ({ bit, ...live.module(bit) })) : null);
+  for (const { bit, button, effect } of buttons) {
+    const m = live.module(bit);
+    button.disabled = !m;
+    button.classList.toggle("shown", selection.bit === bit);
+    if (!m) continue; // greyed as it was, while a patch is read
+    button.classList.toggle("waiting", m.waiting);
+    button.classList.toggle("blocked", m.blocked);
+    button.setAttribute("aria-pressed", String(m.on));
+    effect.textContent = live.effect(bit).name;
+  }
+  volume.enable(live.ready);
+  if (live.ready) volume.show(live.volume);
+  panel.draw();
+  chooser.draw();
+  if (!$("menu").hidden) drawCounts();
+}
+
+function drawCounts() {
+  $("counts").replaceChildren(...[["Connection", stateText()], ...resultRows(live.results())].map(([name, value]) => {
+    const row = document.createElement("div");
+    row.append(Object.assign(document.createElement("dt"), { textContent: name }), Object.assign(document.createElement("dd"), { textContent: value }));
+    return row;
+  }));
+}
+
+live.onChange = draw;
+const screenText = () => `Screen: ${innerWidth} x ${innerHeight}, page ${document.documentElement.clientWidth} wide, zoom ${window.visualViewport?.scale.toFixed(2)}, density ${devicePixelRatio.toFixed(2)}`;
+let wasZoomed = zoomed();
+addEventListener("resize", draw);
+window.visualViewport?.addEventListener("resize", () => {
+  if (zoomed() === wasZoomed) return;
+  wasZoomed = zoomed();
+  log.info(screenText());
+  draw();
+});
+setInterval(() => { if (!$("menu").hidden) drawCounts(); }, 1000);
+$("more").onclick = () => { $("menu").hidden = false; draw(); };
+$("shut").onclick = () => { $("menu").hidden = true; };
+$("disconnect").onclick = () => { link.disconnect(); $("menu").hidden = true; draw(); };
+
+// Counts and log, over stopping Chrome. This site's address, and its storage, are shared with the
+// developer's other apps: hence the long key, and only the end of the log.
+const CARRY = "live-pedal-control:carry";
+const CARRY_LINES = 5000;
+const CARRY_MS = 60 * 60 * 1000; // after that it's another session
+function keepForLater() {
+  try {
+    localStorage.setItem(CARRY, JSON.stringify({ at: Date.now(), live: live.carry(), lines: log.lines.slice(-CARRY_LINES) }));
+  } catch (e) {
+    log.warn(`Counts and log can't be kept: ${e.message}`);
+  }
+}
+try {
+  const carried = JSON.parse(localStorage.getItem(CARRY) ?? "null");
+  localStorage.removeItem(CARRY);
+  if (carried && Date.now() - carried.at < CARRY_MS) {
+    live.takeUp(carried.live);
+    log.lines.push(...carried.lines);
+    log.info("---- The page was opened again; its clock starts from zero ----");
+  }
+} catch (e) {
+  log.warn(`Nothing kept from before: ${e.message}`);
+}
+
+$("connect").onclick = async () => {
+  if (link.state !== "off") {
+    link.disconnect();
+    return;
+  }
+  problem = "";
+  try {
+    await link.connect();
+  } catch (e) {
+    problem = bluetooth ? e.message : noBluetooth(navigator);
+  }
+  draw();
+};
+
+$("over").onclick = () => live.startOver();
+
+async function saveLog(said) {
+  const now = new Date();
+  const text = log.text([
+    "Live Pedal Control", `Version: ${VERSION}${pretend === null ? "" : ", pretend pedal"}`, `Saved: ${now.toISOString()}`,
+    `Browser: ${navigator.userAgent}`, screenText(), `Opened as: ${offline()}`, "",
+    ...[...resultRows(live.results()), ...moreRows(live.results())].map(([name, value]) => `${name}: ${value}`),
+  ]);
+  said.textContent = "";
+  const { note, why } = await saveText(`live-pedal-log_${now.toISOString().slice(0, 19).replace("T", "_").replaceAll(":", "")}.txt`, text, { navigator, download });
+  said.textContent = note;
+  for (const line of why) log.warn(line);
+}
+$("save").onclick = () => saveLog($("saved"));
+$("keep").onclick = () => saveLog($("kept"));
+
+// Help: from Settings, and from the first screen. Closed, it's back where it was opened.
+$("help").onclick = $("how").onclick = () => {
+  $("report").href = issueUrl({ version: VERSION, browser: navigator.userAgent, lastError: log.lastError });
+  $("helping").hidden = false;
+};
+$("helped").onclick = () => { $("helping").hidden = true; };
+$("project").href = PROJECT;
+$("release").textContent = RELEASE;
+
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+// The screen stays on while the pedal is connected. The browser lets go of it whenever the page is hidden.
+let awake = null;
+async function keepAwake() {
+  const want = link.state !== "off" && document.visibilityState === "visible";
+  try {
+    if (want && !awake) {
+      awake = "asking";
+      awake = await navigator.wakeLock.request("screen");
+      awake.addEventListener("release", () => { awake = null; });
+    } else if (!want && awake?.release) await awake.release();
+  } catch (e) {
+    awake = null;
+    log.warn(`The screen may go to sleep: ${e.message}`);
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  log.info(`The page is ${document.visibilityState}`);
+  keepAwake();
+});
+const linkState = link.onState;
+link.onState = (state) => {
+  linkState(state);
+  keepAwake();
+  if (link.stuck) keepForLater();
+};
+
+addEventListener("error", (e) => log.error(`${e.message} (${e.filename}:${e.lineno})`));
+addEventListener("unhandledrejection", (e) => log.error(`Unhandled: ${e.reason?.message ?? e.reason}`));
+
+$("version").textContent = `Version ${RELEASE}`;
+log.info(`Started: ${VERSION}`);
+log.info(screenText());
+const offline = startOffline(log, BUILD);
+if (!bluetooth) problem = noBluetooth(navigator);
+$("connect").disabled = !bluetooth;
+draw();
+window.appStarted = true;
+
+return {  };
+})();
+// ---- the mockup's own code: the Patches screen over the real app, and what to try
+{
+  const { el, onTouch } = M["ui/touch.js"];
+  const { MODULES } = M["core/gp50.js"];
+  const TENS = { 0: "Everyday", 1: "Rock set", 2: "Acoustic", 4: "Blues set", 5: "Jazz set" }; // names for the tens: a later step
+  const app = document.getElementById("app");
+  const two = (n) => String(n).padStart(2, "0");
+  let ten = 0, seen = null, patching = true;
+
+  const title = el("b"), sub = el("small");
+  const range = el("div", { id: "range" }, title, sub);
+  const down = onTouch(el("button", { id: "tensdown", className: "tens", textContent: "«", ariaLabel: "Previous ten patches" }), () => turn(-1));
+  const up = onTouch(el("button", { id: "tensup", className: "tens", textContent: "»", ariaLabel: "Next ten patches" }), () => turn(1));
+  const go = el("button", { id: "go" });
+  document.querySelector("header").prepend(down, range, up);
+  document.getElementById("more").before(go);
+
+  const pats = Array.from({ length: 10 }, (_, i) => {
+    const number = el("small"), name = el("b");
+    const button = onTouch(el("button", { className: "pat" }, number, name), () => choose(ten * 10 + i));
+    return { button, number, name };
+  });
+  const quick = MODULES.map(({ name, bit }) => ({ bit, button: onTouch(el("button", { className: "quick", textContent: name }), () => { live.press(bit); did("module"); }) }));
+  document.getElementById("card").before(el("section", { id: "patches", ariaLabel: "Patches" },
+    el("div", { id: "ten" }, ...pats.map((p) => p.button)), el("div", { id: "quick" }, ...quick.map((q) => q.button))));
+
+  function turn(by) { ten = (ten + by + 10) % 10; did("tens"); draw(); }
+  function choose(slot) {
+    if (live.shownSlot === null) return;
+    did(slot === live.shownSlot ? "same" : "patch");
+    live.stepPatch(slot - live.shownSlot);
+  }
+  go.onclick = () => {
+    patching = !patching;
+    if (patching) ten = Math.floor((live.shownSlot ?? 0) / 10);
+    did(patching ? "patches" : "sound");
+    draw();
+  };
+
+  function draw() {
+    const slot = live.shownSlot;
+    if (slot !== null && slot !== seen) { seen = slot; ten = Math.floor(slot / 10); } // the page follows the patch
+    app.classList.toggle("patching", patching);
+    go.textContent = patching ? "Sound" : "Patches";
+    title.textContent = `${two(ten * 10)}–${two(ten * 10 + 9)}${TENS[ten] ? ` ${TENS[ten]}` : ""}`;
+    const state = document.getElementById("state"), warns = state.classList.contains("warn");
+    sub.textContent = warns || slot === null || !live.names ? state.textContent : `Playing: ${two(slot)} ${live.name}`;
+    sub.classList.toggle("warn", warns);
+    pats.forEach(({ button, number, name }, i) => {
+      const n = ten * 10 + i;
+      number.textContent = two(n);
+      name.textContent = live.names?.[n] ?? "";
+      button.setAttribute("aria-pressed", String(n === slot));
+    });
+    for (const { bit, button } of quick) {
+      const m = live.module(bit);
+      button.disabled = !m;
+      if (!m) continue;
+      button.setAttribute("aria-pressed", String(m.on));
+      button.classList.toggle("blocked", m.blocked);
+    }
+  }
+  const before = live.onChange;
+  live.onChange = () => { before(); draw(); };
+
+  // ---- what to try
+  const TRIES = [
+    ["patch", "Choose a patch", "Touch any patch. It plays, and you stay on this screen, so the next one is one touch away."],
+    ["tens", "Look at another ten", "Press » or «. Only the page turns: the sound doesn't change. “Playing” at the top still names your patch. Then touch a patch there."],
+    ["module", "Switch a module", "Press one of the round buttons at the bottom, such as MOD or DST. They belong to the patch that's playing, like your CTRL switches."],
+    ["same", "Start the patch afresh", "Touch the blue patch again. The modules are back as you saved them. (Still to be tested on the real pedal.)"],
+    ["volume", "Change the volume, then the patch", "Slide Volume, then choose another patch. It starts with its own saved volume. Choose the first one again: that's back to its saved volume too."],
+    ["sound", "Go to Sound", "Press Sound. This is the screen you have today, for this one patch: modules, effects, settings and slider. Here ◀ ▶ go to the next patch, as now."],
+    ["patches", "Go back to Patches", "Press Patches, in the same place. You're at the ten with the patch that's playing."],
+    ["foot", "Use the pedal's own switch", "Press “Pedal: next patch” here, as if you stepped on the pedal. The blue button moves along, and the page turns by itself after a 9."],
+  ];
+  const $ = (id) => document.getElementById(id);
+  const items = TRIES.map(([, name, text], i) => el("li", { onclick: () => at(i) }, el("b", { textContent: `${i + 1}. ${name}` }), el("span", { textContent: text })));
+  $("tries").append(...items);
+  let now = 0;
+  function at(i) {
+    now = Math.min(TRIES.length - 1, Math.max(0, i));
+    items.forEach((e, k) => e.classList.toggle("at", k === now));
+    $("guide").classList.toggle("foot", TRIES[now][0] === "foot");
+    $("prior").disabled = now === 0;
+    $("next").disabled = now === TRIES.length - 1;
+  }
+  function did(what) { items[TRIES.findIndex(([w]) => w === what)]?.classList.add("done"); }
+  $("prior").onclick = () => at(now - 1);
+  $("next").onclick = () => at(now + 1);
+  $("foot").onclick = () => { did("foot"); pretendPedal.choosePatch((pretendPedal.slot + 1) % 100); };
+  $("hide").onclick = () => { $("hide").textContent = $("guide").classList.toggle("small") ? "Show text" : "Hide text"; };
+  $("volume").addEventListener("pointerup", () => did("volume"));
+  const size = (s) => {
+    $("stage").classList.toggle("fill", s === "fill");
+    if (s !== "fill") [$("screen").style.width, $("screen").style.height] = s.split("x").map((n) => `${n}px`);
+    for (const b of document.querySelectorAll("[data-size]")) b.setAttribute("aria-pressed", String(b.dataset.size === s));
+  };
+  for (const b of document.querySelectorAll("[data-size]")) b.onclick = () => size(b.dataset.size);
+  const narrow = matchMedia("(max-width: 1000px), (max-height: 520px)");
+  const fit = () => size(narrow.matches ? "fill" : innerWidth > 1380 ? "961x433" : "375x740");
+  narrow.addEventListener("change", fit);
+  fit();
+  at(0);
+  draw();
+  document.getElementById("connect").click();
+}
+</script>
+</body>
+</html>

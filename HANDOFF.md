@@ -94,13 +94,24 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   page,** after the developer had reviewed the Help text. Help is one short page, from Settings and from the first screen: connecting, playing, visual indicators,
   reporting a problem, about. Reviewed by the developer (2026-12-31): likes it; asked for the pedal's own save, the
   title "Visual indicators", a clearer line about the orange message, and no dashed edges (never noticed).
-  That saving on the pedal keeps the app's changes is expected, not tried yet. Reporting is two buttons, Save log and Open GitHub's form (filled in by
+  **Saving on the pedal keeps the app's changes** (tried by the developer, 2026-12-31). Reporting is two buttons, Save log and Open GitHub's form (filled in by
   `src/ui/report.js`): not one as in the Managers, as on an iPhone the share sheet comes in between.
   Not tried: GitHub's form from Bluefy or the installed app.
   The version (`src/ui/version.js`) is raised by hand with each publish, as in the Managers: Settings and Help
   show "0.9.0", the log also the commit. Claude's proposal: 1.0.0 once the log of the playing test is read.
 - **The pedal's pairing mode** (GP-50 manual): hold EXIT/BT; the sign on its screen blinks while searching,
   and stays on when connected.
+- **Idea, not decided: a screen to choose patches (developer, 2026-12-31).** The app should be less about tweaking and
+  more about choosing the right patch while playing, and stay simple. Mockup: `mockups/patches.html` (the
+  app's own code with the pretend pedal, and the new screen over it, with a list of things to try).
+  - The developer's: ten patches at a time, each a button with its name; back and forth by ten; the list stays
+    open after choosing; the patch volume in reach. A patch always starts as saved, volume too. No ranges of
+    their own making: fixed tens. On the GP-200 they keep patches together by theme, and use the two CTRL
+    switches for a passing change, such as MOD or DST on or off.
+  - Claude's proposals, to be judged in the mockup: two screens, Patches and Sound (today's), with one button in one
+    place between them; small module switches under the ten; « » for tens, as ◀ ▶ change the patch;
+    touching the present patch again to start it afresh (does our pedal reload it then? to be tested); names
+    for the tens later, kept on the device; no "last patch" button.
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
   here, then delete that file.
