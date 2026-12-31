@@ -76,7 +76,8 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   Still open: the log of a longer time playing, for the counts.
 - **The three lines are now a gear, and ✕ while its panel is open (2026-12-31):** three lines usually mean a
   menu, and ours isn't one (developer). A gear was their idea, over Claude's "Info", as it covers
-  Disconnect too. The Close button is gone: ✕ is in the gear's place. Tried on the pretend pedal; not published yet.
+  Disconnect too. The Close button is gone: ✕ is in the gear's place. Tried on the pretend pedal.
+  Published by the developer's OK (2026-12-31), version eb4809f; not tried on their phone yet.
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
   here, then delete that file.
