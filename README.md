@@ -5,16 +5,24 @@ changing the sound while playing, over Bluetooth: large buttons to turn modules 
 off, patch up and down, patch volume, one big slider for a module's settings, and a list to choose
 another effect from.
 
-**Status: early.** Turning modules on and off passed a half-hour test on a real GP-50 on
-2026-12-29. Settings, volume and patch changes worked on it in a first short try. Choosing an effect is new, and
-tried only without a pedal.
-<https://donpark2000.github.io/Live-Pedal-Control/> (Chrome or Edge, on Android or a
-computer; on an iPhone, only in an app such as [Bluefy](https://apps.apple.com/app/id1492822055),
-as the usual browsers there have no Bluetooth for web pages). It checks that each change arrived, and counts missed messages, delays and
+**Status: early, but it works on a real GP-50:** turning modules on and off, settings, volume, patch
+changes and choosing an effect. It checks that each change arrived, and counts missed messages, delays and
 dropped connections. It changes the current sound only and can't save to a patch. Use it
 at your own risk.
 
-It can be installed from Chrome's or Edge's menu, and then opens full screen, also without internet.
+**Open it at <https://donpark2000.github.io/Live-Pedal-Control/>**
+
+| On | Use | Tested with a GP-50 |
+|---|---|---|
+| Android tablet or phone | Chrome or Edge | Yes, on a tablet, with a half-hour test of the module buttons |
+| iPhone | The [Bluefy](https://apps.apple.com/app/id1492822055) app | **Yes, it works,** held upright and sideways |
+| Windows PC | Chrome or Edge | Edge: it connects |
+
+On an iPhone, Safari, Chrome and Edge can't be used: they have no Bluetooth for web pages. Bluefy is a
+browser app that does; open the address above in it.
+
+On Android or a computer it can be installed from Chrome's or Edge's menu, and then opens full screen, also
+without internet. Bluefy has no way to install it, so open the address there each time.
 
 To see it without a pedal:
 <https://donpark2000.github.io/Live-Pedal-Control/?pretend>.
