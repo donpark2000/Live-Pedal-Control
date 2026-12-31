@@ -89,10 +89,9 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   Published by the developer's OK (2026-12-31), version eb4809f.
   Then the patch arrows and Volume still showed above it: no use there, and confusing (developer,
   2026-12-31). So the gear now opens a page of its own, headed "Settings", with ✕ at the right; its first
-  line says whether the pedal is connected, as the header that said so is covered. Not published yet.
-- **Help and a version number are built (2026-12-31), to be reviewed by the developer first and then published
-  together with the Settings page** (developer: "review the help first and then publish both at the same
-  time"). Help is one short page, from Settings and from the first screen: connecting, playing, visual indicators,
+  line says whether the pedal is connected, as the header that said so is covered. Published in 0.9.0.
+- **Version 0.9.0 is published by the developer's OK (2026-12-31, c6f24b9): Help, version numbers and the Settings
+  page,** after the developer had reviewed the Help text. Help is one short page, from Settings and from the first screen: connecting, playing, visual indicators,
   reporting a problem, about. Reviewed by the developer (2026-12-31): likes it; asked for the pedal's own save, the
   title "Visual indicators", a clearer line about the orange message, and no dashed edges (never noticed).
   That saving on the pedal keeps the app's changes is expected, not tried yet. Reporting is two buttons, Save log and Open GitHub's form (filled in by
