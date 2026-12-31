@@ -91,7 +91,7 @@ Alternative: add − and +, and shorten the bar.
 **8. The counts, Save log and Disconnect are behind ⚙, on a page called Settings.**
 You'll see: the page covers everything, the patch arrows and volume too (your wish, 2026-12-31). ✕ closes it.
 Why: you asked for them out of the way but kept.
-Alternative: a separate page, which would take longer to reach.
+Alternative: none now; it was a panel under the patch arrows before.
 
 **9. When the connection drops, a message covers the module buttons.**
 You'll see: "Connection lost. Reconnecting…" until it's back. Changes that weren't sent are dropped.
