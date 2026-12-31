@@ -2,7 +2,7 @@
 
 Written 2026-12-21 from a conversation in the Valeton Pedal Editor
 project, so this idea can be picked up later. **Since 2026-12-29 the
-live-control screen is built, and waits for its first try on the pedal.** To begin, open a session in this folder and ask Claude to read this
+live-control screen is built, and it works on the pedal.** To begin, open a session in this folder and ask Claude to read this
 file.
 
 **Updated 2026-12-29** with a Bluetooth trial on the GP-50 and an existing app
@@ -497,16 +497,53 @@ IR & NAM Manager's `DEV_JOURNAL.md`, entries of that date):
 ### GP-200
 
 - No Bluetooth is mentioned on Valeton's product page or FAQ.
-- **MIDI control codes** (manual for firmware 1.5.0, pp. 51-52): module
-  on/off, patch volume, the three quick-access knobs, patch and bank
-  up/down, tuner, looper, drums, tempo, CTRL 1-8. Patches use CC0 plus
-  Program Change. Read the numbers from the manual page: the table's rows
-  didn't extract reliably enough to copy here.
+- **MIDI control codes:** the table below. The 1.9.3 list has the same words and numbers as
+  the 1.8.0 manual's.
 - **SysEx for live changes** is described in
   `..\GP-200-Patch-Manager\PROTOCOL.md`, "Live parameter edits": module
   on/off, effect change, parameter change. **Take care:** that note says
   this path can persist to the pedal's memory (it ends with a save
   message), and that some settings encode wrongly.
+
+**MIDI control codes** (Valeton's MIDI List for firmware 1.9.3, read from the pages). On/off
+codes: 0-63 is off, 64-127 is on. There are no codes for effect knobs, except through the
+quick-access knobs.
+
+| Code | Does |
+|---|---|
+| CC0 + Program Change | select patch: CC0=1 for 01-A to 32-D, CC0=0 for 33-A to 64-D |
+| CC7 | patch volume (0-100) |
+| CC11, CC13 | expression 1 value (0-100), expression 1 A/B |
+| CC16, 18, 20 | quick-access knobs 1-3 (0-100); CC17, 19, 21 move them one step down/up |
+| CC22, 23 | bank down, up (initial mode) |
+| CC24, 25 | patch down, up |
+| CC26, 27, 28 | bank down, bank up, bank (wait mode) |
+| CC48-57 | modules on/off, in order: PRE, DST, AMP, NR, CAB, EQ, MOD, DLY, RVB, WAH (not the GP-50's order) |
+| CC58 | tuner on/off |
+| CC59-68 | looper: on/off, record, auto record, play/stop, half/normal speed, reverse/normal, delete, recording volume, playback volume, rear/front |
+| CC69-72, CC76-79 | CTRL 1-4, CTRL 5-8 |
+| CC73, 74, 75 | tempo (CC73=0: CC74 is 40-127 BPM; CC73=1: CC74 0-122 is 128-250 BPM), tap |
+| CC92-95 | drums: menu on/off, play/stop, type (0-99), volume (0-100) |
+
+**Firmware 1.9.3: what its manuals change (reviewed 2026-12-31; not installed, the developer's GP-200
+is on 1.8.0).** The four PDFs are in the developer's `OneDrive\Documents\Manuals\GP-200-1.9`. Their text was compared
+word by word with the 1.8.0 manual in the folder above; pictures only on the two update pages.
+- **The same:** the MIDI codes, the drum list, and every effect and its description.
+- **New: NAM Slot 1-10, in AMP only,** for "NAM A2 Lite" files, loaded without conversion. They have the
+  same five knobs as SnapTone, and SnapTones 1-5 in AMP and in DST stay.
+- **New: Global TAP** (on/off and a BPM, in Global Settings): one tempo in place of the patches' own.
+- **New: AI Preset,** in Valeton's PC editor 1.9.0: makes a patch from typed words.
+- **Not in the manuals:** what changed from 1.9.0 to 1.9.3, any fixes, the slots' effect codes, whether the
+  patch format changed, and whether updating keeps patches, IRs and SnapTones. A web search found no
+  release notes and no user reports.
+- **For the Patch Manager** (from its code, nothing run): it doesn't know the slots' codes. Copying such a
+  patch to the GP-50 either leaves the amp out or uses the default amp switched off, and the
+  report says so. The codes can be read without a pedal: `tools/make-effect-map.js` takes them from the
+  PC editor's `algorithm.xml`, once editor 1.9 is installed.
+- **For the IR & NAM Manager** (from its code, nothing run): it reads and loads 10 SnapTones and 20 IRs, so
+  the new slots don't show, and an A2 file is still converted to a SnapTone. How the slots are loaded isn't
+  published, as far as found.
+- **For this project:** nothing changes. The page is for the GP-50 only.
 
 ## Wireless for the GP-200
 
