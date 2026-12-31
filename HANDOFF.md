@@ -67,7 +67,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   Published by the developer's OK (2026-12-31), version 8f6a152, and seen in Safari on the iPhone.
   Then made less prescriptive (developer, 2026-12-31): it names what was tested to work (Chrome on
   Android, Edge on Windows, Bluefy on an iPhone, as our logs and notes show) and says others may
-  work too. Not published yet.
+  work too. Published by the developer's OK (2026-12-31), version 98d5677.
 - **Choosing an effect is built (2026-12-30; developer: "Build it"),** as a popup, and tried on the
   pretend pedal only. Published by the
   developer's OK (2026-12-30), version d2acfaf, with the Save log fix for the iPhone.
