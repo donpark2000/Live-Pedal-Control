@@ -20,9 +20,9 @@ play with.
 - No delay that bothers you.
 
 Start on a patch you wouldn't mind losing. **If a step does something odd, stop there,** press ✕,
-then ☰ and **Save log**.
+then ⚙ and **Save log**.
 
-1. **Checks: do you have the new version?** Close the app and open it again with internet. ☰ should show
+1. **Checks: do you have the new version?** Close the app and open it again with internet. ⚙ should show
    version cf445e8.
 2. **Checks: choosing one effect.** Turn DST on. Touch its effect's name in the settings section, and
    choose another. Does the pedal show the same effect, and the same numbers? Is there a gap in the sound?
@@ -35,10 +35,10 @@ then ☰ and **Save log**.
    IRs there, by the right names, and no empty places? Does scrolling ever choose something?
 6. **Checks: does the screen follow the pedal?** Choose another effect on the pedal, once with the
    list open and once with it closed.
-7. **Checks: is it good to play with?** Press ☰, **Start counts over**, and play for 15
-   minutes using everything. Then ☰, **Save log**, and send me the log.
+7. **Checks: is it good to play with?** Press ⚙, **Start counts over**, and play for 15
+   minutes using everything. Then ⚙, **Save log**, and send me the log.
 
-8. **Checks: does Save log work on your phone?** In Bluefy press ☰, then **Save log**. You should get the
+8. **Checks: does Save log work on your phone?** In Bluefy press ⚙, then **Save log**. You should get the
    iPhone's share sheet (choose **Save to Files** or **Mail**), or a line saying the log is copied.
 
 For me, nothing for you to do: read from the log how fast a slider sends, what was missed, how
@@ -88,8 +88,8 @@ Only the volume: the settings' slider has − and +, and keeps them (you like th
 Why: it leaves room for the patch name and a longer bar.
 Alternative: add − and +, and shorten the bar.
 
-**8. The counts, Save log and Disconnect are behind ☰, and cover the buttons while open.**
-You'll see: Close, or ☰ again, brings the buttons back. The patch arrows and volume stay.
+**8. The counts, Save log and Disconnect are behind ⚙, and cover the buttons while open.**
+You'll see: ⚙ turns into ✕ while it's open, and ✕ brings the buttons back. The patch arrows and volume stay.
 Why: you asked for them out of the way but kept.
 Alternative: a separate page, which would take longer to reach.
 
@@ -103,7 +103,7 @@ pedal calls them.**
 You'll see: for example "Dark Twin" under AMP. The pedal's names are read once per Connect, so one
 renamed on the pedal shows after the next Connect.
 Why: reading them each time would slow down patch changes.
-Alternative: a "read names again" button in ☰.
+Alternative: a "read names again" button in ⚙.
 
 **11. Choosing an effect resets that module's settings, and "Restore patch's original effect" undoes it.**
 You'll see: the new effect with its standard numbers. Going back gives the patch's effect with its
@@ -116,7 +116,7 @@ You'll see: an orange note that says so. Leaving the patch and coming back resto
 Why: the page doesn't change Sync (item 1), and choosing an effect turns it off.
 Alternative: goes with item 1.
 
-**13. Patch changes, modules, volume and ☰ can't be touched while the list is open.**
+**13. Patch changes, modules, volume and ⚙ can't be touched while the list is open.**
 You'll see: a window over the live screen, which is dimmed around it. Touching the dimmed part does nothing;
 ✕ closes the window. A patch changed on the pedal, or a lost
 connection, closes it.

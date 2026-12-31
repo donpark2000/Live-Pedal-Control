@@ -131,7 +131,10 @@ function draw() {
   if (live.ready) volume.show(live.volume);
   panel.draw();
   chooser.draw();
-  if (!$("menu").hidden) drawCounts();
+  const open = !$("menu").hidden;
+  $("more").setAttribute("aria-expanded", String(open));
+  $("more").setAttribute("aria-label", open ? "Close" : "Connection, counts and log");
+  if (open) drawCounts();
 }
 
 function drawCounts() {
@@ -154,7 +157,6 @@ window.visualViewport?.addEventListener("resize", () => {
 });
 setInterval(() => { if (!$("menu").hidden) drawCounts(); }, 1000);
 $("more").onclick = () => { $("menu").hidden = !$("menu").hidden; draw(); };
-$("close").onclick = () => { $("menu").hidden = true; };
 $("disconnect").onclick = () => { link.disconnect(); $("menu").hidden = true; draw(); };
 
 // Counts and log, over stopping Chrome. This site's address, and its storage, are shared with the

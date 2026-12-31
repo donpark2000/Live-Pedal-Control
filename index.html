@@ -16,7 +16,7 @@
     <div id="where"><p id="patch"></p><p id="state" role="status">Loading…</p></div>
     <button id="up" class="step" aria-label="Patch up" disabled>▶</button>
     <div id="volume"></div>
-    <button id="more" aria-label="Counts, log and connection"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button id="more" aria-controls="menu" aria-expanded="false" aria-label="Connection, counts and log"><svg class="gear" viewBox="0 0 24 24"><path d="M10.3 5.0L10.3 1.9L13.7 1.9L13.7 5.0L15.7 5.8L17.9 3.7L20.3 6.1L18.2 8.3L19.0 10.3L22.1 10.3L22.1 13.7L19.0 13.7L18.2 15.7L20.3 17.9L17.9 20.3L15.7 18.2L13.7 19.0L13.7 22.1L10.3 22.1L10.3 19.0L8.3 18.2L6.1 20.3L3.7 17.9L5.8 15.7L5.0 13.7L1.9 13.7L1.9 10.3L5.0 10.3L5.8 8.3L3.7 6.1L6.1 3.7L8.3 5.8Z"/><circle cx="12" cy="12" r="3.2"/></svg><svg class="cross" viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
   </header>
   <div id="play">
     <main id="modules" aria-label="Modules"></main>
@@ -41,12 +41,11 @@
       <button id="connect" class="main" disabled>Connect</button>
       <p id="hint">Put the GP-50 in pairing mode first, and close Valeton Suite.</p>
     </section>
-    <section id="menu" aria-label="Counts, log and connection" hidden>
+    <section id="menu" aria-label="Connection, counts and log" hidden>
       <div class="row">
         <button id="save">Save log</button>
         <button id="over">Start counts over</button>
         <button id="disconnect">Disconnect</button>
-        <button id="close" class="main">Close</button>
       </div>
       <p id="saved" role="status"></p>
       <dl id="counts"></dl>

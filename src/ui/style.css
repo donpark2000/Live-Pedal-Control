@@ -21,7 +21,9 @@ header { display: flex; gap: 8px; height: 52px; margin-top: 8px !important; }
 #state.warn { color: var(--warn); font-weight: 600; }
 #volume { flex: 1 1 160px; display: flex; }
 #more { width: 58px; display: grid; place-items: center; }
-#more svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 2.4; fill: none; }
+#more svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 3; fill: none; }
+#more .gear { width: 30px; height: 30px; stroke-width: 1.8; stroke-linejoin: round; }
+#more[aria-expanded="true"] .gear, #more[aria-expanded="false"] .cross { display: none; } /* the same button opens and closes */
 
 #play { --panel-height: 130px; position: relative; height: calc(100% - 76px); margin-top: 8px !important; display: flex; flex-direction: column; gap: 8px; }
 #modules { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
@@ -95,7 +97,7 @@ header { display: flex; gap: 8px; height: 52px; margin-top: 8px !important; }
 .choose[aria-pressed="true"] { background: var(--sel); border-color: #cfe4ff; color: #04182e; }
 .choose[aria-pressed="true"] small { color: inherit; }
 
-#card, #menu { position: absolute; inset: 0; z-index: 1; border-radius: 10px; background: var(--panel); }
+#card, #menu { position: absolute; inset: 0; z-index: 1; border-radius: 10px; background: var(--panel); box-shadow: 0 0 0 5px var(--bg); /* over the shown module's outline */ }
 #card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 16px; text-align: center; }
 #card #connect { min-width: 220px; min-height: 72px; font-size: 24px; }
 #note { max-width: 640px; color: var(--warn); }

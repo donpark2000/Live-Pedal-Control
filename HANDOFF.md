@@ -74,6 +74,9 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   button grows with its words. **"It all works and looks good", upright and sideways (developer, 2026-12-31).** Before, on their phone, held upright, the effect's name was
   half out of the button: probably the small line took two lines there (on the PC it just fits on one).
   Still open: the log of a longer time playing, for the counts.
+- **The three lines are now a gear, and ✕ while its panel is open (2026-12-31):** three lines usually mean a
+  menu, and ours isn't one (developer). A gear was their idea, over Claude's "Info", as it covers
+  Disconnect too. The Close button is gone: ✕ is in the gear's place. Tried on the pretend pedal; not published yet.
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
   here, then delete that file.
