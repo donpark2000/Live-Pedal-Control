@@ -145,7 +145,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   were too dull. Names are at most 10 characters (theirs; all 100 in the log of 2026-12-29 agree). Now the widest of the
   100 names fills its button, with a space at each end, and all have that same size (`nameSize` in `tens.js`, `fitNames` in
   `page.js`): 27.5 px on a phone 390 wide (was 19), always on one line. The widest names of their pedal fit from
-  320 x 568 to 1280 x 800 (pretend pedal). Not yet published.
+  320 x 568 to 1280 x 800 (pretend pedal). Published by the developer's OK (2027-01-01, b560112).
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (one step and the log), which also has what Claude decided while building. Move the answers
   here, then delete that file.
