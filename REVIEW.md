@@ -4,57 +4,20 @@ Part 1 is the test on the pedal. Part 2 is what I decided while building; each i
 by itself. Answer only the ones you'd change. What you agreed before is in
 [`HANDOFF.md`](HANDOFF.md), "The live-control screen".
 
-Settings, volume and patch changes work on your GP-50 (your test of 2026-12-29). **Choosing an
-effect worked too, tried once with DST (2026-12-30).** The page can't save to a patch: it refuses to send anything but the reads and the five live
+Settings, volume, patch changes and choosing an effect work on your GP-50 (your tests of 2026-12-29 to
+2027-01-01). The page can't save to a patch: it refuses to send anything but the reads and the five live
 changes, and only effects that belong to the module.
 
-## Part 1: the test on the pedal
+## Part 1: what is left of the test on the pedal
 
-**Goal:** choosing an effect does on the pedal what the screen says, and the whole is good to
-play with.
+Your test of version 0.10.0 (2027-01-01) passed, but for the two below. The results are in `HANDOFF.md`.
 
-**Pass criteria (proposed; the last two are the ones you set for the half hour):**
-- The pedal gets the effect that was chosen, with the settings the screen shows, and nothing else changes.
-- After changing patch and coming back, the patch is as it was saved.
-- At most 1 missed message in 50, and no dropped connection.
-- No delay that bothers you.
-
-Start on a patch you wouldn't mind losing. **If a step does something odd, stop there,** press ✕,
-then ⚙ and **Save log**.
-
-1. **Checks: do you have the new version?** Close the app and open it again with internet. ⚙ should show
-   version 0.10.0.
-
-   *The ten patches (new; steps 1a to 1f). Goal: you can play from this screen. Pass: every patch touched is the
-   one that plays, each starts as saved, and you never touch the wrong thing or lose your way.*
-
-   - **1a. Checks: choosing.** Connect. You should see ten patches with your own names, the playing one blue. Touch
-     a few. Does the pedal go there each time, and how long is the gap in the sound?
-   - **1b. Checks: looking without changing.** Press **»** twice. The sound shouldn't change. Touch a patch there.
-   - **1c. Checks: a patch starts as saved.** Change **Volume** and switch a module, go to another patch and back.
-     Volume and modules should be as saved.
-   - **1d. Checks: does touching the blue patch again start it afresh?** Change **Volume** and a module, then touch the
-     blue patch. Are both back, on the pedal too? I don't know whether your pedal does this. If not, the
-     screen keeps showing your changes: tell me, and I'll find another way.
-   - **1e. Checks: does the screen follow the pedal?** Step through patches on the pedal, also from a 9 to the next 0.
-   - **1f. Checks: reading and touching on a stand,** at playing distance with the guitar on. Are the names
-     large enough? Do you ever hit a round module button by mistake?
-2. **Checks: choosing one effect.** Press **Edit patch**. Turn DST on. Touch its effect's name in the settings section, and
-   choose another. Does the pedal show the same effect, and the same numbers? Is there a gap in the sound?
-3. **Checks: the way back.** Move one of its settings, then press **Restore patch's original effect**
-   (called "Back to the patch's own" in version c2259d9). Are the first effect and its numbers back, on
-   the pedal too?
-4. **Checks: is it gone after a patch change?** Choose another effect, press ✕, then **▶** and **◀**.
-   The patch should have its own effect again.
-5. **Checks: the long lists.** Do the same with AMP, then CAB, then N->S. Are your own SnapTones and
-   IRs there, by the right names, and no empty places? Does scrolling ever choose something?
-6. **Checks: does the screen follow the pedal?** Choose another effect on the pedal, once with the
-   list open and once with it closed.
-7. **Checks: is it good to play with?** Press ⚙, **Start counts over**, and play for 15
-   minutes using everything. Then ⚙, **Save log**, and send me the log.
-
-8. **Checks: does Save log work on your phone?** In Bluefy press ⚙, then **Save log**. You should get the
-   iPhone's share sheet (choose **Save to Files** or **Mail**), or a line saying the log is copied.
+1. **Checks: is the way back to the patch's own effect there on your phone?** My step left out that it's only in the
+   window with the list. Press **Edit patch**, turn DST on, touch its effect's name, and choose another effect. Leave the
+   window open: at its top, left of ✕, is **Restore patch's original effect**. Press it. Are the first effect and its
+   numbers back, on the pedal too? If the button isn't there, a screenshot helps.
+2. **Starting the patch that plays afresh:** touching the blue patch again doesn't do it on your pedal. To be decided.
+3. **The log** of your 15 minutes of playing: put it in `OneDrive\Test`.
 
 For me, nothing for you to do: read from the log how fast a slider sends, what was missed, how
 long an effect takes, and whether your pedal repeats our own changes back to us.
