@@ -139,7 +139,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
     and taken out the same day; never published.)
 - **Help explains both (the developer's idea, 2027-01-01), version 0.10.1:** "Choosing another effect", with what Restore does,
   and "Undoing or keeping your changes": to another patch and back undoes everything, the pedal's SAVE keeps
-  it. Only Help changed. Not yet published.
+  it. Only Help changed. Published by the developer's OK (2027-01-01, 9fe58ff).
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (one step and the log), which also has what Claude decided while building. Move the answers
   here, then delete that file.
