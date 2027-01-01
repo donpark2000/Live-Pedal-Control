@@ -157,7 +157,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **The log and the counts outlive closing the app, version 0.10.3 (developer: "Build and publish it", 2027-01-01).** They're kept in the
   browser's storage for an hour after the app was last open: when it's hidden or closed, and once a minute while connected, as a
   phone may end a page without a word (`src/ui/carry.js`). If the log is too long, the oldest raw messages go first;
-  the counts are always whole. The pretend pedal's are kept apart. Tried with real reloads in Claude's browser; not yet in Bluefy.
+  the counts are always whole. The pretend pedal's are kept apart. Tried with real reloads in Claude's browser; not yet in Bluefy. Published 2027-01-01 (a7e1af9).
 - **Next:** a log of a longer time playing; then 1.0.0. [`REVIEW.md`](REVIEW.md) still
   has what Claude decided while building. Move the answers
   here, then delete that file.
