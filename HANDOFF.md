@@ -110,9 +110,11 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
     switches for a passing change, such as MOD or DST on or off.
   - Claude's proposals, to be judged in the mockup: two screens, the ten patches and today's screen for one patch, with one
     button in one place between them: white, "Edit patch" and "Back to patches" (first "Sound" and "Patches",
-    which the developer found unclear, 2026-12-31: they couldn't find the way back); small module switches under the ten; « » for tens, as ◀ ▶ change the patch;
+    which the developer found unclear, 2026-12-31: they couldn't find the way back; now "much better"); small module switches under the ten; « » for tens, as ◀ ▶ change the patch;
     touching the present patch again to start it afresh (does our pedal reload it then? to be tested); names
     for the tens later, kept on the device; no "last patch" button.
+  - **AMP and CAB under N->S (developer, 2026-12-31):** the sign goes on top and the on/off colour stays as it
+    always is, the same on both screens. In the mockup; the app still darkens the button, to be changed when this is built.
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
   here, then delete that file.

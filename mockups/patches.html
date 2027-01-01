@@ -180,9 +180,16 @@ dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabul
 .pat[aria-pressed="true"] { background: var(--sel); border-color: #cfe4ff; color: #04182e; }
 .pat[aria-pressed="true"] small { color: inherit; }
 #quick { flex: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: 54px; gap: 6px; padding-top: 14px; border-top: 2px solid #39404c; }
-.quick { min-width: 0; font-size: 16px; border-radius: 27px; }
+.quick { position: relative; isolation: isolate; min-width: 0; padding: 0; font-size: 16px; border-radius: 27px; }
 .quick[aria-pressed="true"] { background: var(--on); border-color: #c9ffdc; color: #06210f; }
-.quick.blocked { background: #23272e; color: var(--soft); text-decoration: line-through; border-color: var(--stop); }
+/* blocked by N->S, on both screens: the sign goes over the button's usual on or off colour, and changes nothing else */
+.module.blocked { background: var(--btn); border-color: var(--line); color: var(--text); text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 5px #000; }
+.module.blocked[aria-pressed="true"] { background: var(--on); border-color: #c9ffdc; color: #06210f; text-shadow: 0 0 3px #c9ffdc, 0 0 3px #c9ffdc, 0 0 5px #c9ffdc; }
+.quick.blocked { text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
+.quick.blocked[aria-pressed="true"] { text-shadow: 0 0 2px #c9ffdc, 0 0 2px #c9ffdc, 0 0 3px #c9ffdc, 0 0 4px #c9ffdc; }
+.sign { stroke: #e0202b; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.quick .sign { inset: 0; width: 100%; height: 100%; stroke-width: 3.2; filter: none; }
+.quick:not([aria-pressed="true"]) .sign { stroke: var(--stop); }
 @container (max-width: 700px) {
   #range { flex: 1 1 calc(100% - 160px); order: 1; }
   #tensup { order: 2; } #go { order: 4; width: 92px; font-size: 16px; } #app #more { order: 5; }
@@ -190,6 +197,10 @@ dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabul
   .pat b { font-size: 19px; }
   #quick { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 42px; }
   .quick { font-size: 15px; border-radius: 21px; }
+}
+@container (max-height: 400px) { /* a phone held sideways */
+  #patches { gap: 8px; } #quick { padding-top: 8px; grid-auto-rows: 46px; }
+  .pat { padding: 0 4px; } .pat small { font-size: 13px; line-height: 1; } .pat b { font-size: 16px; line-height: 1.05; }
 }
 /* ---- around it: what to try, not part of the design */
 html, body { background: #0a0b0d; }
@@ -2850,7 +2861,7 @@ return {  };
 // ---- the mockup's own code: the Patches screen over the real app, and what to try
 {
   const { el, onTouch } = M["ui/touch.js"];
-  const { MODULES } = M["core/gp50.js"];
+  const { blockerOf, MODULES } = M["core/gp50.js"];
   const TENS = { 0: "Everyday", 1: "Rock set", 2: "Acoustic", 4: "Blues set", 5: "Jazz set" }; // names for the tens: a later step
   const app = document.getElementById("app");
   const two = (n) => String(n).padStart(2, "0");
@@ -2869,7 +2880,11 @@ return {  };
     const button = onTouch(el("button", { className: "pat" }, number, name), () => choose(ten * 10 + i));
     return { button, number, name };
   });
-  const quick = MODULES.map(({ name, bit }) => ({ bit, button: onTouch(el("button", { className: "quick", textContent: name }), () => { live.press(bit); did("module"); }) }));
+  const quick = MODULES.map(({ name, bit }) => {
+    const button = onTouch(el("button", { className: "quick", textContent: name }), () => { live.press(bit); did("module"); });
+    if (blockerOf(bit) !== null) button.append(document.getElementById("blocked-sign").content.firstElementChild.cloneNode(true));
+    return { bit, button };
+  });
   document.getElementById("card").before(el("section", { id: "patches", ariaLabel: "Patches" },
     el("div", { id: "ten" }, ...pats.map((p) => p.button)), el("div", { id: "quick" }, ...quick.map((q) => q.button))));
 
