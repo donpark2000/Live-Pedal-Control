@@ -171,7 +171,7 @@ dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabul
 #range small { font-size: 13px; line-height: 1.4; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #range small.warn { color: var(--warn); font-weight: 600; }
 .tens { width: 64px; font-size: 30px; line-height: 1; border-style: dashed; }
-#go { width: 108px; border-color: var(--sel); background: var(--selbg); font-size: 18px; }
+#go { width: 108px; padding: 0 6px; border-color: #fff; background: #e9edf3; color: #14161a; font-size: 17px; line-height: 1.15; }
 #patches { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; gap: 14px; background: var(--bg); box-shadow: 0 0 0 5px var(--bg); }
 #ten { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
 .pat { min-width: 0; min-height: 0; padding: 2px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; overflow: hidden; }
@@ -185,7 +185,7 @@ dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabul
 .quick.blocked { background: #23272e; color: var(--soft); text-decoration: line-through; border-color: var(--stop); }
 @container (max-width: 700px) {
   #range { flex: 1 1 calc(100% - 160px); order: 1; }
-  #tensup { order: 2; } #go { order: 4; width: 92px; font-size: 17px; } #app #more { order: 5; }
+  #tensup { order: 2; } #go { order: 4; width: 92px; font-size: 16px; } #app #more { order: 5; }
   #ten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pat b { font-size: 19px; }
   #quick { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: 42px; }
@@ -2890,9 +2890,10 @@ return {  };
     const slot = live.shownSlot;
     if (slot !== null && slot !== seen) { seen = slot; ten = Math.floor(slot / 10); } // the page follows the patch
     app.classList.toggle("patching", patching);
-    go.textContent = patching ? "Sound" : "Patches";
+    go.textContent = patching ? "Edit patch" : "Back to patches";
     title.textContent = `${two(ten * 10)}–${two(ten * 10 + 9)}${TENS[ten] ? ` ${TENS[ten]}` : ""}`;
     const state = document.getElementById("state"), warns = state.classList.contains("warn");
+    if (!patching && !warns && slot !== null && live.names) state.textContent = "Editing this patch";
     sub.textContent = warns || slot === null || !live.names ? state.textContent : `Playing: ${two(slot)} ${live.name}`;
     sub.classList.toggle("warn", warns);
     pats.forEach(({ button, number, name }, i) => {
@@ -2919,8 +2920,8 @@ return {  };
     ["module", "Switch a module", "Press one of the round buttons at the bottom, such as MOD or DST. They belong to the patch that's playing, like your CTRL switches."],
     ["same", "Start the patch afresh", "Touch the blue patch again. The modules are back as you saved them. (Still to be tested on the real pedal.)"],
     ["volume", "Change the volume, then the patch", "Slide Volume, then choose another patch. It starts with its own saved volume. Choose the first one again: that's back to its saved volume too."],
-    ["sound", "Go to Sound", "Press Sound. This is the screen you have today, for this one patch: modules, effects, settings and slider. Here ◀ ▶ go to the next patch, as now."],
-    ["patches", "Go back to Patches", "Press Patches, in the same place. You're at the ten with the patch that's playing."],
+    ["sound", "Edit the patch", "Press the white button, Edit patch. This is the screen you have today, for the one patch that's playing: modules, effects, settings and slider. Here ◀ ▶ go to the next patch, as now."],
+    ["patches", "Go back to the ten patches", "Press the white button again: in the same place, it now says Back to patches. You're at the ten with the patch that's playing."],
     ["foot", "Use the pedal's own switch", "Press “Pedal: next patch” here, as if you stepped on the pedal. The blue button moves along, and the page turns by itself after a 9."],
   ];
   const $ = (id) => document.getElementById(id);

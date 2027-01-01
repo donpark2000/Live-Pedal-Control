@@ -108,8 +108,9 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
     open after choosing; the patch volume in reach. A patch always starts as saved, volume too. No ranges of
     their own making: fixed tens. On the GP-200 they keep patches together by theme, and use the two CTRL
     switches for a passing change, such as MOD or DST on or off.
-  - Claude's proposals, to be judged in the mockup: two screens, Patches and Sound (today's), with one button in one
-    place between them; small module switches under the ten; « » for tens, as ◀ ▶ change the patch;
+  - Claude's proposals, to be judged in the mockup: two screens, the ten patches and today's screen for one patch, with one
+    button in one place between them: white, "Edit patch" and "Back to patches" (first "Sound" and "Patches",
+    which the developer found unclear, 2026-12-31: they couldn't find the way back); small module switches under the ten; « » for tens, as ◀ ▶ change the patch;
     touching the present patch again to start it afresh (does our pedal reload it then? to be tested); names
     for the tens later, kept on the device; no "last patch" button.
 - **Next:** the rest of the test in
