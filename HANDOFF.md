@@ -18,7 +18,10 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **Nothing is waiting on the developer** for 1.0.0.
 - **Not decided:** GP-5 support, with jadebeer testing. It's a small change; see "The GP-5" below. Claude's proposals: 1.0.0 first (done); a test
   version behind `?gp5`, mentioned nowhere until it passes; a first step that only reads. The developer asked for a message to jadebeer (2026-12-28 ask still unanswered);
-  Claude drafted it 2027-01-01, asking whether they're willing and which phone or tablet they have; not known if sent.
+  Claude drafted it 2027-01-01, asking whether they're willing and which phone or tablet they have.
+  **The developer sent it (said 2027-01-01). No more GP-5 work unless jadebeer gets back.**
+- **Done for now (developer, 2027-01-01):** no more work until they find a bug or want to change a feature. They will post
+  the app in the GP-50 user group on Facebook.
 
 ## Status since 2026-12-29
 
