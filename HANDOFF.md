@@ -149,12 +149,16 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **"It all works" (developer, 2027-01-01, version 0.10.2 on their iPhone):** the restore button, and the larger names and edges. The app
   has been open and used for much longer than 15 minutes, by their account, and they reported no problem.
   - **The log they saved doesn't show that session** (`Downloads\live-pedal-log_2027-01-01_203305.txt`): it starts when the app was opened
-    afresh, and ends 11 s later. Each opening starts a new log and new counts; they're kept only when
-    Chrome holds a dead connection (`keepForLater` in `page.js`). So missed messages, drops, and the slider's
+    afresh, and ends 11 s later. Each opening started a new log and new counts; they were kept only when
+    Chrome held a dead connection. So missed messages, drops, and the slider's
     speed in real playing are still not measured for settings, effects and patch changes.
   - **What it does show:** on the iPhone, in Bluefy, connected on the first try in 0.4 s; names, SnapTones and IRs read in 4.0 s,
     the patch in 0.6 s; nothing lost or read again.
-- **Next:** a log of a longer time playing, saved before the app is closed; then 1.0.0. [`REVIEW.md`](REVIEW.md) still
+- **The log and the counts outlive closing the app, version 0.10.3 (developer: "Build and publish it", 2027-01-01).** They're kept in the
+  browser's storage for an hour after the app was last open: when it's hidden or closed, and once a minute while connected, as a
+  phone may end a page without a word (`src/ui/carry.js`). If the log is too long, the oldest raw messages go first;
+  the counts are always whole. The pretend pedal's are kept apart. Tried with real reloads in Claude's browser; not yet in Bluefy.
+- **Next:** a log of a longer time playing; then 1.0.0. [`REVIEW.md`](REVIEW.md) still
   has what Claude decided while building. Move the answers
   here, then delete that file.
 

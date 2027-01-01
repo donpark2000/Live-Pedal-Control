@@ -4,6 +4,7 @@ import { blockerOf, MODULES, nameOf, VOLUME_MAX } from "../core/gp50.js";
 import { Live } from "../core/live.js";
 import { Logger } from "../core/log.js";
 import { noBluetooth } from "./advice.js";
+import { Carry } from "./carry.js";
 import { Chooser } from "./chooser.js";
 import { saveText } from "./save.js";
 import { startOffline } from "./offline.js";
@@ -219,29 +220,11 @@ $("more").onclick = () => { $("menu").hidden = false; draw(); };
 $("shut").onclick = () => { $("menu").hidden = true; };
 $("disconnect").onclick = () => { link.disconnect(); $("menu").hidden = true; draw(); };
 
-// Counts and log, over stopping Chrome. This site's address, and its storage, are shared with the
-// developer's other apps: hence the long key, and only the end of the log.
-const CARRY = "live-pedal-control:carry";
-const CARRY_LINES = 5000;
-const CARRY_MS = 60 * 60 * 1000; // after that it's another session
-function keepForLater() {
-  try {
-    localStorage.setItem(CARRY, JSON.stringify({ at: Date.now(), live: live.carry(), lines: log.lines.slice(-CARRY_LINES) }));
-  } catch (e) {
-    log.warn(`Counts and log can't be kept: ${e.message}`);
-  }
-}
-try {
-  const carried = JSON.parse(localStorage.getItem(CARRY) ?? "null");
-  localStorage.removeItem(CARRY);
-  if (carried && Date.now() - carried.at < CARRY_MS) {
-    live.takeUp(carried.live);
-    log.lines.push(...carried.lines);
-    log.info("---- The page was opened again; its clock starts from zero ----");
-  }
-} catch (e) {
-  log.warn(`Nothing kept from before: ${e.message}`);
-}
+// Counts and log, over closing the app. A phone may end a page without a word: hence also now and then.
+const carry = new Carry({ storage: () => localStorage, live, log, pretend: pretend !== null });
+carry.takeUp();
+addEventListener("pagehide", () => carry.keep());
+setInterval(() => { if (link.state !== "off" && !fingers.size) carry.keep(); }, 60000);
 
 $("connect").onclick = async () => {
   if (link.state !== "off") {
@@ -308,13 +291,14 @@ async function keepAwake() {
 }
 document.addEventListener("visibilitychange", () => {
   log.info(`The page is ${document.visibilityState}`);
+  if (document.visibilityState === "hidden") carry.keep();
   keepAwake();
 });
 const linkState = link.onState;
 link.onState = (state) => {
   linkState(state);
   keepAwake();
-  if (link.stuck) keepForLater();
+  if (link.stuck) carry.keep();
 };
 
 addEventListener("error", (e) => log.error(`${e.message} (${e.filename}:${e.lineno})`));

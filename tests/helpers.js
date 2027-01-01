@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BleLink } from "../src/core/ble-link.js";
 import { Live } from "../src/core/live.js";
@@ -56,4 +57,10 @@ export async function rig({ connect = true, ...options } = {}) {
   /** Moves a setting as a slider does. */
   const change = (name, pos, value) => live.change(bitOf(name), pos, value);
   return { clock, log, pedal, link, live, press, shows, change };
+}
+
+/** The same counts; a drop's time is by the page's own clock, so that is left out. */
+export function agreesOnCounts(a, b) {
+  const plain = ({ drops, ...rest }) => ({ ...rest, drops: drops.map((d) => d.backAfterMs) });
+  assert.deepEqual(plain(a), plain(b));
 }

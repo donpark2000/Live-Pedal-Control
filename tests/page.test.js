@@ -64,10 +64,11 @@ test("every source file parses, and every id the page's code uses is in the page
 });
 
 test("what the page keeps in the shared address's storage starts with the app's own name", () => {
-  const code = readFileSync(new URL("src/ui/page.js", root), "utf8");
-  assert.match(code, /CARRY = "live-pedal-control:/);
-  const uses = [...code.matchAll(/(?:session|local)Storage\.\w+\((\w+)/g)].map((m) => m[1]);
-  assert.deepEqual(uses, ["CARRY", "CARRY", "CARRY"]);
+  const files = readdirSync(new URL("src/", root), { recursive: true }).filter((f) => f.endsWith(".js"));
+  const uses = files.filter((f) => /(?:local|session)Storage|\.setItem/.test(readFileSync(new URL(`src/${f.replaceAll("\\", "/")}`, root), "utf8"))).map((f) => f.replaceAll("\\", "/"));
+  assert.deepEqual(uses.sort(), ["ui/carry.js", "ui/page.js"]);
+  assert.match(readFileSync(new URL("src/ui/carry.js", root), "utf8"), /KEY = "live-pedal-control:/);
+  assert.equal(readFileSync(new URL("src/ui/page.js", root), "utf8").match(/localStorage|sessionStorage/g).length, 1, "only handed to Carry");
 });
 
 test("the page loads nothing from other sites", () => {

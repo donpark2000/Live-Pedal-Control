@@ -10,10 +10,12 @@ changes, and only effects that belong to the module.
 
 ## Part 1: what is left of the test on the pedal
 
-Your tests of 2027-01-01 passed, up to version 0.10.2. The results are in `HANDOFF.md`. One thing is left:
+Your tests of 2027-01-01 passed, up to version 0.10.2. The results are in `HANDOFF.md`. Two things are left:
 
-1. **Checks: what is missed, and how fast is it, in real playing?** After playing for 15 minutes or more, and **before you close
-   the app**, press ⚙ and **Save log**. Closing the app starts a new log.
+1. **Checks: does the app keep its log when it's closed?** With version 0.10.3, connect, switch a module, close the app and open it again.
+   ⚙ should still count that press.
+2. **Checks: what is missed, and how fast is it, in real playing?** After playing for 15 minutes or more, press ⚙ and **Save log**, at most
+   an hour after you closed the app.
 
 For me, nothing for you to do: read from the log how fast a slider sends, what was missed, how
 long an effect takes, and whether your pedal repeats our own changes back to us.
