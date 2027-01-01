@@ -86,7 +86,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   2026-12-30). The rest of the test isn't done. The list as a floating window: published by the
   developer's OK (2026-12-31), version c2259d9.
   See "Later versions".
-- **"It works" (developer, 2026-12-31),** of the test in `REVIEW.md`; which steps wasn't said, and no log
+- **"It works" (developer, 2026-12-31),** of the test in `REVIEW.md` (since deleted; in git history); which steps wasn't said, and no log
   has come yet. The pedal's values change while sliding, "that is good"; they like − and + at the ends
   of the settings' slider. Two changes came from it, tried on the pretend pedal at 320 to 1180 px wide and
   published by the developer's OK (2026-12-31), version cf445e8: the way back
@@ -181,9 +181,26 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
     leaving that patch; probably its "patch changed" mark (inferred from when it comes, not tested).
   - **Not measured:** how fast a settings slider sends; none was used. Only two volume steps, 120 ms apart. The developer
     saw the pedal's values follow a slider on 2026-12-31.
-- **1.0.0 published (2027-01-01, d98fc8a).** [`REVIEW.md`](REVIEW.md) still
-  has what Claude decided while building. Move the answers
-  here, then delete that file.
+- **1.0.0 published (2027-01-01, d98fc8a).**
+- **In use (developer, 2027-01-01):** "much easier to use than just using pedal controls alone", also on the phone's smaller
+  screen. The pedal's screen is small and crowded, and the patch-name buttons on the phone are bigger than the names on the
+  pedal, which shows one at a time.
+- **Claude's choices while building, all accepted (developer, 2027-01-01; was `REVIEW.md`).** Alternatives in brackets,
+  if one comes up again:
+  1. Tempo Sync can't be changed from the page: how a note length is converted isn't known. (Record what Valeton Suite sends.)
+  2. A slider sends its newest position, about 5 a second, waiting for each answer. (Don't wait.)
+  3. Settings are checked after letting go; 3 tries, then the pedal's number and an orange line.
+  4. Changing patch doesn't ask about unsaved changes. (Mark a changed patch.)
+  5. Quick presses of ▶ add up, patches go round 99 to 00, modules are grey until the patch is read. (Stop at the ends.)
+  6. The settings shown don't change under a finger, nor on letting go. (Switch then.)
+  7. Volume is a slider only, moving by how far the finger moves. (Add − and +.)
+  8. Counts, Save log and Disconnect are behind ⚙, on the Settings page.
+  9. When the connection drops, a message covers the module buttons and unsent changes are dropped. (Grey buttons.)
+  10. Effects have the Patch Manager's names; own SnapTones and IRs the pedal's, read once per Connect. (Read again button.)
+  11. Choosing an effect resets that module's settings; "Restore patch's original effect" undoes it. (Remember every tried one.)
+  12. An effect that had Sync on comes back without it, with an orange note. (Goes with 1.)
+  13. While the effect list is open, nothing else can be touched; ✕ closes it. (Touching outside closes it.)
+  14. Notes appear over the bottom of the list, so it doesn't move. (In the title row.)
 
 **The Bluetooth test (done). Checks: whether Bluetooth, with our own code, is dependable
 enough to play with.** Pass criteria (developer, 2026-12-29): in 30 minutes, no dropped connection, at
@@ -465,7 +482,7 @@ settings, the most any effect has, so the buttons don't move from one module to 
 
 **Later versions, proposed by Claude, not decided.** The developer asked (2026-12-29) whether
 effects and their settings can be reached too. They can; see "Effects and their settings".
-- **Choosing another effect: built 2026-12-30,** tried on the pedal with one DST effect (`REVIEW.md` has the rest of the test).
+- **Choosing another effect: built 2026-12-30,** tried on the pedal with one DST effect (the rest of the test passed later; see "Status").
   - The developer missed it when using the app (2026-12-30). They said: scrolling is fine; the buttons
     must be big enough not to press the wrong one, or two at once; the settings should stay in view;
     and suggested a popup with a normal close in the top right corner. Then: "Build it".
