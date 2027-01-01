@@ -5,7 +5,7 @@ changing the sound while playing, over Bluetooth: ten patches at a time, each a 
 name, with the patch's volume and its modules' on/off buttons in reach. A second screen edits the
 patch that's playing: modules, one big slider for a module's settings, and a list to choose another effect from.
 
-**Status: early, but it works on a real GP-50:** turning modules on and off, settings, volume, patch
+**Status: version 1.0.0, working on a real GP-50:** turning modules on and off, settings, volume, patch
 changes and choosing an effect. It checks that each change arrived, and counts missed messages, delays and
 dropped connections. It changes the current sound only and can't save to a patch. Use it
 at your own risk.
