@@ -82,7 +82,7 @@ function hold(what, held) {
 
 const selection = new Selection();
 const panel = new Panel({
-  at: { panel: $("panel"), which: $("which"), effect: $("effect"), restore: $("restore"), settings: $("settings"), before: $("before"), after: $("after") },
+  at: { panel: $("panel"), which: $("which"), effect: $("effect"), settings: $("settings"), before: $("before"), after: $("after") },
   live, selection, hold, redraw: () => draw(),
 });
 const chooser = new Chooser({

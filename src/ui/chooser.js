@@ -43,8 +43,9 @@ export class Chooser {
     for (const { code, tile } of this.tiles) tile.setAttribute("aria-pressed", String(code === now));
     if (isNew) this._scrollTo(this.tiles.find((t) => t.code === now)?.tile);
     at.said.textContent = live.note;
-    at.own.lastElementChild.textContent = live.ownEffect(bit).name;
-    at.own.disabled = !live.canRestore(bit);
+    const own = live.ownEffect(bit);
+    at.own.lastElementChild.textContent = own.name;
+    at.own.disabled = own.code === now || !choices.some((c) => c.code === own.code);
   }
 
   _build(bit, choices) {

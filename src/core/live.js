@@ -107,12 +107,6 @@ export class Live {
     return own ? this._effect(own.code) : null;
   }
 
-  /** Whether there is another effect in the module than the patch's own, which can come back. */
-  canRestore(bit) {
-    const own = this.ready && this.ownEffect(bit);
-    return Boolean(own) && own.code !== this.effect(bit).code && this.choices(bit).some((c) => c.code === own.code);
-  }
-
   /** The 8 numbers of a module, with what is on its way to the pedal. */
   values(bit) {
     const wanted = this.wants.get(effectKey(bit));

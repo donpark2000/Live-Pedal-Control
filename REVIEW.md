@@ -10,13 +10,12 @@ changes, and only effects that belong to the module.
 
 ## Part 1: what is left of the test on the pedal
 
-Your test of version 0.10.0 (2027-01-01) passed, but for the two below. The results are in `HANDOFF.md`.
+Your test of version 0.10.0 (2027-01-01) passed, but for the step below. The results are in `HANDOFF.md`.
 
-1. **Checks: is the way back to the patch's own effect where you look for it?** Version 0.10.1 (see ⚙) has it on the editing
-   page too. Press **Edit patch**, turn DST on, choose another effect, and close the window. **Restore original** should now be
-   by the effect's name. Move a setting, then press it. Are the first effect and its numbers back, on the pedal too, and is the button gone?
-2. **Starting the patch that plays afresh:** touching the blue patch again doesn't do it on your pedal. To be decided.
-3. **The log** of your 15 minutes of playing: put it in `OneDrive\Test`.
+1. **Checks: does the way back to the patch's own effect work?** Press **Edit patch**, turn DST on, touch its effect's name and
+   choose another effect. Move a setting, then press **Restore patch's original effect**, at the top of the window. Are
+   the first effect and its numbers back, on the pedal too?
+2. **The log** of your 15 minutes of playing: put it in `OneDrive\Test`.
 
 For me, nothing for you to do: read from the log how fast a slider sends, what was missed, how
 long an effect takes, and whether your pedal repeats our own changes back to us.

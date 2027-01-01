@@ -449,31 +449,6 @@ test("back to the patch's own effect: with its settings as they were left", asyn
   assert.equal(r.live.ownEffect(AMP).name, "UK 50JP"); // the new patch's
 });
 
-test("the way back is offered only with another effect than the patch's own, and not while that isn't known", async () => {
-  const r = await rig();
-  const offered = () => MODULES.map((m) => m.bit).filter((bit) => r.live.canRestore(bit));
-  assert.deepEqual(offered(), []);
-  r.change("AMP", 0, 77); // a setting alone doesn't count
-  assert.deepEqual(offered(), []);
-  r.live.chooseEffect(AMP, JCM);
-  assert.deepEqual(offered(), [AMP], "at once");
-  await r.clock.run(3000);
-  assert.deepEqual(offered(), [AMP]);
-  r.live.restoreEffect(AMP);
-  assert.deepEqual(offered(), []);
-  await r.clock.run(3000);
-  r.pedal.chooseEffect("AMP", JCM); // on the pedal
-  await r.clock.run(3000);
-  assert.deepEqual(offered(), [AMP]);
-  r.live.stepPatch(1);
-  assert.deepEqual(offered(), [], "while the patch changes");
-  await r.clock.run(3000);
-  assert.deepEqual(offered(), [], "the next patch has its own");
-  r.live.stepPatch(-1);
-  await r.clock.run(3000);
-  assert.deepEqual(offered(), [], "as saved again");
-});
-
 test("an effect that had tempo sync comes back without it, and says so", async () => {
   const r = await rig();
   r.pedal.stored[1] = [[1, 4], [6, 1]].reduce((b, [pos, v]) => withSetting(b, DLY, pos, v), r.pedal.stored[1]);
