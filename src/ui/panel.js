@@ -7,7 +7,7 @@ import { Slider } from "./slider.js";
 import { el, onTouch } from "./touch.js";
 
 export class Panel {
-  /** @param at the page's elements: {panel, which, effect, settings, before, after} */
+  /** @param at the page's elements: {panel, which, effect, restore, settings, before, after} */
   constructor({ at, live, selection, hold, redraw }) {
     Object.assign(this, { at, live, selection, hold, redraw });
     this.key = "";
@@ -15,6 +15,7 @@ export class Panel {
     this.tiles = [];
     onTouch(at.before, () => this._move(-1));
     onTouch(at.after, () => this._move(1));
+    at.restore.onclick = () => live.restoreEffect(selection.bit); // on letting go, as in the list of effects
   }
 
   _move(by) {
@@ -44,6 +45,7 @@ export class Panel {
     }
     at.which.textContent = nameOf(bit);
     at.effect.textContent = name;
+    at.restore.hidden = !live.canRestore(bit);
     at.before.disabled = at.after.disabled = this.selection.reachable().length < 2;
     for (const t of this.tiles) t.show(values);
     if (this.focus) this.slider.show(values[this.focus.pos]);

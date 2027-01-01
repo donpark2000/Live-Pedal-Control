@@ -65,11 +65,15 @@ header { display: flex; gap: 8px; height: 52px; margin-top: 8px !important; }
 #who { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 4px; text-align: center; }
 #who b { font-size: 22px; line-height: 1.15; }
 #who small { font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; }
-#name { min-width: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-color: var(--sel); } /* opens the list of effects */
+#what { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+#restore { flex: none; height: 42px; padding: 0 2px; border-color: var(--sel); font-size: 14px; line-height: 1.1; } /* only with another effect than the patch's own; the arrows stay where they are */
+#name { flex: 1; min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-color: var(--sel); } /* opens the list of effects */
 #name small::after { content: " ▾"; color: var(--sel); }
 #name:disabled { opacity: 1; border-color: transparent; background: none; }
 #name:disabled small::after { content: ""; }
-#who > :not(#name) { border-color: var(--sel); background: var(--deep); color: var(--sel); font-size: 30px; line-height: 1; }
+#what:has(#restore:not([hidden])) b { font-size: 18px; line-height: 1.05; }
+#what:has(#restore:not([hidden])) small { font-size: 13px; }
+#who > button { border-color: var(--sel); background: var(--deep); color: var(--sel); font-size: 30px; line-height: 1; }
 #settings { display: grid; grid-template: 48px 56px / repeat(8, minmax(0, 1fr)); gap: 6px; }
 .tile { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; background: var(--deep); line-height: 1.1; }
 .tile small { font-size: 13px; color: var(--soft); white-space: nowrap; }
@@ -160,7 +164,11 @@ dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabul
   #list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #panel { grid-template-columns: minmax(0, 1fr); }
   #who { grid-template-columns: 72px minmax(0, 1fr) 72px; min-height: 44px; }
+  #what { flex-direction: row; }
+  #restore { width: 72px; height: auto; font-size: 13px; }
   #name { flex-direction: row; align-items: center; gap: 8px; }
+  #what:has(#restore:not([hidden])) #name { flex-direction: column; gap: 0; padding: 0 2px; }
+  #what:has(#restore:not([hidden])) small { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #settings { grid-template: 48px 48px 56px / repeat(4, minmax(0, 1fr)); }
   #big { grid-row: 3; }
 }
@@ -174,6 +182,7 @@ dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabul
   #modules { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .module b { font-size: 19px; } .module span { font-size: 13px; -webkit-line-clamp: 1; }
   #settings { grid-template-rows: 42px 42px 52px; }
+  #who { grid-template-columns: 48px minmax(0, 1fr) 48px; }
   #big button { width: 52px; }
 }
 @container (max-height: 400px) { /* a phone held sideways */

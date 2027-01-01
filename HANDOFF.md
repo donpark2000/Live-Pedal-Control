@@ -132,11 +132,13 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   - **Touching the blue patch again doesn't start it afresh:** the changed volume stays (modules weren't mentioned).
     So our pedal seems to ignore the number of the patch it's on. The pretend pedal still reloads by default
     (`reloads`), unlike ours. What to do instead isn't decided; going to another patch and back does it.
-  - **"Restore patch's original effect" wasn't seen on their phone.** It's only in the window with the list of effects, and
-    the test step didn't say so; that is the likely reason, not confirmed. On the pretend pedal in
-    Claude's browser it showed and worked at 10 phone sizes, 320 x 568 to 932 x 430, both ways up. Not tried in Bluefy by Claude.
+  - **"Restore patch's original effect" is there on their phone,** but only in the window with the list of effects; they
+    had looked for it on the editing page (developer, 2027-01-01). So version 0.10.1 has it there too: "Restore original", by the
+    effect's name, only while the module has another effect than the patch's own (`canRestore` in `live.js`).
+    The arrows and module buttons don't move when it appears. Checked on the pretend pedal from 320 x 568 to
+    1280 x 800. Built, not yet published.
 - **Next:** the rest of the test in
-  [`REVIEW.md`](REVIEW.md) (two steps and the log), which also has what Claude decided while building. Move the answers
+  [`REVIEW.md`](REVIEW.md) (one step, one decision and the log), which also has what Claude decided while building. Move the answers
   here, then delete that file.
 
 **The Bluetooth test (done). Checks: whether Bluetooth, with our own code, is dependable
