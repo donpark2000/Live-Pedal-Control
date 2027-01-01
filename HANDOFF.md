@@ -514,6 +514,15 @@ GP-5 owner, may be willing to test it. The page refuses a GP-5 now, by its name 
 patch, which is 45 bytes shorter: no expression pedal and no CTRL states (the Patch Manager's
 `GP5_FORMAT`). It also lacks a few effects and tempo Sync. The developer's
 condition there: no published support for a pedal that can't be tested. Its CTRL message differs too, but we send none.
+- **Looked into again at the developer's question (2027-01-01); nothing built or decided.** Read, not tested:
+  - **The same:** the messages and the 100 patches; 209 of the GP-50's 212 effects, with the same codes (Patch Manager's `DEV_JOURNAL.md`,
+    2026-12-26). Editor_GP-5_GP-50's README: the live messages work on a GP-5 by USB, and two other projects use
+    them by Bluetooth; its own author hasn't confirmed Bluetooth on a GP-5.
+  - **Different:** the patch is 466 bytes, not 511, with other places and a 4-byte volume; no C-Wah, AC Sim or AC cab; 21
+    effects show no Sync, but that README says the GP-5 still stores it, so a Time may be a note length there too.
+  - **Not known:** its Bluetooth name (ours filters on "GP-50"), and whether N->S silences AMP and CAB there.
+  - **jadebeer** has a Mac with Vivaldi and little time (Patch Manager's journal, 2026-12-28); which phone or tablet isn't
+    known, nor whether Web Bluetooth works in Vivaldi on a Mac.
 
 **Form:** a web page in Chrome on the tablet, which can use Bluetooth
 directly.
