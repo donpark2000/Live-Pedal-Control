@@ -1,9 +1,9 @@
 # Live Pedal Control
 
 A simple touch-screen controller for the Valeton GP-50, and possibly later the GP-200, for
-changing the sound while playing, over Bluetooth: large buttons to turn modules on and
-off, patch up and down, patch volume, one big slider for a module's settings, and a list to choose
-another effect from.
+changing the sound while playing, over Bluetooth: ten patches at a time, each a large button with its
+name, with the patch's volume and its modules' on/off buttons in reach. A second screen edits the
+patch that's playing: modules, one big slider for a module's settings, and a list to choose another effect from.
 
 **Status: early, but it works on a real GP-50:** turning modules on and off, settings, volume, patch
 changes and choosing an effect. It checks that each change arrived, and counts missed messages, delays and

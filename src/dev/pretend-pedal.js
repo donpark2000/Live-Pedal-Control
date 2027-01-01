@@ -20,8 +20,8 @@ const FULL = [[7, 0x0b000009, [20, 400, 30, 30, 50, 50, 0, 1]], [3, 0x0700002f, 
 const error = (name, text) => Object.assign(new Error(text), { name });
 
 export class PretendPedal {
-  constructor({ body, clock = realClock, patchName = "Pretend", name = "GP-50 BLE", answerMs = 20, pieceMs = 100, answers = true, announces = true, interleaves = false, repeats = false }) {
-    Object.assign(this, { clock, name, answerMs, pieceMs, answers, announces, interleaves, repeats }); // repeats: it also announces the app's own changes
+  constructor({ body, clock = realClock, patchName = "Pretend", name = "GP-50 BLE", answerMs = 20, pieceMs = 100, answers = true, announces = true, interleaves = false, repeats = false, reloads = true }) {
+    Object.assign(this, { clock, name, answerMs, pieceMs, answers, announces, interleaves, repeats, reloads }); // repeats: it also announces the app's own changes; reloads: it starts a patch afresh when told to go to the one it's on (not known of ours)
     this.stored = Array.from({ length: 100 }, (_, i) => withModules(body, i ? (0x19f ^ (i * 37)) & 0x3ff : 0x19f));
     for (let i = 1; i < 100; i += 2) for (const [bit, code, values] of FULL) {
       this.stored[i] = values.reduce((b, v, pos) => withSetting(b, bit, pos, v), withEffect(this.stored[i], bit, code));
@@ -133,8 +133,8 @@ export class PretendPedal {
       const names = fn === FN.irs ? this.irs : this.snapTones;
       this._answer([0x12, fn, ...names.map((n) => (n.startsWith("My") ? 0 : 1)), ...names.flatMap(text)]);
     } else if (total === 1 && kind === 0x11 && payload.length === 6 && fn === FN.slot && u32(payload, 2) < 100) {
+      if (this.reloads || u32(payload, 2) !== this.slot) this.current = this.stored[u32(payload, 2)];
       this.slot = u32(payload, 2);
-      this.current = this.stored[this.slot];
       this._did(payload);
     } else if (total === 1 && kind === 0x11 && payload.length === 10 && fn === FN.volume && u32(payload, 2) === 0x2001 && u32(payload, 6) <= 100) {
       this.current = withVolume(this.current, u32(payload, 6));

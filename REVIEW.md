@@ -23,8 +23,23 @@ Start on a patch you wouldn't mind losing. **If a step does something odd, stop 
 then ⚙ and **Save log**.
 
 1. **Checks: do you have the new version?** Close the app and open it again with internet. ⚙ should show
-   version 0.9.0.
-2. **Checks: choosing one effect.** Turn DST on. Touch its effect's name in the settings section, and
+   version 0.10.0.
+
+   *The ten patches (new; steps 1a to 1f). Goal: you can play from this screen. Pass: every patch touched is the
+   one that plays, each starts as saved, and you never touch the wrong thing or lose your way.*
+
+   - **1a. Checks: choosing.** Connect. You should see ten patches with your own names, the playing one blue. Touch
+     a few. Does the pedal go there each time, and how long is the gap in the sound?
+   - **1b. Checks: looking without changing.** Press **»** twice. The sound shouldn't change. Touch a patch there.
+   - **1c. Checks: a patch starts as saved.** Change **Volume** and switch a module, go to another patch and back.
+     Volume and modules should be as saved.
+   - **1d. Checks: does touching the blue patch again start it afresh?** Change **Volume** and a module, then touch the
+     blue patch. Are both back, on the pedal too? I don't know whether your pedal does this. If not, the
+     screen keeps showing your changes: tell me, and I'll find another way.
+   - **1e. Checks: does the screen follow the pedal?** Step through patches on the pedal, also from a 9 to the next 0.
+   - **1f. Checks: reading and touching on a stand,** at playing distance with the guitar on. Are the names
+     large enough? Do you ever hit a round module button by mistake?
+2. **Checks: choosing one effect.** Press **Edit patch**. Turn DST on. Touch its effect's name in the settings section, and
    choose another. Does the pedal show the same effect, and the same numbers? Is there a gap in the sound?
 3. **Checks: the way back.** Move one of its settings, then press **Restore patch's original effect**
    (called "Back to the patch's own" in version c2259d9). Are the first effect and its numbers back, on

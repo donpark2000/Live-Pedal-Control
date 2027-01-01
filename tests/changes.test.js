@@ -186,6 +186,103 @@ test("patch up and down: the name at once, then its modules; round the ends; qui
   assert.deepEqual([s.patches, s.patchesMissed, s.patchesFailed, s.unannounced], [9, 0, 0, 0]);
 });
 
+const toSlot = (r) => sent(r, 0x43).map((p) => p[2]);
+
+test("straight to any patch: its name at once; a second touch on the way there sends nothing more", async () => {
+  const r = await rig();
+  r.press("MOD");
+  r.live.changeVolume(11);
+  r.live.goToPatch(87);
+  assert.deepEqual([r.live.shownSlot, r.live.name, r.live.module(0)], [87, "Pretend 87", null]);
+  await r.clock.run(100);
+  r.live.goToPatch(87);
+  await r.clock.run(3000);
+  assert.deepEqual([r.pedal.slot, toSlot(r)], [87, [87]]);
+  agrees(r);
+  r.live.goToPatch(3);
+  await r.clock.run(40);
+  r.live.goToPatch(99); // changed their mind
+  await r.clock.run(3000);
+  assert.equal(r.pedal.slot, 99);
+  agrees(r);
+  r.live.goToPatch(0);
+  await r.clock.run(3000);
+  assert.equal(r.pedal.volume, r.live.volume);
+  assert.notEqual(r.live.volume, 11, "back with its saved volume");
+  agrees(r);
+});
+
+test("the present patch again starts it afresh: volume, modules, settings and effect as saved", async () => {
+  const r = await rig();
+  const saved = { volume: r.pedal.volume, mask: r.pedal.mask, amp: r.pedal.effect("AMP"), gain: r.pedal.setting("DST", 0) };
+  const now = () => ({ volume: r.pedal.volume, mask: r.pedal.mask, amp: r.pedal.effect("AMP"), gain: r.pedal.setting("DST", 0) });
+  r.live.changeVolume(saved.volume === 20 ? 30 : 20);
+  r.press("MOD");
+  choose(r, "AMP", 3);
+  r.change("DST", 0, 77);
+  await r.clock.run(4000);
+  for (const key of Object.keys(saved)) assert.notEqual(now()[key], saved[key], key);
+  r.live.goToPatch(0);
+  assert.equal(r.live.ready, false);
+  await r.clock.run(3000);
+  assert.deepEqual(now(), saved);
+  agrees(r);
+  const s = r.live.results();
+  assert.deepEqual([toSlot(r), s.patches, s.patchesMissed, r.live.note], [[0], 1, 0, ""]);
+});
+
+test("a change made just before starting the patch afresh never lands on it", async () => {
+  for (let ms = 0; ms < 1500; ms += 50) {
+    const r = await rig();
+    const { volume, mask } = r.pedal;
+    r.live.changeVolume(20);
+    r.change("DST", 0, 77);
+    r.press("EQ");
+    await r.clock.run(ms);
+    r.live.goToPatch(0);
+    await r.clock.run(4000);
+    assert.deepEqual([r.pedal.volume, r.pedal.mask], [volume, mask], `at ${ms} ms`);
+    assert.notEqual(r.pedal.setting("DST", 0), 77, `at ${ms} ms`);
+    agrees(r, `at ${ms} ms`);
+  }
+});
+
+test("the present patch again, and the message is lost: sent again; with no answers at all, 3 times and no more", async () => {
+  const r = await rig();
+  r.live.changeVolume(20);
+  await r.clock.run(3000);
+  let lose = 1;
+  r.pedal.loseCommand = (p) => p[0] === 0x11 && lose-- > 0;
+  r.live.goToPatch(0);
+  await r.clock.run(4000);
+  assert.notEqual(r.pedal.volume, 20);
+  agrees(r);
+  const quiet = await rig({ answers: false });
+  quiet.live.goToPatch(0);
+  await quiet.clock.run(10000);
+  assert.deepEqual(toSlot(quiet), [0, 0, 0]);
+  agrees(quiet);
+});
+
+test("a pedal that ignores the present patch's number: the screen still shows what the pedal has", async () => {
+  const r = await rig({ reloads: false });
+  r.live.changeVolume(20);
+  r.press("MOD");
+  await r.clock.run(3000);
+  r.live.goToPatch(0);
+  await r.clock.run(3000);
+  assert.equal(r.pedal.volume, 20);
+  agrees(r);
+});
+
+test("no patch is chosen without a connection, or before the pedal has said which it's on", async () => {
+  const r = await rig({ connect: false });
+  r.live.goToPatch(5);
+  r.live.stepPatch(1);
+  await r.clock.run(1000);
+  assert.deepEqual([r.pedal.received.length, r.live.wantSlot], [0, null]);
+});
+
 test("a change is never sent to the patch after it", async () => {
   for (let ms = 0; ms < 1500; ms += 50) {
     const r = await rig();

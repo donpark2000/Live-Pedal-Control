@@ -12,6 +12,7 @@ import { issueUrl, PROJECT } from "./report.js";
 import { moreRows, resultRows } from "./results.js";
 import { Selection } from "./selection.js";
 import { Slider } from "./slider.js";
+import { Tens, twoDigits } from "./tens.js";
 import { el, onTouch } from "./touch.js";
 import { BUILD, RELEASE, VERSION } from "./version.js";
 
@@ -45,13 +46,29 @@ function blockedSign(by) {
   return sign;
 }
 
-const buttons = MODULES.map(({ name, bit }) => {
-  const effect = el("span");
-  const button = onTouch(el("button", { className: "module" }, el("b", { textContent: name }), effect), () => live.press(bit));
+/** The modules' on/off buttons: large ones with the effect's name for editing, small ones under the ten patches. */
+function moduleButton({ name, bit }, place, className) {
+  const effect = className === "module" ? el("span") : null;
+  const button = onTouch(el("button", { className }, el("b", { textContent: name }), ...(effect ? [effect] : [])), () => live.press(bit));
   if (blockerOf(bit) !== null) button.append(blockedSign(nameOf(blockerOf(bit))));
-  $("modules").append(button);
+  place.append(button);
   return { bit, button, effect };
+}
+const buttons = [...MODULES.map((m) => moduleButton(m, $("modules"), "module")), ...MODULES.map((m) => moduleButton(m, $("quick"), "quick"))];
+
+const tens = new Tens();
+const patches = Array.from({ length: 10 }, (_, i) => {
+  const number = el("small"), name = el("b");
+  const button = onTouch(el("button", { className: "pat" }, number, name), () => live.goToPatch(tens.slots[i]));
+  $("ten").append(button);
+  return { button, number, name };
 });
+for (const [id, by] of [["earlier", -1], ["later", 1]]) onTouch($(id), () => { tens.turn(by); draw(); });
+$("go").onclick = () => {
+  if (fingers.has("setting")) return; // the slider would go from under it
+  tens.toggle();
+  draw();
+};
 
 // A finger on either slider: nothing long is read, and the settings shown don't change.
 const fingers = new Set();
@@ -90,6 +107,32 @@ function stateText() {
   return live.wantSlot ? "Changing the patch…" : live.names ? "Reading the patch…" : "Reading names…";
 }
 
+/** The two lines at the top: where you are, and how it goes. */
+function headline(known) {
+  if (!known) return ["Live Pedal Control", stateText()];
+  const patch = `${twoDigits(live.shownSlot)} ${live.name}`.trim();
+  const { slots } = tens;
+  return [tens.isOpen ? `Patches ${twoDigits(slots[0])}–${twoDigits(slots[9])}` : patch,
+    !live.names || !live.patch ? stateText() : tens.isOpen ? `Playing: ${patch}` : live.ready ? "Editing this patch" : stateText()];
+}
+
+function drawPatches(known) {
+  $("patches").hidden = !tens.isOpen;
+  $("modules").inert = $("panel").inert = tens.isOpen; // behind the ten patches
+  $("down").hidden = $("up").hidden = tens.isOpen;
+  $("earlier").hidden = $("later").hidden = !tens.isOpen;
+  $("earlier").disabled = $("later").disabled = $("go").disabled = !known || !live.patch;
+  $("go").textContent = tens.isOpen ? "Edit patch" : "Back to patches";
+  patches.forEach(({ button, number, name }, i) => {
+    const slot = tens.slots[i];
+    button.disabled = !known || !live.names;
+    button.setAttribute("aria-pressed", String(known && slot === live.shownSlot));
+    number.textContent = twoDigits(slot);
+    name.textContent = live.names?.[slot] ?? "";
+    name.className = name.textContent.split(" ").some((word) => word.length > 11) ? "long" : "";
+  });
+}
+
 /** Makes the text as large as fits, up to what the style says. */
 let fitted = "";
 function fitPatch(text) {
@@ -104,12 +147,17 @@ function fitPatch(text) {
 
 function draw() {
   const connected = link.state === "connected" && !link.stuck;
+  const known = connected && live.shownSlot !== null;
+  if (link.state === "off") tens.reset();
+  tens.follow(known ? live.shownSlot : null);
+  drawPatches(known);
   const warning = (connected && live.note) || (zoomed() ? ZOOMED : "");
-  $("state").textContent = warning || stateText() + (pretend === null ? "" : " (pretend pedal)");
+  const [title, how] = headline(known);
+  $("state").textContent = warning || how + (pretend === null ? "" : " (pretend pedal)");
   $("state").classList.toggle("warn", Boolean(warning));
-  fitPatch(connected && live.shownSlot !== null ? `${String(live.shownSlot).padStart(2, "0")} ${live.name}`.trim() : "Live Pedal Control");
+  fitPatch(title);
   document.body.classList.toggle("zoomed", zoomed());
-  $("down").disabled = $("up").disabled = !connected || live.shownSlot === null || !live.names;
+  $("down").disabled = $("up").disabled = !known || !live.names;
 
   $("card").hidden = connected && live.patch !== null;
   $("connect").textContent = link.state === "off" ? "Connect" : "Stop";
@@ -128,7 +176,7 @@ function draw() {
     button.classList.toggle("waiting", m.waiting);
     button.classList.toggle("blocked", m.blocked);
     button.setAttribute("aria-pressed", String(m.on));
-    effect.textContent = live.effect(bit).name;
+    if (effect) effect.textContent = live.effect(bit).name;
   }
   volume.enable(live.ready);
   if (live.ready) volume.show(live.volume);

@@ -196,10 +196,15 @@ export class Live {
 
   /** Goes to the next patch, or the one before. Again before it's there: one further. */
   stepPatch(by) {
-    if (this.slot === null || this.link.state !== "connected") return;
+    if (this.slot !== null) this.goToPatch((this.shownSlot + by + SLOTS) % SLOTS);
+  }
+
+  /** Goes to a patch; to the present one too, to start it afresh. Touched twice on the way there counts once. */
+  goToPatch(slot) {
+    if (this.slot === null || this.link.state !== "connected" || this.wantSlot?.slot === slot) return;
     this.stats.patches++;
     this.note = "";
-    this.wantSlot = { slot: (this.shownSlot + by + SLOTS) % SLOTS, due: true, tries: 0 };
+    this.wantSlot = { slot, due: true, tries: 0, again: slot === this.slot, answered: false };
     this._giveUp();
     this.ready = false;
     this._wake();
@@ -379,6 +384,7 @@ export class Live {
     const what = `To patch ${want.slot}${want.tries > 1 ? `, sent again (try ${want.tries})` : ""}`;
     const ok = await this._sendChange(patchMessage(want.slot), what, (m) => m.kind === "patch" && m.slot === want.slot);
     if (ok === null) return;
+    want.answered = ok;
     this.log.info(`${what}: ${ok ? "answered" : "no answer"}`);
     this.staleAt = this.clock.now() + this.timing.settleMs;
   }
@@ -497,6 +503,11 @@ export class Live {
     this.staleAt = null;
     const slot = await this._read("slot");
     if (this.wantSlot?.due) return; // on to yet another
+    // The same patch again: its number says nothing about whether the message arrived, only the answer does.
+    if (this.wantSlot?.again && this.wantSlot.slot === slot && !this.wantSlot.answered && this.wantSlot.tries < TRIES) {
+      this.wantSlot.due = true;
+      return;
+    }
     if (this.wantSlot && this.wantSlot.slot !== slot) {
       const { tries, slot: wanted } = this.wantSlot;
       if (tries === 1) this.stats.patchesMissed++;

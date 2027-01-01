@@ -101,20 +101,29 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   show "0.9.0", the log also the commit. Claude's proposal: 1.0.0 once the log of the playing test is read.
 - **The pedal's pairing mode** (GP-50 manual): hold EXIT/BT; the sign on its screen blinks while searching,
   and stays on when connected.
-- **Idea, not decided: a screen to choose patches (developer, 2026-12-31).** The app should be less about tweaking and
-  more about choosing the right patch while playing, and stay simple. Mockup: `mockups/patches.html` (the
+- **The ten-patch screen is built (developer: "build it", 2026-12-31), version 0.10.0,** and tried on the pretend pedal only.
+  The app should be less about tweaking and more about choosing the right patch while playing, and stay simple. On a
+  microphone stand it makes the GP-50 "a viable gigging tool vs a home recording tool" (developer). Mockup, tried and
+  liked first: `mockups/patches.html` (the
   app's own code with the pretend pedal, and the new screen over it, with a list of things to try).
   - The developer's: ten patches at a time, each a button with its name; back and forth by ten; the list stays
     open after choosing; the patch volume in reach. A patch always starts as saved, volume too. No ranges of
     their own making: fixed tens. On the GP-200 they keep patches together by theme, and use the two CTRL
     switches for a passing change, such as MOD or DST on or off.
-  - Claude's proposals, to be judged in the mockup: two screens, the ten patches and today's screen for one patch, with one
+  - Claude's proposals, seen in the mockup: two screens, the ten patches and today's screen for one patch, with one
     button in one place between them: white, "Edit patch" and "Back to patches" (first "Sound" and "Patches",
     which the developer found unclear, 2026-12-31: they couldn't find the way back; now "much better"); small module switches under the ten; « » for tens, as ◀ ▶ change the patch;
-    touching the present patch again to start it afresh (does our pedal reload it then? to be tested); names
-    for the tens later, kept on the device; no "last patch" button.
+    touching the present patch again to start it afresh (does our pedal reload it then? to be tested, so
+    Help doesn't mention it yet; if it doesn't, the screen still shows what the pedal has); names
+    for the tens later, after playing with it, kept on the device; no "last patch" button.
+  - In the code: `src/ui/tens.js` (which ten, which screen), `goToPatch` in `live.js`, the rest in `page.js`. For the present
+    patch again, only the pedal's answer shows that the message arrived, so without one it's sent up to 3 times.
   - **AMP and CAB under N->S (developer, 2026-12-31):** the sign goes on top and the on/off colour stays as it
-    always is, the same on both screens. In the mockup; the app still darkens the button, to be changed when this is built.
+    always is, the same on both screens.
+  - **Found while checking sizes:** on a small phone held sideways (667 x 375) the editing screen's module buttons had no height at
+    all, also in 0.9.0. Such a phone now gets the wide layout. Checked from 320 x 568 to 1280 x 800.
+- **"Build it" includes publishing (developer, 2026-12-31):** a build they can't open on their Bluetooth devices is of no use to
+  them. So once it's built and its tests pass, Claude publishes it without asking again. Other changes still need their OK.
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (with the 15 minutes of playing), which also has what Claude decided while building. Move the answers
   here, then delete that file.
