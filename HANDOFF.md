@@ -9,7 +9,20 @@ file.
 that may already do most of this: see "Status". The Pedal Editor is now the IR & NAM Manager
 (`..\GP-200-GP-50-IR-NAM-Manager`).
 
-## Status, 2026-12-29: the live-control screen is built; next is trying it on the pedal
+## Start here (2027-01-01)
+
+- **Published: version 0.10.3** (a7e1af9). All its screens work on the developer's GP-50, from an iPhone in Bluefy (0.10.2, 2027-01-01).
+  New in 0.10.3 and not yet tried in Bluefy: the log and the counts are kept for an hour after the app is closed.
+- **Waiting for the developer:** the two checks in [`REVIEW.md`](REVIEW.md), Part 1: whether the counts survive closing the app in Bluefy, and a
+  log of 15 minutes or more of playing (`Downloads` or `OneDrive\Test`).
+- **Then, for Claude:** read from that log what was missed, drops, delays, how fast a slider sends, how long an effect takes, and whether the
+  pedal repeats our own changes. Pass: at most 1 missed in 50, no drop, no delay that bothers the developer. Then
+  decide on 1.0.0 with the developer.
+- **Not decided:** GP-5 support, with jadebeer testing. It's a small change; see "The GP-5" below. Claude's proposals: 1.0.0 first; a test
+  version behind `?gp5`, mentioned nowhere until it passes; a first step that only reads. Claude offered to draft a message
+  asking whether they're willing and which phone or tablet they have; not answered yet.
+
+## Status since 2026-12-29
 
 - **The existing app connects** to the GP-50 by Bluetooth and seemed to follow a few
   changes made on the pedal (developer). The timed test below was not run.
