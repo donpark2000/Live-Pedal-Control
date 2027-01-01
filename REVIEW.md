@@ -1,6 +1,6 @@
 # Review: the live-control screen (2026-12-29, effects added 2026-12-30)
 
-Part 1 is the test on the pedal. Part 2 is what I decided while building; each item stands
+Part 1, the test on the pedal, is done. Part 2 is what I decided while building; each item stands
 by itself. Answer only the ones you'd change. What you agreed before is in
 [`HANDOFF.md`](HANDOFF.md), "The live-control screen".
 
@@ -8,17 +8,10 @@ Settings, volume, patch changes and choosing an effect work on your GP-50 (your 
 2027-01-01). The page can't save to a patch: it refuses to send anything but the reads and the five live
 changes, and only effects that belong to the module.
 
-## Part 1: what is left of the test on the pedal
+## Part 1: the test on the pedal (done)
 
-Your tests of 2027-01-01 passed, up to version 0.10.2. The results are in `HANDOFF.md`. Two things are left:
-
-1. **Checks: does the app keep its log when it's closed?** With version 0.10.3, connect, switch a module, close the app and open it again.
-   ⚙ should still count that press.
-2. **Checks: what is missed, and how fast is it, in real playing?** After playing for 15 minutes or more, press ⚙ and **Save log**, at most
-   an hour after you closed the app.
-
-For me, nothing for you to do: read from the log how fast a slider sends, what was missed, how
-long an effect takes, and whether your pedal repeats our own changes back to us.
+Passed (2027-01-01, version 0.10.3): the log is kept when the app is closed, and 43 minutes showed no drop and nothing
+missed. The figures are in `HANDOFF.md`, "The log of 0.10.3".
 
 ## Part 2: what I decided
 

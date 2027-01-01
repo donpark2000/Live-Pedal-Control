@@ -11,13 +11,10 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 
 ## Start here (2027-01-01)
 
-- **Published: version 0.10.3** (a7e1af9). All its screens work on the developer's GP-50, from an iPhone in Bluefy (0.10.2, 2027-01-01).
-  New in 0.10.3 and not yet tried in Bluefy: the log and the counts are kept for an hour after the app is closed.
-- **Waiting for the developer:** the two checks in [`REVIEW.md`](REVIEW.md), Part 1: whether the counts survive closing the app in Bluefy, and a
-  log of 15 minutes or more of playing (`Downloads` or `OneDrive\Test`).
-- **Then, for Claude:** read from that log what was missed, drops, delays, how fast a slider sends, how long an effect takes, and whether the
-  pedal repeats our own changes. Pass: at most 1 missed in 50, no drop, no delay that bothers the developer. Then
-  decide on 1.0.0 with the developer.
+- **Published: version 0.10.3** (a7e1af9). All its screens work on the developer's GP-50, from an iPhone in Bluefy.
+- **Both checks of 0.10.3 passed (2027-01-01):** the log and counts survive closing the app in Bluefy, and a 43-minute log
+  meets the pass criteria so far as a log can show; see "The log of 0.10.3" below.
+- **Waiting for the developer:** did any delay bother them, and the go-ahead for 1.0.0.
 - **Not decided:** GP-5 support, with jadebeer testing. It's a small change; see "The GP-5" below. Claude's proposals: 1.0.0 first; a test
   version behind `?gp5`, mentioned nowhere until it passes; a first step that only reads. Claude offered to draft a message
   asking whether they're willing and which phone or tablet they have; not answered yet.
@@ -170,8 +167,20 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **The log and the counts outlive closing the app, version 0.10.3 (developer: "Build and publish it", 2027-01-01).** They're kept in the
   browser's storage for an hour after the app was last open: when it's hidden or closed, and once a minute while connected, as a
   phone may end a page without a word (`src/ui/carry.js`). If the log is too long, the oldest raw messages go first;
-  the counts are always whole. The pretend pedal's are kept apart. Tried with real reloads in Claude's browser; not yet in Bluefy. Published 2027-01-01 (a7e1af9).
-- **Next:** a log of a longer time playing; then 1.0.0. [`REVIEW.md`](REVIEW.md) still
+  the counts are always whole. The pretend pedal's are kept apart. Tried with real reloads in Claude's browser, and since in Bluefy (next point). Published 2027-01-01 (a7e1af9).
+- **The log of 0.10.3 (2027-01-01, `Downloads\live-pedal-log_2027-01-01_214445.txt`; iPhone, Bluefy).** 42:53 connected over three
+  openings of the app, most in the last one (29 minutes). The developer's check 1 passed: counts kept across closing.
+  - **Drops 0.** 18 module presses, none missed or sent again; 17 confirmed by reading back, 1 not checked (the page
+    didn't get to read it). 55 patch changes and 8 effect and volume messages: all 81 messages that change something were answered.
+  - **Delays:** a press answered in 136 ms as a rule, 796 ms at most (a quick run of presses). A patch change's name is known
+    416 ms after sending (682 at most, 27 timed in the log); the patch is then read in about 600 ms (807 at most) before its
+    modules can be touched. Six N->S effect choices: 62 to 120 ms.
+  - **Reading failed 3 times, each while the page was hidden** (one for over two minutes); it read again once visible.
+  - **The pedal doesn't repeat our changes back.** It sends only `12 45 01` at a first change and `12 45 00` before
+    leaving that patch; probably its "patch changed" mark (inferred from when it comes, not tested).
+  - **Not measured:** how fast a settings slider sends; none was used. Only two volume steps, 120 ms apart. The developer
+    saw the pedal's values follow a slider on 2026-12-31.
+- **Next:** 1.0.0, on the developer's OK. [`REVIEW.md`](REVIEW.md) still
   has what Claude decided while building. Move the answers
   here, then delete that file.
 
