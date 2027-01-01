@@ -22,6 +22,8 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   **The developer sent it (said 2027-01-01). No more GP-5 work unless jadebeer gets back.**
 - **Done for now (developer, 2027-01-01):** no more work until they find a bug or want to change a feature. They will post
   the app in the GP-50 user group on Facebook.
+- **GitHub release 1.0.0 made, and the repo's About box updated** (description and link to the app), by the developer's OK
+  (2027-01-01). Tag `v1.0.0` is on d98fc8a. A release isn't made by publishing the page; it's a separate step.
 
 ## Status since 2026-12-29
 
