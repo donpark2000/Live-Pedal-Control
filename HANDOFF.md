@@ -146,8 +146,16 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   100 names fills its button, with a space at each end, and all have that same size (`nameSize` in `tens.js`, `fitNames` in
   `page.js`): 27.5 px on a phone 390 wide (was 19), always on one line. The widest names of their pedal fit from
   320 x 568 to 1280 x 800 (pretend pedal). Published by the developer's OK (2027-01-01, b560112).
-- **Next:** the rest of the test in
-  [`REVIEW.md`](REVIEW.md) (one step and the log), which also has what Claude decided while building. Move the answers
+- **"It all works" (developer, 2027-01-01, version 0.10.2 on their iPhone):** the restore button, and the larger names and edges. The app
+  has been open and used for much longer than 15 minutes, by their account, and they reported no problem.
+  - **The log they saved doesn't show that session** (`Downloads\live-pedal-log_2027-01-01_203305.txt`): it starts when the app was opened
+    afresh, and ends 11 s later. Each opening starts a new log and new counts; they're kept only when
+    Chrome holds a dead connection (`keepForLater` in `page.js`). So missed messages, drops, and the slider's
+    speed in real playing are still not measured for settings, effects and patch changes.
+  - **What it does show:** on the iPhone, in Bluefy, connected on the first try in 0.4 s; names, SnapTones and IRs read in 4.0 s,
+    the patch in 0.6 s; nothing lost or read again.
+- **Next:** a log of a longer time playing, saved before the app is closed; then 1.0.0. [`REVIEW.md`](REVIEW.md) still
+  has what Claude decided while building. Move the answers
   here, then delete that file.
 
 **The Bluetooth test (done). Checks: whether Bluetooth, with our own code, is dependable
@@ -243,8 +251,8 @@ and drops the link). Publishing: `gh workflow run Site`, after the developer's O
 - `src/dev/pretend-pedal.js`: the pretend pedal. `src/ui/`: the page; `selection.js` has which
   module's settings show, `panel.js` the settings section, `slider.js` the slider, `chooser.js` the
   popup with the effects.
-- **Patch, SnapTone and IR names** are read once per Connect (4-5 s, before the buttons work;
-  estimated, not yet timed on the pedal), so one changed on the pedal shows after Disconnect and Connect.
+- **Patch, SnapTone and IR names** are read once per Connect (4.0 s on the iPhone, log of 2027-01-01, before the buttons
+  work), so one changed on the pedal shows after Disconnect and Connect.
 - **Tempo sync** can't be changed from the page, nor a time or rate while it's synced: the
   number is then a note length, and how the pedal converts it isn't known.
 - **A limit:** if the pedal changes patch without saying so, right after a lost press, and

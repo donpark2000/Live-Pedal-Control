@@ -10,12 +10,10 @@ changes, and only effects that belong to the module.
 
 ## Part 1: what is left of the test on the pedal
 
-Your test of version 0.10.0 (2027-01-01) passed, but for the step below. The results are in `HANDOFF.md`.
+Your tests of 2027-01-01 passed, up to version 0.10.2. The results are in `HANDOFF.md`. One thing is left:
 
-1. **Checks: does the way back to the patch's own effect work?** Press **Edit patch**, turn DST on, touch its effect's name and
-   choose another effect. Move a setting, then press **Restore patch's original effect**, at the top of the window. Are
-   the first effect and its numbers back, on the pedal too?
-2. **The log** of your 15 minutes of playing: put it in `OneDrive\Test`.
+1. **Checks: what is missed, and how fast is it, in real playing?** After playing for 15 minutes or more, and **before you close
+   the app**, press ⚙ and **Save log**. Closing the app starts a new log.
 
 For me, nothing for you to do: read from the log how fast a slider sends, what was missed, how
 long an effect takes, and whether your pedal repeats our own changes back to us.
