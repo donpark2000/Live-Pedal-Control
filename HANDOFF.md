@@ -11,11 +11,12 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 
 ## Start here (2027-01-01)
 
-- **Published: version 0.10.3** (a7e1af9). All its screens work on the developer's GP-50, from an iPhone in Bluefy.
+- **Published: version 1.0.0** (d98fc8a), by the developer's OK (2027-01-01). Only the version number and the README's status
+  line changed from 0.10.3. The live page was checked to serve it.
 - **Both checks of 0.10.3 passed (2027-01-01):** the log and counts survive closing the app in Bluefy, and a 43-minute log
-  meets the pass criteria so far as a log can show; see "The log of 0.10.3" below.
-- **Waiting for the developer:** did any delay bother them, and the go-ahead for 1.0.0.
-- **Not decided:** GP-5 support, with jadebeer testing. It's a small change; see "The GP-5" below. Claude's proposals: 1.0.0 first; a test
+  shows no drop and nothing missed; see "The log of 0.10.3" below.
+- **Nothing is waiting on the developer** for 1.0.0.
+- **Not decided:** GP-5 support, with jadebeer testing. It's a small change; see "The GP-5" below. Claude's proposals: 1.0.0 first (done); a test
   version behind `?gp5`, mentioned nowhere until it passes; a first step that only reads. Claude offered to draft a message
   asking whether they're willing and which phone or tablet they have; not answered yet.
 
@@ -180,7 +181,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
     leaving that patch; probably its "patch changed" mark (inferred from when it comes, not tested).
   - **Not measured:** how fast a settings slider sends; none was used. Only two volume steps, 120 ms apart. The developer
     saw the pedal's values follow a slider on 2026-12-31.
-- **Next:** 1.0.0, on the developer's OK. [`REVIEW.md`](REVIEW.md) still
+- **1.0.0 published (2027-01-01, d98fc8a).** [`REVIEW.md`](REVIEW.md) still
   has what Claude decided while building. Move the answers
   here, then delete that file.
 
