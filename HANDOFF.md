@@ -17,8 +17,8 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
   shows no drop and nothing missed; see "The log of 0.10.3" below.
 - **Nothing is waiting on the developer** for 1.0.0.
 - **Not decided:** GP-5 support, with jadebeer testing. It's a small change; see "The GP-5" below. Claude's proposals: 1.0.0 first (done); a test
-  version behind `?gp5`, mentioned nowhere until it passes; a first step that only reads. Claude offered to draft a message
-  asking whether they're willing and which phone or tablet they have; not answered yet.
+  version behind `?gp5`, mentioned nowhere until it passes; a first step that only reads. The developer asked for a message to jadebeer (2026-12-28 ask still unanswered);
+  Claude drafted it 2027-01-01, asking whether they're willing and which phone or tablet they have; not known if sent.
 
 ## Status since 2026-12-29
 
