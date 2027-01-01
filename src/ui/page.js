@@ -12,7 +12,7 @@ import { issueUrl, PROJECT } from "./report.js";
 import { moreRows, resultRows } from "./results.js";
 import { Selection } from "./selection.js";
 import { Slider } from "./slider.js";
-import { Tens, twoDigits } from "./tens.js";
+import { nameSize, Tens, twoDigits } from "./tens.js";
 import { el, onTouch } from "./touch.js";
 import { BUILD, RELEASE, VERSION } from "./version.js";
 
@@ -129,9 +129,19 @@ function drawPatches(known) {
     button.setAttribute("aria-pressed", String(known && slot === live.shownSlot));
     number.textContent = twoDigits(slot);
     name.textContent = live.names?.[slot] ?? "";
-    name.className = name.textContent.split(" ").some((word) => word.length > 11) ? "long" : "";
   });
 }
+
+/** The names on the ten buttons as large as the widest of all 100 allows, so every ten looks the same. */
+let measured = null; // the names that were measured
+function fitNames() {
+  const { clientWidth: width, clientHeight: height } = patches[0].button;
+  if (!live.names || !width) return; // not read yet, or not in view
+  if (live.names !== measured) $("widest").textContent = live.names.map((name) => ` ${name} `).join("\n");
+  measured = live.names;
+  $("ten").style.setProperty("--name-size", `${nameSize({ width, height }, $("widest").getBoundingClientRect().width * 5)}px`);
+}
+new ResizeObserver(fitNames).observe($("ten"));
 
 /** Makes the text as large as fits, up to what the style says. */
 let fitted = "";
@@ -151,6 +161,7 @@ function draw() {
   if (link.state === "off") tens.reset();
   tens.follow(known ? live.shownSlot : null);
   drawPatches(known);
+  if (live.names !== measured) fitNames();
   const warning = (connected && live.note) || (zoomed() ? ZOOMED : "");
   const [title, how] = headline(known);
   $("state").textContent = warning || how + (pretend === null ? "" : " (pretend pedal)");

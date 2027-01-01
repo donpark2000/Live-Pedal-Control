@@ -140,6 +140,12 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **Help explains both (the developer's idea, 2027-01-01), version 0.10.1:** "Choosing another effect", with what Restore does,
   and "Undoing or keeping your changes": to another patch and back undoes everything, the pedal's SAVE keeps
   it. Only Help changed. Published by the developer's OK (2027-01-01, 9fe58ff).
+- **Larger patch names and brighter edges on the ten patches, version 0.10.2 (the developer's wish after using their phone,
+  2027-01-01).** The buttons' size and spacing are good; the names could fill the width, and the edges of the patches not playing
+  were too dull. Names are at most 10 characters (theirs; all 100 in the log of 2026-12-29 agree). Now the widest of the
+  100 names fills its button, with a space at each end, and all have that same size (`nameSize` in `tens.js`, `fitNames` in
+  `page.js`): 27.5 px on a phone 390 wide (was 19), always on one line. The widest names of their pedal fit from
+  320 x 568 to 1280 x 800 (pretend pedal). Not yet published.
 - **Next:** the rest of the test in
   [`REVIEW.md`](REVIEW.md) (one step and the log), which also has what Claude decided while building. Move the answers
   here, then delete that file.

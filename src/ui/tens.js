@@ -34,4 +34,16 @@ export class Tens {
   _toPatch() { this.ten = Math.floor(this.slot / 10); }
 }
 
+const NUMBER_ROOM = 22; // the patch's number, above its name
+
+/**
+ * The size for the names on the buttons, in px: the same for all, so that the widest just fits on one line.
+ * @param button {width, height} inside a button's border
+ * @param widest the width of the widest name at 100 px, with a space at each end
+ */
+export function nameSize({ width, height }, widest) {
+  const size = Math.min((width / widest) * 100, (height - NUMBER_ROOM) / 1.15);
+  return Math.max(10, Math.floor(size * 2) / 2);
+}
+
 export const twoDigits = (slot) => String(slot).padStart(2, "0");

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Tens, twoDigits } from "../src/ui/tens.js";
+import { nameSize, Tens, twoDigits } from "../src/ui/tens.js";
 
 const at = (slot) => { const t = new Tens(); t.follow(slot); return t; };
 
@@ -49,4 +49,13 @@ test("to editing and back: the ten with the patch that plays, also if it changed
   t.toggle(); // before any patch is known
   assert.equal(t.slots[0], 0);
   assert.deepEqual([twoDigits(7), twoDigits(42)], ["07", "42"]);
+});
+
+test("the names' size: the widest fills its button, in a low one the height decides, and never too small to read", () => {
+  const widest = 690; // at 100 px
+  const size = nameSize({ width: 180, height: 80 }, widest);
+  assert.equal(size, 26);
+  assert.ok((widest * size) / 100 <= 180 && (widest * (size + 0.5)) / 100 > 180, "as large as fits");
+  assert.equal(nameSize({ width: 360, height: 45 }, widest), 20);
+  assert.equal(nameSize({ width: 60, height: 10 }, widest), 10);
 });
