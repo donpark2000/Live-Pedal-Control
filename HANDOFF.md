@@ -102,6 +102,7 @@ that may already do most of this: see "Status". The Pedal Editor is now the IR &
 - **The pedal's pairing mode** (GP-50 manual): hold EXIT/BT; the sign on its screen blinks while searching,
   and stays on when connected.
 - **The ten-patch screen is built (developer: "build it", 2026-12-31), version 0.10.0,** and tried on the pretend pedal only.
+  Published 2026-12-31 (d8de36f); its test on the pedal is steps 1 to 1f in `REVIEW.md`.
   The app should be less about tweaking and more about choosing the right patch while playing, and stay simple. On a
   microphone stand it makes the GP-50 "a viable gigging tool vs a home recording tool" (developer). Mockup, tried and
   liked first: `mockups/patches.html` (the
